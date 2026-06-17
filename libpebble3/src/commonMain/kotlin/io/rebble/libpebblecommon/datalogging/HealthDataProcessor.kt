@@ -187,9 +187,12 @@ internal class HealthDataProcessor(
     }
 
     private suspend fun processStepsData(payload: ByteArray, itemSize: UShort): String? {
-        val records = parseStepsData(payload, itemSize)
-        logger.d { "HEALTH_DATA: Parsed ${records.size} step records from payload" }
-        if (records.isEmpty()) {
+        val parsed = parseStepsData(payload, itemSize)
+        val records = parsed.healthData
+        logger.d {
+            "HEALTH_DATA: Parsed ${records.size} step records and ${parsed.spo2Readings.size} SpO2 readings from payload"
+        }
+        if (records.isEmpty() && parsed.spo2Readings.isEmpty()) {
             return null
         }
 
