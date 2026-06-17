@@ -1006,7 +1006,7 @@ public enum class ColorWatchPref(
 - alarmsAppOpened
 - hrmPreferences (see HealthSettingsEntry)
 - heartRatePreferences (see HealthSettingsEntry)
-- spo2Preferences / bloodOxygenPreferences / bloodOxygenActivityPreferences (health toggles - belong with HealthSettingsEntry, not here)
+- bloodOxygenPreferences (see HealthSettingsEntry)
 - workerId (need UI to figure out which apps are eligible)
 - language / langEnglish (holds a per-watch pack slot; set through LanguagePackInstaller instead)
 - textStyle (legacy content size; firmware no longer reads it - superseded by systemTextSize/notifTextSize)

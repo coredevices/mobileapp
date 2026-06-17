@@ -145,6 +145,8 @@ import coreapp.pebble.generated.resources.settings_auto_update_pebbleos
 import coreapp.pebble.generated.resources.settings_auto_update_pebbleos_desc
 import coreapp.pebble.generated.resources.settings_background_refresh
 import coreapp.pebble.generated.resources.settings_background_refresh_desc
+import coreapp.pebble.generated.resources.settings_blood_oxygen
+import coreapp.pebble.generated.resources.settings_blood_oxygen_desc
 import coreapp.pebble.generated.resources.settings_bottom_bar
 import coreapp.pebble.generated.resources.settings_bottom_bar_desc
 import coreapp.pebble.generated.resources.settings_calendar_reminders
@@ -547,6 +549,7 @@ object SettingsIds {
     const val HrmEnabled = "HrmEnabled"
     const val HrmMeasurementInterval = "HrmMeasurementInterval"
     const val HrmActivityTracking = "HrmActivityTracking"
+    const val BloodOxygenEnabled = "BloodOxygenEnabled"
 }
 
 enum class SettingsGroup(val title: StringResource) {
@@ -1713,6 +1716,20 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     onCheckChanged = {
                         libPebble.updateHealthSettings(
                             healthSettings.copy(hrmActivityTrackingEnabled = it)
+                        )
+                    },
+                ),
+                basicSettingsToggleItem(
+                    id = SettingsIds.BloodOxygenEnabled,
+                    title = SettingsText(Res.string.settings_blood_oxygen),
+                    description = SettingsText(Res.string.settings_blood_oxygen_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Health,
+                    checked = healthSettings.bloodOxygenEnabled,
+                    show = { healthSettings.trackingEnabled && healthSettings.hrmEnabled },
+                    onCheckChanged = {
+                        libPebble.updateHealthSettings(
+                            healthSettings.copy(bloodOxygenEnabled = it)
                         )
                     },
                 ),
