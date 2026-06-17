@@ -133,6 +133,7 @@ kotlin {
                 implementation(compose.uiTooling)
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.documentfile)
+                implementation(libs.health.connect)
                 // gitlive's compile variant declares com.google.firebase:* without versions.
                 implementation(project.dependencies.platform(libs.firebase.bom))
             }
