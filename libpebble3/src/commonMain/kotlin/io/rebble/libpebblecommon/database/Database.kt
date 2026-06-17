@@ -25,6 +25,7 @@ import io.rebble.libpebblecommon.database.dao.NotificationAppRealDao
 import io.rebble.libpebblecommon.database.dao.NotificationDao
 import io.rebble.libpebblecommon.database.dao.NotificationRuleDao
 import io.rebble.libpebblecommon.database.dao.PluginActionLogDao
+import io.rebble.libpebblecommon.database.dao.Spo2Dao
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.TimelinePinRealDao
 import io.rebble.libpebblecommon.database.dao.TimelineReminderRealDao
@@ -53,6 +54,7 @@ import io.rebble.libpebblecommon.database.entity.NotificationEntity
 import io.rebble.libpebblecommon.database.entity.NotificationRuleEntity
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.database.entity.PluginActionLogEntity
+import io.rebble.libpebblecommon.database.entity.Spo2ReadingEntity
 import io.rebble.libpebblecommon.database.entity.TimelineNotificationEntity
 import io.rebble.libpebblecommon.database.entity.TimelineNotificationSyncEntity
 import io.rebble.libpebblecommon.database.entity.TimelinePinEntity
@@ -91,6 +93,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         VibePatternEntity::class,
         HealthDataEntity::class,
         OverlayDataEntity::class,
+        Spo2ReadingEntity::class,
         HealthStatEntity::class,
         HealthStatSyncEntity::class,
         WatchPrefItemEntity::class,
@@ -103,7 +106,6 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AppDataUsageEntity::class,
         PluginActionLogEntity::class,
     ],
-    version = 55,
     autoMigrations = [
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
@@ -150,7 +152,9 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AutoMigration(from = 52, to = 53),
         AutoMigration(from = 53, to = 54, spec = AutoMigration54::class),
         AutoMigration(from = 54, to = 55),
+        AutoMigration(from = 55, to = 56),
     ],
+    version = 56,
     exportSchema = true,
 )
 @ConstructedBy(DatabaseConstructor::class)
@@ -169,6 +173,7 @@ internal abstract class Database : RoomDatabase() {
     abstract fun contactDao(): ContactDao
     abstract fun vibePatternDao(): VibePatternDao
     abstract fun healthDao(): HealthDao
+    abstract fun spo2Dao(): Spo2Dao
     abstract fun healthStatDao(): HealthStatDao
     abstract fun watchPrefDao(): WatchPrefRealDao
     abstract fun weatherAppDao(): WeatherAppRealDao
