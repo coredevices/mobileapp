@@ -183,5 +183,7 @@ compass-geocoder-mobile = { module = "dev.jordond.compass:geocoder-mobile", vers
 compass-autocomplete = { module = "dev.jordond.compass:autocomplete", version.ref = "compass" }
 compass-autocomplete-mobile = { module = "dev.jordond.compass:autocomplete-mobile", version.ref = "compass" }
 health-kmp = { module = "com.viktormykhailiv:health-kmp", version.ref = "health-kmp" }
+# health-kmp doesn't model OxygenSaturation, so we depend on connect-client directly for SpO2 writes.
+health-connect = { module = "androidx.health.connect:connect-client", version = "1.1.0" }
 swmansion-kmpMaps-core = { module = "com.swmansion.kmpmaps:core", version.ref = "kmpMaps" }
 highlights = { module = "dev.snipme:highlights", version.ref = "highlights" }
