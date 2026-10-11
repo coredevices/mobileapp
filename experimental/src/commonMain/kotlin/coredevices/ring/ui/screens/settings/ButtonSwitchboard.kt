@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
@@ -82,6 +83,7 @@ import coreapp.ring.generated.resources.settings_gesture_command_placeholder
 import coreapp.ring.generated.resources.settings_gesture_configure
 import coreapp.ring.generated.resources.settings_gesture_dest_agent_command
 import coreapp.ring.generated.resources.settings_gesture_dest_agent_plugin
+import coreapp.ring.generated.resources.settings_gesture_dest_copy_to_clipboard
 import coreapp.ring.generated.resources.settings_gesture_dest_index_agent
 import coreapp.ring.generated.resources.settings_gesture_dest_local_agent
 import coreapp.ring.generated.resources.settings_gesture_dest_next_track
@@ -104,6 +106,7 @@ import coreapp.ring.generated.resources.settings_gesture_other_agents
 import coreapp.ring.generated.resources.settings_gesture_other_agents_subtitle
 import coreapp.ring.generated.resources.settings_gesture_send_to_webhook
 import coreapp.ring.generated.resources.settings_gesture_sub_agent_command
+import coreapp.ring.generated.resources.settings_gesture_sub_copy_to_clipboard
 import coreapp.ring.generated.resources.settings_gesture_sub_index_agent
 import coreapp.ring.generated.resources.settings_gesture_sub_local_agent
 import coreapp.ring.generated.resources.settings_gesture_sub_web_search
@@ -195,6 +198,7 @@ fun destinationsFor(
         GestureDestination.LocalAgent,
         GestureDestination.WebSearch,
         GestureDestination.WebhookOnly,
+        GestureDestination.CopyToClipboard,
         GestureDestination.Nothing,
     )
 }
@@ -221,6 +225,7 @@ fun GestureDestination.tileLabel(agentTitles: Map<String, String>?): String = wh
     GestureDestination.WebhookOnly -> "Webhook only"
     GestureDestination.Webhook -> "Webhook"
     GestureDestination.AgentCommand -> "Agent command"
+    GestureDestination.CopyToClipboard -> "Copy to clipboard"
     is GestureDestination.AgentPlugin ->
         if (agentTitles == null) "Agent plugin" else agentTitles[providerId] ?: "Unavailable agent"
     GestureDestination.Nothing -> "Nothing"
@@ -240,6 +245,7 @@ fun GestureDestination.localizedTileLabel(agentTitles: Map<String, String>?): St
     GestureDestination.WebhookOnly -> stringResource(Res.string.settings_gesture_dest_webhook_only)
     GestureDestination.Webhook -> stringResource(Res.string.settings_gesture_dest_webhook)
     GestureDestination.AgentCommand -> stringResource(Res.string.settings_gesture_dest_agent_command)
+    GestureDestination.CopyToClipboard -> stringResource(Res.string.settings_gesture_dest_copy_to_clipboard)
     is GestureDestination.AgentPlugin -> if (agentTitles == null) {
         stringResource(Res.string.settings_gesture_dest_agent_plugin)
     } else {
@@ -266,6 +272,7 @@ private val GestureDestination.optionSub: StringResource?
         GestureDestination.WebhookOnly -> Res.string.settings_gesture_sub_webhook_only
         GestureDestination.Webhook -> Res.string.settings_gesture_sub_webhook
         GestureDestination.AgentCommand -> Res.string.settings_gesture_sub_agent_command
+        GestureDestination.CopyToClipboard -> Res.string.settings_gesture_sub_copy_to_clipboard
         else -> null
     }
 
@@ -279,6 +286,7 @@ private val GestureDestination.icon: ImageVector
         GestureDestination.WebSearch -> Icons.Default.Search
         GestureDestination.WebhookOnly, GestureDestination.Webhook -> Icons.Default.Webhook
         GestureDestination.AgentCommand -> Icons.Default.Bolt
+        GestureDestination.CopyToClipboard -> Icons.Default.ContentCopy
         is GestureDestination.AgentPlugin -> Icons.AutoMirrored.Filled.Send
         GestureDestination.Nothing -> Icons.Default.Block
     }

@@ -23,6 +23,7 @@ import coredevices.ring.service.button.RingGesture
 import coredevices.ring.service.indexfeed.ItemFactory
 import coredevices.ring.service.recordings.RecordingProcessingQueue
 import coredevices.ring.util.trace.RingTraceSession
+import coredevices.util.SystemClipboard
 
 class RecordingOperationFactory(
     private val agentFactory: AgentFactory,
@@ -37,6 +38,7 @@ class RecordingOperationFactory(
     private val queueTaskRepository: RecordingProcessingTaskRepository,
     private val providers: IntegrationProviderRepository,
     private val agentRouter: IntentAgentRouter,
+    private val clipboard: SystemClipboard,
 ) {
     companion object {
         private val logger = Logger.withTag("RecordingOperationFactory")
@@ -229,6 +231,10 @@ class RecordingOperationFactory(
                 fileId = fileId,
                 trace = trace,
             )
+            GestureDestination.CopyToClipboard -> CopyToClipboardRecordingOperation(
+                transcribing = TranscribeOnlyRecordingOperation(fileId),
+                clipboard = clipboard,
+            )
             GestureDestination.Nothing -> NoAgentRecordingOperation
         }
     }
@@ -254,13 +260,14 @@ internal fun webhookNeedsOwnTranscription(
     payloadMode != IndexWebhookPayloadMode.RecordingOnly &&
     inner !is TranscribingRecordingOperation
 
-/** Text has no audio to deliver, so webhook-only and disabled routes still run the agent. An
- *  agent-plugin route only lands here when its plugin is gone. */
+/** Text has no audio to deliver, so webhook-only, clipboard and disabled routes still run the
+ *  agent. An agent-plugin route only lands here when its plugin is gone. */
 internal fun textChatModeFor(destination: GestureDestination.Recording): ChatMode = when (destination) {
     GestureDestination.WebSearch -> ChatMode.Search
     GestureDestination.LocalAgent -> ChatMode.Local
     GestureDestination.IndexAgent,
     GestureDestination.WebhookOnly,
     is GestureDestination.AgentPlugin,
+    GestureDestination.CopyToClipboard,
     GestureDestination.Nothing -> ChatMode.Normal
 }
