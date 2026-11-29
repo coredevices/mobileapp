@@ -1,6 +1,9 @@
 package io.rebble.libpebblecommon.io.rebble.libpebblecommon.music
 
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -9,6 +12,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.view.KeyEvent
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
@@ -371,6 +375,37 @@ internal class AndroidSystemMusicControl(
         } ?: run {
             logger.i { "No playback state available, defaulting to play" }
             play()
+        }
+    }
+
+    override fun playFromSearch(query: String): Boolean {
+        targetSession.value?.let { session ->
+            try {
+                session.transportControls.playFromSearch(query, null)
+                logger.d { "Requested search playback from ${session.controller.packageName}" }
+                return true
+            } catch (e: Exception) {
+                logger.w(e) { "Media session rejected search playback" }
+            }
+        }
+        return startPlayFromSearchIntent(query)
+    }
+
+    private fun startPlayFromSearchIntent(query: String): Boolean {
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtra(SearchManager.QUERY, query)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            // Android 10+ can block this silently when the phone app is in the background.
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            logger.w { "No app handles MEDIA_PLAY_FROM_SEARCH" }
+            false
+        } catch (e: SecurityException) {
+            logger.w(e) { "Not allowed to start MEDIA_PLAY_FROM_SEARCH" }
+            false
         }
     }
 

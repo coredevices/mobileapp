@@ -13,6 +13,9 @@ internal interface SystemMusicControl {
     fun previousTrack()
     fun volumeDown()
     fun volumeUp()
+
+    /** Ask the active player to play something matching [query]. Returns whether the request was sent. */
+    fun playFromSearch(query: String): Boolean
     val playbackState: StateFlow<PlaybackStatus?>
 
     /** Whether this platform can supply album art at all. */

@@ -38,6 +38,8 @@ internal class IosSystemMusicControl : SystemMusicControl {
         TODO("Not yet implemented")
     }
 
+    override fun playFromSearch(query: String): Boolean = false
+
     override val playbackState: StateFlow<PlaybackStatus?> = MutableStateFlow(null).asStateFlow()
 
     override val supportsAlbumArt: Boolean = false
