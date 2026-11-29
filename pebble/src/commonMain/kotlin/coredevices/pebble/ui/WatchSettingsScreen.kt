@@ -445,6 +445,8 @@ import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.permissions.PermissionPolicy
+import io.rebble.libpebblecommon.plugin.BuiltInPlugins
+import io.rebble.libpebblecommon.plugin.PluginCaller
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import io.rebble.libpebblecommon.plugin.PluginRegistry
 import io.rebble.libpebblecommon.services.FirmwareVersion
@@ -455,6 +457,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -1987,6 +1991,45 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         settings.set(SHOW_DEBUG_OPTIONS_SETTINGS_KEY, it)
                         debugOptionsEnabled = it
                     },
+                ),
+                basicSettingsActionItem(
+                    title = SettingsText("Play Never Gonna Give You Up"),
+                    description = SettingsText("Ask the Music plugin to play Never Gonna Give You Up."),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Debug,
+                    keywords = "music rick roll debug",
+                    actionIcon = Icons.Default.MusicNote,
+                    action = {
+                        scope.launch {
+                            val music = libPebble.getAllPlugins()
+                                .firstOrNull { it.pluginUuid == BuiltInPlugins.MUSIC }
+                            if (music == null) {
+                                logger.w { "Rick Roll: Music plugin not available (disabled?)" }
+                                snackbarDisplay.showSnackbar("Music plugin not available (enable it in Plugins)")
+                                return@launch
+                            }
+                            val result = libPebble.invoke(
+                                PluginCaller.Host(),
+                                music,
+                                "play_from_search",
+                                buildJsonObject {
+                                    put("query", "Never Gonna Give You Up")
+                                },
+                            )
+                            logger.i {
+                                "Rick Roll: ok=${result.ok} code=${result.code} message=${result.message}"
+                            }
+                            snackbarDisplay.showSnackbar(
+                                if (result.ok) {
+                                    "Rick Roll sent."
+                                } else {
+                                    "Rick Roll failed: ${result.message ?: result.code ?: "unknown"}"
+                                }
+                            )
+                        }
+                    },
+                    isDebugSetting = true,
+                    show = { platform == Platform.Android },
                 ),
                 basicSettingsToggleItem(
                     title = SettingsText("PKJS Debugger"),
