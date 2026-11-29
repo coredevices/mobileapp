@@ -514,6 +514,24 @@ class MusicPluginTest {
     }
 
     @Test
+    fun playFromSearchRejectsNonStringQueries() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val plugin = MusicPlugin(music)
+        val objectQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", buildJsonObject { }) },
+        )
+        val numberQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", 42) },
+        )
+
+        assertEquals(PluginErrors.INVALID_ARGS, objectQuery.code)
+        assertEquals(PluginErrors.INVALID_ARGS, numberQuery.code)
+        assertTrue(music.queries.isEmpty())
+    }
+
+    @Test
     fun playFromSearchAsksTheActivePlayer() = runTest {
         val music = SearchMusicControl(accepted = true)
         val result = MusicPlugin(music).invoke(

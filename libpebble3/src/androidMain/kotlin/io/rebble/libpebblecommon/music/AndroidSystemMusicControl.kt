@@ -11,6 +11,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -61,6 +62,9 @@ private data class PlaybackStatusWithControls(
 )
 
 private const val SEEK_INTERVAL_MS = 15_000L
+
+/** Unstructured search: the query may name a song, artist, album, or genre. */
+private const val MEDIA_FOCUS_UNSTRUCTURED = "vnd.android.cursor.item/*"
 
 internal enum class SkipBehaviour(val seeksWithinTrack: Boolean) {
     /** Change track. */
@@ -379,21 +383,27 @@ internal class AndroidSystemMusicControl(
     }
 
     override fun playFromSearch(query: String): Boolean {
+        val extras = playFromSearchExtras(query)
         targetSession.value?.let { session ->
             try {
-                session.transportControls.playFromSearch(query, null)
+                session.transportControls.playFromSearch(query, extras)
                 logger.d { "Requested search playback from ${session.controller.packageName}" }
                 return true
             } catch (e: Exception) {
                 logger.w(e) { "Media session rejected search playback" }
             }
         }
-        return startPlayFromSearchIntent(query)
+        return startPlayFromSearchIntent(extras)
     }
 
-    private fun startPlayFromSearchIntent(query: String): Boolean {
+    private fun playFromSearchExtras(query: String): Bundle = Bundle().apply {
+        putString(MediaStore.EXTRA_MEDIA_FOCUS, MEDIA_FOCUS_UNSTRUCTURED)
+        putString(SearchManager.QUERY, query)
+    }
+
+    private fun startPlayFromSearchIntent(extras: Bundle): Boolean {
         val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
-            putExtra(SearchManager.QUERY, query)
+            putExtras(extras)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return try {

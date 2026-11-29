@@ -12,9 +12,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.uuid.Uuid
@@ -124,7 +123,10 @@ internal class MusicPlugin(
             ActionResult(ok = true, text = "Back a track.", refreshed = REFRESHED)
         }
         ACTION_PLAY_FROM_SEARCH -> {
-            val query = args["query"]?.jsonPrimitive?.contentOrNull?.trim()
+            val query = (args["query"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.content
+                ?.trim()
             when {
                 query.isNullOrEmpty() ->
                     ActionResult.error(PluginErrors.INVALID_ARGS, "query is required")
