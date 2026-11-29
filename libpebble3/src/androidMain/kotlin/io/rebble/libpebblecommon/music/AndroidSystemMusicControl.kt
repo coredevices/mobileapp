@@ -384,17 +384,44 @@ internal class AndroidSystemMusicControl(
 
     override fun playFromSearch(query: String): Boolean {
         val extras = playFromSearchExtras(query)
-        val session = targetSession.value
-        if (session != null && session.controller.advertisesPlayFromSearch()) {
+        val session = findSearchSession()
+        if (session != null) {
             try {
                 session.transportControls.playFromSearch(query, extras)
-                logger.d { "Requested search playback from ${session.controller.packageName}" }
+                logger.d {
+                    "Requested search playback from ${session.controller.packageName} " +
+                        "(${session.playbackStatus.playbackState})"
+                }
                 return true
             } catch (e: Exception) {
                 logger.w(e) { "Media session rejected search playback" }
             }
         }
         return startPlayFromSearchIntent(extras)
+    }
+
+    /**
+     * Search playback does not need a playing session: a paused or stopped session is still a
+     * media command rather than an activity launch, so it can work while the phone is locked.
+     * Prefer the current target, then a playing session, then buffering, then the most recently
+     * played session. The intent fallback is only for when no session advertises search.
+     */
+    private fun findSearchSession(): PlaybackStatusWithControls? {
+        val sessions = allSessionsStateFlow.value
+        val candidates = sessions
+            .filter { it.controller.advertisesPlayFromSearch() }
+            .map { session ->
+                SearchSessionCandidate(
+                    id = session.controller.sessionToken,
+                    state = session.playbackStatus.playbackState,
+                    lastPlayedAt = packageMostRecentlyStartedPlayingAt[
+                        session.playbackStatus.playerInfo?.packageId
+                    ] ?: Instant.DISTANT_PAST,
+                )
+            }
+        val current = targetSession.value?.controller?.sessionToken
+        val chosen = chooseSearchSession(candidates, current) ?: return null
+        return sessions.firstOrNull { it.controller.sessionToken == chosen }
     }
 
     private fun MediaController.advertisesPlayFromSearch(): Boolean {
@@ -413,7 +440,9 @@ internal class AndroidSystemMusicControl(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return try {
-            // Android 10+ can block this silently when the phone app is in the background.
+            // The only way to reach a player with no active session. Android 10+ can block this
+            // silently when the phone app is in the background, and the player may show search
+            // results instead of playing.
             context.startActivity(intent)
             true
         } catch (e: ActivityNotFoundException) {
