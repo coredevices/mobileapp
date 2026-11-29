@@ -131,9 +131,9 @@ internal class MusicPlugin(
                 query.isNullOrEmpty() ->
                     ActionResult.error(PluginErrors.INVALID_ARGS, "query is required")
                 music.playFromSearch(query) ->
-                    ActionResult(ok = true, text = "Asked your music app to play \"$query\".", refreshed = REFRESHED)
+                    ActionResult(ok = true, text = "Sent \"$query\" to your music app.", refreshed = REFRESHED)
                 else ->
-                    ActionResult.error(PluginErrors.UNKNOWN, "No active music app accepted \"$query\".")
+                    ActionResult.error(PluginErrors.UNKNOWN, "Could not send the search to a music app.")
             }
         }
         else -> ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "no action $action")

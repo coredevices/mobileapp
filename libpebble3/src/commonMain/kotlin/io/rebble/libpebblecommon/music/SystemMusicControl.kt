@@ -14,7 +14,7 @@ internal interface SystemMusicControl {
     fun volumeDown()
     fun volumeUp()
 
-    /** Ask the active player to play something matching [query]. Returns whether the request was sent. */
+    /** Ask the active player to play something matching [query]. Returns whether the request was dispatched. */
     fun playFromSearch(query: String): Boolean
     val playbackState: StateFlow<PlaybackStatus?>
 

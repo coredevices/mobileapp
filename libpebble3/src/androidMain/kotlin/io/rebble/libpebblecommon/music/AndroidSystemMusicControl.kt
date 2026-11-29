@@ -384,7 +384,8 @@ internal class AndroidSystemMusicControl(
 
     override fun playFromSearch(query: String): Boolean {
         val extras = playFromSearchExtras(query)
-        targetSession.value?.let { session ->
+        val session = targetSession.value
+        if (session != null && session.controller.advertisesPlayFromSearch()) {
             try {
                 session.transportControls.playFromSearch(query, extras)
                 logger.d { "Requested search playback from ${session.controller.packageName}" }
@@ -394,6 +395,11 @@ internal class AndroidSystemMusicControl(
             }
         }
         return startPlayFromSearchIntent(extras)
+    }
+
+    private fun MediaController.advertisesPlayFromSearch(): Boolean {
+        val actions = playbackState?.actions ?: return false
+        return actions and PlaybackState.ACTION_PLAY_FROM_SEARCH != 0L
     }
 
     private fun playFromSearchExtras(query: String): Bundle = Bundle().apply {
