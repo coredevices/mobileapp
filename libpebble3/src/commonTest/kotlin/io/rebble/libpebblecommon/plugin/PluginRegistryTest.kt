@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
@@ -525,10 +527,27 @@ class MusicPluginTest {
             MusicPlugin.ACTION_PLAY_FROM_SEARCH,
             buildJsonObject { put("query", 42) },
         )
+        val arrayQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", buildJsonArray { add("Bohemian Rhapsody") }) },
+        )
 
         assertEquals(PluginErrors.INVALID_ARGS, objectQuery.code)
         assertEquals(PluginErrors.INVALID_ARGS, numberQuery.code)
+        assertEquals(PluginErrors.INVALID_ARGS, arrayQuery.code)
         assertTrue(music.queries.isEmpty())
+    }
+
+    @Test
+    fun playFromSearchTrimsTheQuery() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val result = MusicPlugin(music).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "  Bohemian Rhapsody  ") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), music.queries)
+        assertTrue(result.ok)
     }
 
     @Test
