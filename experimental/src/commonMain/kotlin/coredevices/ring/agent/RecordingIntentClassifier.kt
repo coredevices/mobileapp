@@ -70,7 +70,7 @@ class RecordingIntentClassifier(private val systemOne: SystemOneAgent) {
     companion object {
         private val logger = Logger.withTag("RecordingIntentClassifier")
         internal const val QUESTION = "user_intent"
-        internal const val MIN_CONFIDENCE = 0.55
+        internal const val MIN_CONFIDENCE = 0.33
         private const val INSTRUCTIONS =
             "What is the voice recording in $STATE_RECORDING? " +
                 "$STATE_TOOLS summarises the tools an assistant could use to answer it, and " +
