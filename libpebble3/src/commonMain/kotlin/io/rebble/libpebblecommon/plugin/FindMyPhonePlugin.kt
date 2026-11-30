@@ -110,7 +110,7 @@ internal class FindMyPhonePlugin(
         }
     }
 
-    private fun stop() {
+    internal fun stop() {
         timeoutJob?.cancel()
         timeoutJob = null
         soundPlayer.stopRinging()
