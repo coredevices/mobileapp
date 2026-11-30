@@ -854,6 +854,15 @@ public enum class NumberWatchPref(
         max = 1439,
         unit = "",
     ),
+    ActivitySummaryMinute(
+        id = "activitySummaryMinute",
+        displayName = "Daily Activity Summary Time",
+        defaultValue = 20L * 60 + 30,
+        type = WatchPrefType.TypeUInt16,
+        min = 0,
+        max = 1439,
+        unit = "",
+    ),
     SpeakerVolume(
         id = "speakerVolume",
         displayName = "Speaker Volume",

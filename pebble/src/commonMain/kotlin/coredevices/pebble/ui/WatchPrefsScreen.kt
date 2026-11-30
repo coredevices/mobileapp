@@ -101,6 +101,7 @@ import coreapp.pebble.generated.resources.watch_pref_speaker_volume
 import coreapp.pebble.generated.resources.watch_pref_notification_grouping
 import coreapp.pebble.generated.resources.watch_pref_notification_grouping_desc
 import coreapp.pebble.generated.resources.watch_pref_notification_status_bar
+import coreapp.pebble.generated.resources.watch_pref_activity_summary_minute
 import coreapp.pebble.generated.resources.watch_pref_insights_style
 import coreapp.pebble.generated.resources.watch_pref_insights_style_desc
 import coreapp.pebble.generated.resources.watch_pref_quiet_time_mute_speaker
@@ -177,6 +178,8 @@ import coredevices.pebble.rememberLibPebble
 import coredevices.pebble.weather.WeatherFetcher
 import coredevices.ui.ConfirmDialog
 import coredevices.util.CoreConfigHolder
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
+import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import io.rebble.libpebblecommon.SystemAppIDs.SYSTEM_SHORTCUTS
@@ -232,6 +235,8 @@ internal fun List<WatchPreference<*>>.hideTouchNavigationWhenTouchOff(): List<Wa
     return if (touch == false) filterNot { it.pref == BoolWatchPref.TouchNavigationMenu } else this
 }
 
+private val HEALTH_PREFS = setOf<WatchPref<*>>(EnumWatchPref.InsightsStyle, NumberWatchPref.ActivitySummaryMinute)
+
 private val BACKLIGHT_SUN_TIMES = setOf<WatchPref<*>>(
     NumberWatchPref.BacklightColorSunriseMinute,
     NumberWatchPref.BacklightColorSunsetMinute,
@@ -268,13 +273,18 @@ fun watchPrefs(): List<SettingsItem> {
     val settings by libPebble.watchPrefs.collectAsState(emptyList())
     val coreConfig by coreConfigHolder.config.collectAsState()
     val healthTracking by libPebble.healthSettings.map { it.trackingEnabled }.collectAsState(false)
+    val watches by libPebble.watches.collectAsState(emptyList())
+    val libPebbleConfig by libPebble.config.collectAsState()
+    val showHealthPrefs = healthTracking && watches.any {
+        it is KnownPebbleDevice && watchReceivesWatchPrefs(it.capabilities, libPebbleConfig)
+    }
     val weatherFetcher = koinInject<WeatherFetcher>()
     val quickLaunchOptions = quickLaunchOptions(libPebble)
-    val mapped = remember(settings, quickLaunchOptions, coreConfig, healthTracking) {
+    val mapped = remember(settings, quickLaunchOptions, coreConfig, showHealthPrefs) {
         settings.inLayoutOrder()
             .hidePresetManagedBacklightPrefs()
             .hideTouchNavigationWhenTouchOff()
-            .filterNot { it.pref == EnumWatchPref.InsightsStyle && !healthTracking }
+            .filterNot { it.pref in HEALTH_PREFS && !showHealthPrefs }
             .groupScheduleHours()
             .hideUnusedBacklightColorPrefs(coreConfig.backlightColorAutoSunriseSunset)
             .flatMap { item ->
@@ -420,6 +430,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(BoolWatchPref.MusicShowAlbumArt, Section.Music, name = Res.string.watch_pref_music_show_album_art),
 
     PrefLayout(EnumWatchPref.InsightsStyle, Section.Health, SettingsGroup.Insights, name = Res.string.watch_pref_insights_style, description = Res.string.watch_pref_insights_style_desc),
+    PrefLayout(NumberWatchPref.ActivitySummaryMinute, Section.Health, SettingsGroup.Insights, name = Res.string.watch_pref_activity_summary_minute),
 
     PrefLayout(BoolWatchPref.StandbyMode, Section.Other, name = Res.string.watch_pref_standby_mode, description = Res.string.watch_pref_standby_mode_desc),
 )
@@ -441,7 +452,7 @@ internal fun List<WatchPreference<*>>.inLayoutOrder(): List<WatchPreference<*>> 
 
 fun WatchPref<*>.topLevelType(): TopLevelType = when (this) {
     // Configured alongside phone settings, even though these are watch prefs.
-    EnumWatchPref.WindSpeed, EnumWatchPref.Temperature, EnumWatchPref.InsightsStyle -> TopLevelType.Phone
+    EnumWatchPref.WindSpeed, EnumWatchPref.Temperature, EnumWatchPref.InsightsStyle, NumberWatchPref.ActivitySummaryMinute -> TopLevelType.Phone
     else -> TopLevelType.Watch
 }
 
@@ -467,7 +478,8 @@ private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): Setti
                 steps = NOTIFICATION_TIMEOUT_STEP_COUNT,
             )
         }
-        NumberWatchPref.BacklightColorSunriseMinute, NumberWatchPref.BacklightColorSunsetMinute -> timeOfDayPref(item, libPebble)
+        NumberWatchPref.BacklightColorSunriseMinute, NumberWatchPref.BacklightColorSunsetMinute,
+        NumberWatchPref.ActivitySummaryMinute -> timeOfDayPref(item, libPebble)
         NumberWatchPref.TimelineQuickViewMinsBefore -> basicSettingsNumberItem(
             id = pref.id,
             title = pref.settingsTitle(),
