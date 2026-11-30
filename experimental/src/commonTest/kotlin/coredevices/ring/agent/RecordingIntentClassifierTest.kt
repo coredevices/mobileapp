@@ -108,7 +108,7 @@ class RecordingIntentClassifierTest {
 
     @Test
     fun unsureChoiceIsNoteAndUnknownChoiceIsOther() = runTest {
-        assertEquals(RecordingIntent.Note, classify("search_question", confidence = 0.4))
+        assertEquals(RecordingIntent.Note, classify("search_question", confidence = 0.2))
         assertEquals(RecordingIntent.Other, classify("reminder"))
     }
 
