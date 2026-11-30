@@ -940,7 +940,6 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="settings_prefs_system_intensity">System-Intensität</string>
     <string name="settings_prefs_incoming_calls">Eingehende Anrufe</string>
     <string name="settings_prefs_alarms">Wecker</string>
-    <string name="settings_prefs_vibe_delay">Verzögerung bis Mitteilung sichtbar</string>
     <string name="settings_prefs_show_upcoming_events">Anstehende Termine anzeigen</string>
     <string name="settings_prefs_minutes_before_event">Minuten vor dem Termin</string>
     <string name="settings_prefs_unsupported_faces">Nicht unterstützte Zifferblätter</string>

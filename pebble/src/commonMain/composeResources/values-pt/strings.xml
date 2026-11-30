@@ -940,7 +940,6 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_prefs_system_intensity">Intensidade do sistema</string>
     <string name="settings_prefs_incoming_calls">Chamadas recebidas</string>
     <string name="settings_prefs_alarms">Alarmes</string>
-    <string name="settings_prefs_vibe_delay">Atrasar até a notificação ficar visível</string>
     <string name="settings_prefs_show_upcoming_events">Mostrar próximos eventos</string>
     <string name="settings_prefs_minutes_before_event">Minutos antes do evento</string>
     <string name="settings_prefs_unsupported_faces">Visores não compatíveis</string>

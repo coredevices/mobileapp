@@ -934,7 +934,6 @@
     <string name="settings_prefs_system_intensity">系统振动强度</string>
     <string name="settings_prefs_incoming_calls">来电</string>
     <string name="settings_prefs_alarms">闹钟</string>
-    <string name="settings_prefs_vibe_delay">延迟至通知显示时</string>
     <string name="settings_prefs_show_upcoming_events">显示即将开始的活动</string>
     <string name="settings_prefs_minutes_before_event">活动开始前分钟数</string>
     <string name="settings_prefs_unsupported_faces">不支持的表盘</string>

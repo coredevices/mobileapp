@@ -940,7 +940,6 @@
     <string name="settings_prefs_system_intensity">Intensidad del sistema</string>
     <string name="settings_prefs_incoming_calls">Llamadas entrantes</string>
     <string name="settings_prefs_alarms">Alarmas</string>
-    <string name="settings_prefs_vibe_delay">Retrasar hasta que la notificación sea visible</string>
     <string name="settings_prefs_show_upcoming_events">Mostrar próximos eventos</string>
     <string name="settings_prefs_minutes_before_event">Minutos antes del evento</string>
     <string name="settings_prefs_unsupported_faces">Esferas no compatibles</string>
