@@ -182,8 +182,9 @@ internal actual class PhoneSoundPlayer {
             val err = alloc<ObjCObjectVar<NSError?>>()
             AVAudioSession.sharedInstance().setActive(false, error = err.ptr)
         }
-        UNUserNotificationCenter.currentNotificationCenter()
-            .removeDeliveredNotificationsWithIdentifiers(listOf(CRITICAL_NOTIFICATION_ID, NOTIFICATION_ID))
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.removePendingNotificationRequestsWithIdentifiers(listOf(NOTIFICATION_ID))
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(CRITICAL_NOTIFICATION_ID, NOTIFICATION_ID))
         _isRinging.value = false
     }
 }
@@ -194,6 +195,6 @@ internal actual class PhoneSoundPlayer {
  */
 public fun handleFindMyPhoneNotificationResponse(response: UNNotificationResponse): Boolean {
     if (response.notification.request.identifier != NOTIFICATION_ID) return false
-    object : LibPebbleKoinComponent {}.getKoin().get<PhoneSoundPlayer>().stopRinging()
+    object : LibPebbleKoinComponent {}.getKoin().get<FindMyPhonePlugin>().stop()
     return true
 }
