@@ -29,7 +29,6 @@ import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -90,11 +89,6 @@ internal class JsPlugin(
     private val lenientJson = Json { ignoreUnknownKeys = true }
     private val pending = mutableMapOf<Int, CompletableDeferred<String>>()
 
-    /** `"<category>/<item>"` keys an action reported stale, to cut the poll wait short. */
-    private val refreshRequests = MutableSharedFlow<String>(
-        extraBufferCapacity = 16,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
     private val sessionLock = Mutex()
     private var nextRequestId = 0
 
@@ -107,7 +101,10 @@ internal class JsPlugin(
         val limit: Int?,
         val prompt: Boolean,
         val send: (SourceUpdate) -> Unit,
-    )
+    ) {
+        /** Set when the source is reported stale, to cut the poll wait short; a set during a request carries over. */
+        val refresh = MutableStateFlow(false)
+    }
 
     private val observers = MutableStateFlow<Map<Int, Observer>>(emptyMap())
     private val nextObserverId = atomic(0)
@@ -127,9 +124,9 @@ internal class JsPlugin(
             close()
             return@callbackFlow
         }
-        val key = "$category/$item"
         val id = nextObserverId.getAndIncrement()
-        observers.update { it + (id to Observer(category, item, properties, iconPixelSize, limit, prompt) { update -> trySend(update) }) }
+        val observer = Observer(category, item, properties, iconPixelSize, limit, prompt) { update -> trySend(update) }
+        observers.update { it + (id to observer) }
         val job = launch {
             var firstRequest = true
             while (true) {
@@ -137,11 +134,12 @@ internal class JsPlugin(
                     close(IllegalStateException("$name was updated or removed; subscribe again"))
                     break
                 }
+                observer.refresh.value = false
                 val raw = request(sourceRequestJson(category, item, properties, iconPixelSize, limit, null, firstRequest), prompt, setOf(id))
                 firstRequest = false
                 send(answerOf(raw))
                 withTimeoutOrNull(declaration.suggestedRefreshIntervalSec.coerceAtLeast(1).seconds) {
-                    refreshRequests.first { it == key }
+                    observer.refresh.first { it }
                 }
             }
         }
@@ -190,12 +188,16 @@ internal class JsPlugin(
         }
     }
 
+    private fun refresh(key: String) {
+        observers.value.values.filter { "${it.category}/${it.item}" == key }.forEach { it.refresh.value = true }
+    }
+
     override suspend fun invoke(action: String, args: JsonObject, prompt: Boolean): ActionResult {
         val raw = request("""{"kind":"action","action":${quote(action)},"args":$args}""", prompt)
             ?: return ActionResult.error(PluginErrors.TIMEOUT, "plugin did not respond")
         return try {
             val result = lenientJson.decodeFromString(ActionResult.serializer(), raw)
-            if (result.ok) result.refreshed.forEach { refreshRequests.tryEmit(it) }
+            if (result.ok) result.refreshed.forEach(::refresh)
             result
         } catch (e: Exception) {
             logger.w(e) { "bad action response: $raw" }
@@ -464,7 +466,7 @@ internal class JsPlugin(
             }
             "refreshSources" -> {
                 lenientJson.decodeFromString(ListSerializer(String.serializer()), args[0].toString())
-                    .forEach { refreshRequests.tryEmit(it) }
+                    .forEach(::refresh)
                 null
             }
             else -> error("Unknown method: $method")
