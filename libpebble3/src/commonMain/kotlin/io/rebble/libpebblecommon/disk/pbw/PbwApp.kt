@@ -65,15 +65,32 @@ internal fun PbwApp.hasWatchappBuild(): Boolean = WatchType.entries.any { getMan
 internal fun PbwApp.toLockerEntry(now: Instant, orderIndex: Int): LockerEntry {
     val uuid = Uuid.parse(info.uuid)
     // Built from the variants actually in the pbw; appinfo targetPlatforms can be wrong (see [bestVariantFor])
-    val platforms = WatchType.entries.mapNotNull { watchType ->
-        val header = getBinaryHeaderFor(watchType) ?: return@mapNotNull null
+    val images = info.images
+    fun platform(watchType: WatchType, sdkVersion: String, processInfoFlags: Int, iconResourceId: Int) =
         LockerEntryPlatform(
             lockerEntryId = uuid,
-            sdkVersion = "${header.sdkVersionMajor.get()}.${header.sdkVersionMinor.get()}",
-            processInfoFlags = header.flags.get().toInt(),
+            sdkVersion = sdkVersion,
+            processInfoFlags = processInfoFlags,
             name = watchType.codename,
-            pbwIconResourceId = header.icon.get().toInt(),
+            pbwIconResourceId = iconResourceId,
+            screenshotImageUrl = images?.screenshot,
+            listImageUrl = images?.list,
+            listImageTintable = images?.listTintable == true,
         )
+    val pluginOnly = info.loadablePlugin != null && !hasWatchappBuild()
+    val platforms = if (pluginOnly) {
+        // No binaries; the rows only carry the images, as store plugins' do.
+        WatchType.entries.map { platform(it, sdkVersion = "", processInfoFlags = 0, iconResourceId = 0) }
+    } else {
+        WatchType.entries.mapNotNull { watchType ->
+            val header = getBinaryHeaderFor(watchType) ?: return@mapNotNull null
+            platform(
+                watchType,
+                sdkVersion = "${header.sdkVersionMajor.get()}.${header.sdkVersionMinor.get()}",
+                processInfoFlags = header.flags.get().toInt(),
+                iconResourceId = header.icon.get().toInt(),
+            )
+        }
     }
     return LockerEntry(
         id = uuid,
@@ -82,7 +99,7 @@ internal fun PbwApp.toLockerEntry(now: Instant, orderIndex: Int): LockerEntry {
         // A pbw with a plugin but no watchapp build is plugin-only: its own type, so it stays out
         // of the app lists and off the watch (see AppType.Plugin).
         type = when {
-            info.loadablePlugin != null && !hasWatchappBuild() -> "plugin"
+            pluginOnly -> "plugin"
             info.watchapp.watchface -> "watchface"
             else -> "watchapp"
         },

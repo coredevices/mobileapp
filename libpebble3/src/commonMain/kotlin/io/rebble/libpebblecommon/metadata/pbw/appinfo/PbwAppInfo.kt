@@ -36,6 +36,7 @@ public data class PbwAppInfo internal constructor(
     val usesPermissions: List<PluginPermission> = emptyList(),
     /** Below 2 is a legacy app. */
     val manifestVersion: Int = 1,
+    val images: Images? = null,
 ) {
     val declaredPermissions: List<PluginPermission>?
         get() = declaredPermissions(usesPermissions, manifestVersion)
