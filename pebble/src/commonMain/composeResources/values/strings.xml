@@ -36,6 +36,10 @@
     <string name="watches_sos_success">You'll see the light flash red green blue repeatedly when successful.</string>
     <string name="watches_need_more_help">Need more help? View detailed instructions</string>
     <string name="watches_unpair_other_phones">Remember to unpair any other phones from your watch before connecting (Settings/Bluetooth)</string>
+    <plurals name="watches_found_tap_to_connect">
+        <item quantity="one">Watch found. Tap it to connect:</item>
+        <item quantity="other">Watches found. Tap one to connect:</item>
+    </plurals>
     <string name="watches_no_watches_found">No watches found</string>
     <string name="watches_scan_again">Scan again</string>
     <string name="watches_fab_watch_info">Use this for any modern Pebble that connects over Bluetooth Low Energy:\n\nPebble Time 2, Core 2 Duo, Pebble Round 2 &amp; Pebble 2.</string>

@@ -169,6 +169,7 @@ import coreapp.pebble.generated.resources.watches_language_installed
 import coreapp.pebble.generated.resources.watches_limited_background_access
 import coreapp.pebble.generated.resources.watches_more_options
 import coreapp.pebble.generated.resources.watches_need_more_help
+import coreapp.pebble.generated.resources.watches_found_tap_to_connect
 import coreapp.pebble.generated.resources.watches_no_watches_found
 import coreapp.pebble.generated.resources.watches_open_bt_settings
 import coreapp.pebble.generated.resources.watches_other_apps_installed
@@ -330,12 +331,14 @@ import kotlinx.io.buffered
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.koinInject
 import org.koin.dsl.module
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
 expect fun scanPermission(): Permission?
@@ -827,6 +830,12 @@ private fun DiscoveredWatchesDialog(
     onScanAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var showResults by remember { mutableStateOf(false) }
+    LaunchedEffect(scanning) {
+        if (scanning) showResults = false
+        delay(300.milliseconds)
+        showResults = true
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.watches_add_watch)) },
@@ -842,25 +851,35 @@ private fun DiscoveredWatchesDialog(
                 } else if (watches.isEmpty()) {
                     Text(stringResource(Res.string.watches_no_watches_found), modifier = Modifier.padding(vertical = 16.dp))
                 }
-                LazyColumn {
-                    items(watches, key = { it.identifier.asString }) { watch ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = connectEnabled) { onConnect(watch) }
-                                .padding(vertical = 12.dp),
-                        ) {
-                            WatchColorIndicator(watch.color())
-                            Spacer(Modifier.width(16.dp))
-                            Column {
-                                Text(watch.displayName(), style = MaterialTheme.typography.bodyLarge)
-                                watch.color()?.let {
-                                    Text(
-                                        it.uiDescription,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                if (showResults && watches.isNotEmpty()) {
+                    Text(
+                        pluralStringResource(Res.plurals.watches_found_tap_to_connect, watches.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(watches, key = { it.identifier.asString }) { watch ->
+                            Card(
+                                onClick = { onConnect(watch) },
+                                enabled = connectEnabled,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(16.dp),
+                                ) {
+                                    WatchColorIndicator(watch.color())
+                                    Spacer(Modifier.width(16.dp))
+                                    Column {
+                                        Text(watch.displayName(), style = MaterialTheme.typography.bodyLarge)
+                                        watch.color()?.let {
+                                            Text(
+                                                it.uiDescription,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
