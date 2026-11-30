@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -161,6 +162,12 @@ fun CalendarScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                                     libPebble.updateCalendarEnabled(entry.id, isChecked)
                                 }
                             )
+                            if ((entry.color ushr 24) != 0) {
+                                Box(
+                                    Modifier.padding(end = 8.dp).size(12.dp)
+                                        .background(Color(entry.color), CircleShape)
+                                )
+                            }
                             Text(entry.name, modifier = Modifier.weight(1f))
                             var showIconPicker by remember { mutableStateOf(false) }
                             if (showIconPicker) {

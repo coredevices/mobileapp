@@ -36,7 +36,7 @@ private fun calendar(iconCode: String?) = CalendarEntity(
 )
 
 private fun pinIcon(iconCode: String?): TimelineIcon? =
-    event.toTimelinePin(calendar(iconCode), supportsRsvpActions = false)
+    event.toTimelinePin(calendar(iconCode), supportsRsvpActions = false, useCalendarColor = true)
         .content.attributes
         .filterIsInstance<BaseAttribute.IconAttribute>()
         .find { it.attribute == TimelineAttribute.TinyIcon }?.icon

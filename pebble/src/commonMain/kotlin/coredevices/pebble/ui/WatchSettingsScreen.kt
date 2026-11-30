@@ -159,6 +159,8 @@ import coreapp.pebble.generated.resources.settings_data_usage
 import coreapp.pebble.generated.resources.settings_data_usage_desc
 import coreapp.pebble.generated.resources.settings_declined_events
 import coreapp.pebble.generated.resources.settings_declined_events_desc
+import coreapp.pebble.generated.resources.settings_calendar_pin_colors
+import coreapp.pebble.generated.resources.settings_calendar_pin_colors_desc
 import coreapp.pebble.generated.resources.settings_decrease
 import coreapp.pebble.generated.resources.settings_default_value
 import coreapp.pebble.generated.resources.settings_disable_cdm
@@ -1619,6 +1621,23 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                             libPebbleConfig.copy(
                                 watchConfig = libPebbleConfig.watchConfig.copy(
                                     calendarShowDeclinedEvents = it
+                                )
+                            )
+                        )
+                    },
+                    show = { libPebbleConfig.watchConfig.calendarPins },
+                ),
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.settings_calendar_pin_colors),
+                    description = SettingsText(Res.string.settings_calendar_pin_colors_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Calendar,
+                    checked = libPebbleConfig.watchConfig.calendarPinColors,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                watchConfig = libPebbleConfig.watchConfig.copy(
+                                    calendarPinColors = it
                                 )
                             )
                         )

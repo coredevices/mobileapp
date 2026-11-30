@@ -64,6 +64,7 @@ internal class PhoneCalendarSyncer(
                                 calendarPins,
                                 calendarReminders,
                                 calendarShowDeclinedEvents,
+                                calendarPinColors,
                                 overrideCalendarVibePattern,
                             )
                         }
@@ -104,6 +105,7 @@ internal class PhoneCalendarSyncer(
         val pinsEnabled = watchConfig.value.calendarPins
         val remindersEnabled = watchConfig.value.calendarReminders
         val showDeclinedEvents = watchConfig.value.calendarShowDeclinedEvents
+        val useCalendarColors = watchConfig.value.calendarPinColors
         logger.d("syncDeviceCalendarsToDb remindersEnabled=$remindersEnabled showDeclinedEvents=$showDeclinedEvents")
         val existingCalendars = calendarDao.getAll()
         val calendars = systemCalendar.getCalendars()
@@ -153,7 +155,7 @@ internal class PhoneCalendarSyncer(
                 }
             val supportsRsvp = systemCalendar.supportsPinActions()
             events.map { event ->
-                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp))
+                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp, useCalendarColors))
             }
         }
         val remindersToInsert = mutableListOf<TimelineReminder>()

@@ -1057,6 +1057,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_reminder_vibe_pattern">Reminder Vibration Pattern</string>
     <string name="settings_declined_events">Declined Events</string>
     <string name="settings_declined_events_desc">Display declined calendar events</string>
+    <string name="settings_calendar_pin_colors">Calendar Colors</string>
+    <string name="settings_calendar_pin_colors_desc">Color timeline pins with each calendar's color</string>
     <string name="settings_enable_health_tracking">Enable Health Tracking</string>
     <string name="settings_heart_rate_monitor">Heart Rate Monitor</string>
     <string name="settings_heart_rate_monitor_desc">Allow the watch to measure heart rate</string>

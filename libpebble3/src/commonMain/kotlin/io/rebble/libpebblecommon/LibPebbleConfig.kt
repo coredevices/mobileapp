@@ -68,6 +68,7 @@ public data class WatchConfig(
     val calendarPins: Boolean = true,
     val calendarReminders: Boolean = true,
     val calendarShowDeclinedEvents: Boolean = false,
+    val calendarPinColors: Boolean = true,
     /**
      * Name of the vibe pattern used for every calendar reminder; the watch's own default when null.
      */
