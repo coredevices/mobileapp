@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.js
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.connection.endpointmanager.timeline.argsWithReply
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.database.entity.PluginActionRef
@@ -24,7 +25,7 @@ private val APP_UUID = Uuid.parse("90a6af17-25ca-409f-be60-7efab77345ee")
 private val PIN_UUID = Uuid.parse("9c29c20c-1c1c-43f6-9f9a-2b90a596c15e")
 
 private fun pinFrom(pinJson: String) =
-    asPin(json.decodeFromString(TimelinePinJson.serializer(), pinJson), APP_UUID, PIN_UUID)
+    asPin(json.decodeFromString(TimelinePinJson.serializer(), pinJson), APP_UUID, PIN_UUID, LibPebbleStrings())
 
 private fun notificationFrom(notificationJson: String) =
     asNotification(json.decodeFromString(TimelineNotificationJson.serializer(), notificationJson), APP_UUID)
@@ -80,11 +81,11 @@ class RemoteTimelineEmulatorTest {
             """.trimIndent()
         )
         val first = json("a")
-        val firstPin = asPin(first, APP_UUID, PIN_UUID)!!
+        val firstPin = asPin(first, APP_UUID, PIN_UUID, LibPebbleStrings())!!
         assertEquals("created", first.notificationFor(null, firstPin)?.layout?.title)
-        assertNull(first.notificationFor(firstPin, asPin(first, APP_UUID, PIN_UUID)!!))
+        assertNull(first.notificationFor(firstPin, asPin(first, APP_UUID, PIN_UUID, LibPebbleStrings())!!))
         val changed = json("b")
-        assertEquals("updated", changed.notificationFor(firstPin, asPin(changed, APP_UUID, PIN_UUID)!!)?.layout?.title)
+        assertEquals("updated", changed.notificationFor(firstPin, asPin(changed, APP_UUID, PIN_UUID, LibPebbleStrings())!!)?.layout?.title)
     }
 
     @Test
@@ -325,6 +326,7 @@ class RemoteTimelineEmulatorTest {
                     "layout":{"type":"genericReminder","title":"Soon","locationName":"Room 3"}}""",
             ),
             PIN_UUID,
+            LibPebbleStrings(),
         )!!
         assertEquals(TimelineItemLayout.GenericReminder, reminder.content.layout)
         assertEquals("Soon", reminder.content.attributes.text(TimelineAttribute.Title))

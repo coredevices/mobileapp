@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calendar
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.Calendar
@@ -38,6 +39,7 @@ internal class PhoneCalendarSyncer(
     private val timelineReminderDao: TimelineReminderRealDao,
     private val watchConfig: WatchConfigFlow,
     private val vibePatternDao: VibePatternDao,
+    private val strings: LibPebbleStringsFlow,
 ) : Calendar {
     private val logger = Logger.withTag("PhoneCalendarSyncer")
     private val syncTrigger = MutableSharedFlow<Unit>()
@@ -72,6 +74,9 @@ internal class PhoneCalendarSyncer(
                     .distinctUntilChanged()
                     .drop(1)
                     .collect { requestSync() }
+            }
+            libPebbleCoroutineScope.launch {
+                strings.flow.drop(1).collect { requestSync() }
             }
         }
     }
@@ -155,7 +160,7 @@ internal class PhoneCalendarSyncer(
                 }
             val supportsRsvp = systemCalendar.supportsPinActions()
             events.map { event ->
-                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp, useCalendarColors))
+                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp, useCalendarColors, strings.value))
             }
         }
         val remindersToInsert = mutableListOf<TimelineReminder>()
@@ -222,6 +227,7 @@ internal class PhoneCalendarSyncer(
                 event.toTimelineReminder(
                     event.startTime - reminder.minutesBefore.minutes,
                     pinId,
+                    strings.value,
                     vibePattern,
                 )
             }

@@ -7,6 +7,7 @@ import android.os.Build
 import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.calls.Call
 import io.rebble.libpebblecommon.calls.LegacyPhoneReceiver
 import io.rebble.libpebblecommon.calls.LibPebbleInCallService.Companion.resolveNameFromContacts
@@ -43,6 +44,7 @@ internal class AndroidPhoneReceiver(
     private val context: Context,
     private val callDetector: NotificationCallDetector,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : LegacyPhoneReceiver {
     private val logger = Logger.withTag("AndroidPhoneReceiver")
     private var nullCallJob: Job? = null
@@ -174,7 +176,7 @@ internal class AndroidPhoneReceiver(
         // Prefer contact info from the CATEGORY_CALL notification
         val contactName = callDetector.contactName
             ?: context.contentResolver.resolveNameFromContacts(number)
-        val contactNumber = callDetector.contactNumber ?: number ?: "Unknown number"
+        val contactNumber = callDetector.contactNumber ?: number ?: strings.value.callUnknownNumber
 
         logger.d { "Handling ringing call: ${contactName.obfuscate(privateLogger)} / ${contactNumber.obfuscate(privateLogger)} (answer=${callDetector.answerAction != null}, decline=${callDetector.declineAction != null})" }
 

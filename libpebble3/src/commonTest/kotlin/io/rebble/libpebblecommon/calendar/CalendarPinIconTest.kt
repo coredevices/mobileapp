@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.calendar
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
@@ -36,7 +37,7 @@ private fun calendar(iconCode: String?) = CalendarEntity(
 )
 
 private fun pinIcon(iconCode: String?): TimelineIcon? =
-    event.toTimelinePin(calendar(iconCode), supportsRsvpActions = false, useCalendarColor = true)
+    event.toTimelinePin(calendar(iconCode), supportsRsvpActions = false, useCalendarColor = true, strings = LibPebbleStrings())
         .content.attributes
         .filterIsInstance<BaseAttribute.IconAttribute>()
         .find { it.attribute == TimelineAttribute.TinyIcon }?.icon

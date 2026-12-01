@@ -5,12 +5,14 @@ import android.app.Notification.Action
 import android.app.PendingIntent
 import android.app.RemoteInput
 import android.os.Build
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.entity.ChannelItem
 import io.rebble.libpebblecommon.database.entity.NotificationAppItem
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.util.stripBidiIsolates
+import io.rebble.libpebblecommon.withArg
 
 internal data class ActionRemoteInput(
     val remoteInput: RemoteInput,
@@ -87,12 +89,13 @@ internal data class LibPebbleNotificationAction(
 
         fun contentActionFromNotification(
             packageName: String,
-            notification: Notification
+            notification: Notification,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             val pendingIntent = notification.contentIntent ?: return null
             return LibPebbleNotificationAction(
                 packageName = packageName,
-                title = "Open on phone",
+                title = strings.actionOpenOnPhone,
                 semanticAction = SemanticAction.None,
                 pendingIntent = pendingIntent,
                 type = ActionType.OpenOnPhone,
@@ -102,11 +105,12 @@ internal data class LibPebbleNotificationAction(
 
         fun dismissActionFromNotification(
             packageName: String,
-            notification: Notification
+            notification: Notification,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             return LibPebbleNotificationAction(
                 packageName = packageName,
-                title = "Dismiss",
+                title = strings.actionDismiss,
                 semanticAction = SemanticAction.None,
                 pendingIntent = null,
                 type = ActionType.Dismiss,
@@ -114,10 +118,10 @@ internal data class LibPebbleNotificationAction(
             )
         }
 
-        fun muteActionFrom(app: NotificationAppItem): LibPebbleNotificationAction? {
+        fun muteActionFrom(app: NotificationAppItem, strings: LibPebbleStrings): LibPebbleNotificationAction? {
             return LibPebbleNotificationAction(
                 packageName = app.packageName,
-                title = "Mute ${app.name}",
+                title = strings.actionMuteApp.withArg(app.name),
                 semanticAction = SemanticAction.Mute,
                 pendingIntent = null,
                 type = ActionType.MuteApp,
@@ -128,11 +132,12 @@ internal data class LibPebbleNotificationAction(
         fun muteChannelActionFrom(
             app: NotificationAppItem,
             channel: ChannelItem?,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             if (channel == null) return null
             return LibPebbleNotificationAction(
                 packageName = app.packageName,
-                title = "Mute Channel ${channel.name}",
+                title = strings.actionMuteChannel.withArg(channel.name),
                 semanticAction = SemanticAction.Mute,
                 pendingIntent = null,
                 type = ActionType.MuteChannel,

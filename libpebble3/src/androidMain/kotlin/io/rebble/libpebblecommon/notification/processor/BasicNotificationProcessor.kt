@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.ContactsContract
 import android.service.notification.StatusBarNotification
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.database.dao.ContactDao
@@ -44,6 +45,7 @@ internal class BasicNotificationProcessor(
     private val contactDao: ContactDao,
     private val vibePatternDao: VibePatternDao,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : NotificationProcessor {
     override suspend fun extractNotification(
         sbn: StatusBarNotification,
@@ -61,6 +63,7 @@ internal class BasicNotificationProcessor(
             channel,
             notificationConfigFlow.value,
             appProperties,
+            strings.value,
         )
         val title = stripBidiIsolates(
             sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)

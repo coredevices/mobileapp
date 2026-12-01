@@ -12,6 +12,7 @@ import android.telecom.InCallService
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.LibPebble3
@@ -51,6 +52,7 @@ internal class LibPebbleInCallService : InCallService(), LibPebbleKoinComponent 
 
     private val libPebble: LibPebble by inject()
     private val notificationConfig: NotificationConfigFlow by inject()
+    private val strings: LibPebbleStringsFlow by inject()
     @Volatile
     private var speakerOnActiveCall: Call? = null
 
@@ -141,7 +143,7 @@ internal class LibPebbleInCallService : InCallService(), LibPebbleKoinComponent 
     }
 
     private fun Call.resolveContactNumber(): String {
-        return this.details.handle?.schemeSpecificPart ?: "Unknown"
+        return this.details.handle?.schemeSpecificPart ?: strings.value.callUnknownNumber
     }
 
     private fun createLibPebbleCall(call: Call, cookie: UInt): io.rebble.libpebblecommon.calls.Call? =

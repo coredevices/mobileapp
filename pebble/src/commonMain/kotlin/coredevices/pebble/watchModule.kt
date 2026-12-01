@@ -138,8 +138,10 @@ val watchModule = module {
             get(),
             get(),
             get(),
+            get<LibPebbleStringsLoader>().strings,
         )
     } binds arrayOf(NotificationApps::class, SystemGeolocation::class)
+    singleOf(::LibPebbleStringsLoader)
 
     singleOf(::HostedPluginOAuthApi) bind PluginOAuthApi::class
 
@@ -151,7 +153,7 @@ val watchModule = module {
         }
     } } bind PebbleAccountProvider::class
     // Too many params for singleOf
-    single { PebbleAppDelegate(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { PebbleAppDelegate(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     singleOf(::BundledAppMigration)
     singleOf(::PermissionSettingsSync)
     singleOf(::PermissionDecisionSync)

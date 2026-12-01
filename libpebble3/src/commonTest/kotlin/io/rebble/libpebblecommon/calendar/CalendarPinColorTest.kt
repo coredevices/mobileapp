@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.calendar
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
@@ -35,7 +36,7 @@ private fun pinColors(color: Int, useCalendarColor: Boolean = true): Pair<UByte?
         color = color,
         enabled = true,
     )
-    val attrs = event.toTimelinePin(calendar, supportsRsvpActions = false, useCalendarColor = useCalendarColor)
+    val attrs = event.toTimelinePin(calendar, supportsRsvpActions = false, useCalendarColor = useCalendarColor, strings = LibPebbleStrings())
         .content.attributes.filterIsInstance<BaseAttribute.ColorAttribute>()
     fun find(attr: TimelineAttribute) = attrs.find { it.attribute == attr }?.color?.toProtocolNumber()
     return find(TimelineAttribute.BackgroundColor) to find(TimelineAttribute.ForegroundColor)

@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calls
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.dao.TimelinePinRealDao
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
@@ -14,7 +15,8 @@ internal class MissedCallSyncer(
     private val timelinePinDao: TimelinePinRealDao,
     private val timeProvider: TimeProvider,
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
-    private val systemCallLog: SystemCallLog
+    private val systemCallLog: SystemCallLog,
+    private val strings: LibPebbleStringsFlow,
 ) {
     companion object {
         private val logger = Logger.withTag("MissedCallSyncer")
@@ -46,7 +48,7 @@ internal class MissedCallSyncer(
     }
 
     private suspend fun addToTimeline(missedCalls: List<MissedCall>) {
-        val pins = missedCalls.map { it.toTimelinePin() }
+        val pins = missedCalls.map { it.toTimelinePin(strings.value) }
         timelinePinDao.insertOrReplace(pins)
     }
 }

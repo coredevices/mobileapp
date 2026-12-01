@@ -2,6 +2,8 @@ package io.rebble.libpebblecommon.js
 
 import co.touchlab.kermit.Logger
 import com.eygraber.uri.Uri
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.TimelinePinRealDao
@@ -51,6 +53,7 @@ public class RemoteTimelineEmulator internal constructor(
     private val timelineReminderRealDao: TimelineReminderRealDao,
     private val timelineNotificationRealDao: TimelineNotificationRealDao,
     private val permissions: AppPermissions,
+    private val strings: LibPebbleStringsFlow,
 ) : HttpInterceptor {
     override val servedLocally: Boolean = true
 
@@ -112,7 +115,7 @@ public class RemoteTimelineEmulator internal constructor(
     internal suspend fun insertPin(appUuid: Uuid, pin: TimelinePinJson) {
         val existingPin = timelinePinRealDao.getPinsForWatchapp(appUuid).find { it.backingId == pin.id }
         val pinUuid = existingPin?.itemId ?: Uuid.random()
-        val timelinePin = asPin(jsonPin = pin, appUuid = appUuid, pinUuid = pinUuid)
+        val timelinePin = asPin(jsonPin = pin, appUuid = appUuid, pinUuid = pinUuid, strings = strings.value)
         //        logger.v { "insertPin: timelinePin=$timelinePin" }
         if (timelinePin == null) {
             logger.w { "insert pin == null" }
@@ -126,7 +129,7 @@ public class RemoteTimelineEmulator internal constructor(
             ?.let { timelineNotificationRealDao.insertOrReplace(it) }
         timelineReminderRealDao.markForDeletionByParentId(timelinePin.itemId)
         pin.reminders?.forEach { reminder ->
-            val timelineReminder = asReminder(jsonReminder = reminder, pinUuid = pinUuid)
+            val timelineReminder = asReminder(jsonReminder = reminder, pinUuid = pinUuid, strings = strings.value)
             timelineReminder?.let { timelineReminderRealDao.insertOrReplace(it) }
         }
     }
@@ -183,7 +186,7 @@ public class RemoteTimelineEmulator internal constructor(
     }
 }
 
-internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid): TimelineReminder? {
+internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid, strings: LibPebbleStrings): TimelineReminder? {
     val timelineLayout = fromCode(jsonReminder.layout.type)
     if (timelineLayout == null) {
         logger.w { "Unknown layout type: ${jsonReminder.layout.type}" }
@@ -199,16 +202,16 @@ internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid): Time
         }
         actions {
             action(TimelineActionType.Dismiss) {
-                attributes { title { "Dismiss" } }
+                attributes { title { strings.actionDismiss } }
             }
             action(TimelineActionType.OpenPin) {
-                attributes { title { "More" } }
+                attributes { title { strings.actionMore } }
             }
         }
     }
 }
 
-internal fun asPin(jsonPin: TimelinePinJson, appUuid: Uuid, pinUuid: Uuid): TimelinePin? {
+internal fun asPin(jsonPin: TimelinePinJson, appUuid: Uuid, pinUuid: Uuid, strings: LibPebbleStrings): TimelinePin? {
     val timelineLayout = fromCode(jsonPin.layout.type)
     if (timelineLayout == null) {
         logger.w { "Unknown layout type: ${jsonPin.layout.type}" }
@@ -230,7 +233,7 @@ internal fun asPin(jsonPin: TimelinePinJson, appUuid: Uuid, pinUuid: Uuid): Time
         actions {
             applyActionsFrom(jsonPin.actions)
             action(TimelineActionType.Remove) {
-                attributes { title { "Remove" } }
+                attributes { title { strings.actionRemove } }
             }
         }
     }

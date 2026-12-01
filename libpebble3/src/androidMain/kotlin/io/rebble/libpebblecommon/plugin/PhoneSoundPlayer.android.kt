@@ -16,6 +16,7 @@ import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ private const val ACTION_STOP_RINGING = "io.rebble.libpebblecommon.STOP_FIND_MY_
 
 internal actual class PhoneSoundPlayer(
     private val appContext: AppContext,
+    private val strings: LibPebbleStringsFlow,
 ) {
     private val logger = Logger.withTag("PhoneSoundPlayer")
     private val _isRinging = MutableStateFlow(false)
@@ -119,12 +121,12 @@ internal actual class PhoneSoundPlayer(
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Finding your phone")
-            .setContentText("Ringing from your watch")
+            .setContentTitle(strings.value.findPhoneTitle)
+            .setContentText(strings.value.findPhoneBody)
             .setCategory(Notification.CATEGORY_ALARM)
             .setLocalOnly(true)
             .setDeleteIntent(stopIntent)
-            .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
+            .addAction(Notification.Action.Builder(null, strings.value.findPhoneStop, stopIntent).build())
             .build()
         notificationManager.notify(NOTIFICATION_ID, notification)
     }

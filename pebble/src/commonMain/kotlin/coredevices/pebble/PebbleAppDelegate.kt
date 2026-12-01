@@ -77,6 +77,7 @@ class PebbleAppDelegate(
     private val permissionRequestNotifier: PermissionRequestNotifier,
     private val bundledAppMigration: BundledAppMigration,
     private val languagePackRepository: LanguagePackRepository,
+    private val libPebbleStringsLoader: LibPebbleStringsLoader,
 ) {
     private val logger = Logger.withTag("PebbleAppDelegate")
 
@@ -100,6 +101,7 @@ class PebbleAppDelegate(
         GlobalScope.launch {
             languagePackRepository.init()
         }
+        libPebbleStringsLoader.init()
         GlobalScope.launch {
             appstoreSourceInitializer.initAppstoreSourcesDB()
             weatherLocationDao.insertDefaultWeatherLocationOnce(settings)

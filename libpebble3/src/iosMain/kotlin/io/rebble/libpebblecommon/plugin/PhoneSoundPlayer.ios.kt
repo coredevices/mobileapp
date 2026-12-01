@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.plugin
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.di.LibPebbleKoinComponent
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -40,7 +41,9 @@ private const val ACTION_STOP_RINGING = "find_my_phone_stop"
 // for a critical alert instead. Heuristic threshold, tune against real devices.
 private const val MIN_AUDIBLE_VOLUME = 0.45f
 
-internal actual class PhoneSoundPlayer {
+internal actual class PhoneSoundPlayer(
+    private val strings: LibPebbleStringsFlow,
+) {
     private val logger = Logger.withTag("PhoneSoundPlayer")
     private val _isRinging = MutableStateFlow(false)
     actual val isRinging: Flow<Boolean> = _isRinging.asStateFlow()
@@ -108,8 +111,8 @@ internal actual class PhoneSoundPlayer {
     /** Posts a critical alert. The caller must have confirmed [checkCriticalAlertsEnabled]. */
     private fun postCriticalAlert() {
         val content = UNMutableNotificationContent().apply {
-            setTitle("Finding your phone")
-            setBody("Ringing from your watch")
+            setTitle(strings.value.findPhoneTitle)
+            setBody(strings.value.findPhoneBody)
             setInterruptionLevel(UNNotificationInterruptionLevel.UNNotificationInterruptionLevelCritical)
             setSound(UNNotificationSound.defaultCriticalSoundWithAudioVolume(1.0f))
         }
@@ -156,7 +159,7 @@ internal actual class PhoneSoundPlayer {
                 .toSet()
             val category = UNNotificationCategory.categoryWithIdentifier(
                 CATEGORY_ID,
-                listOf(UNNotificationAction.actionWithIdentifier(ACTION_STOP_RINGING, "Stop", 0u)),
+                listOf(UNNotificationAction.actionWithIdentifier(ACTION_STOP_RINGING, strings.value.findPhoneStop, 0u)),
                 emptyList<String>(),
                 UNNotificationCategoryOptionCustomDismissAction,
             )
@@ -164,8 +167,8 @@ internal actual class PhoneSoundPlayer {
             if (!_isRinging.value) return@getNotificationCategoriesWithCompletionHandler
 
             val content = UNMutableNotificationContent().apply {
-                setTitle("Finding your phone")
-                setBody("Ringing from your watch")
+                setTitle(strings.value.findPhoneTitle)
+                setBody(strings.value.findPhoneBody)
                 setCategoryIdentifier(CATEGORY_ID)
             }
             val request = UNNotificationRequest.requestWithIdentifier(NOTIFICATION_ID, content, null)

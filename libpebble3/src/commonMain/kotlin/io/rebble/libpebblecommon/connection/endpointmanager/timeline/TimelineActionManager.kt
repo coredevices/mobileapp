@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.connection.endpointmanager.timeline
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.calendar.PlatformCalendarActionHandler
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
@@ -53,6 +54,7 @@ internal class TimelineActionManager(
     private val reminderDao: TimelineReminderRealDao,
     private val pluginRegistry: PluginRegistry,
     private val pluginClient: PluginClient,
+    private val strings: LibPebbleStringsFlow,
 ) {
     companion object {
         private val logger = Logger.withTag(TimelineActionManager::class.simpleName!!)
@@ -88,7 +90,7 @@ internal class TimelineActionManager(
                 TimelineActionResult(
                     success = true,
                     icon = TimelineIcon.ResultDeleted,
-                    title = "Removed",
+                    title = strings.value.resultRemoved,
                 )
             }
             action.pluginAction != null -> invokePluginAction(pin.content.parentId, action.pluginAction, invocation.attributes)
@@ -115,7 +117,7 @@ internal class TimelineActionManager(
             TimelineActionType.Dismiss -> TimelineActionResult(
                 success = true,
                 icon = TimelineIcon.ResultDismissed,
-                title = "Dismissed",
+                title = strings.value.resultDismissed,
             )
             else -> actionOverrides.invokeInternal(action, invocation.attributes) ?: failedResult()
         }
@@ -193,7 +195,7 @@ internal class TimelineActionManager(
     private fun failedResult() = TimelineActionResult(
         success = false,
         icon = TimelineIcon.ResultFailed,
-        title = "Failed",
+        title = strings.value.resultFailed,
     )
 }
 

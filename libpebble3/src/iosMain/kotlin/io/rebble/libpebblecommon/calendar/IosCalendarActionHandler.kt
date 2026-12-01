@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calendar
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.database.entity.BaseAction
 import io.rebble.libpebblecommon.database.entity.TimelinePin
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -11,7 +12,9 @@ import io.rebble.libpebblecommon.services.blobdb.TimelineActionResult
  * [IosSystemCalendar.supportsPinActions]), so this handler shouldn't be called unless something
  * weird happened.
  */
-internal class IosCalendarActionHandler : PlatformCalendarActionHandler {
+internal class IosCalendarActionHandler(
+    private val strings: LibPebbleStringsFlow,
+) : PlatformCalendarActionHandler {
     private val logger = Logger.withTag("IosCalendarActionHandler")
 
     override suspend fun invoke(pin: TimelinePin, action: BaseAction): TimelineActionResult {
@@ -19,7 +22,7 @@ internal class IosCalendarActionHandler : PlatformCalendarActionHandler {
         return TimelineActionResult(
             success = false,
             icon = TimelineIcon.ResultFailed,
-            title = "Unsupported"
+            title = strings.value.resultUnsupported
         )
     }
 }

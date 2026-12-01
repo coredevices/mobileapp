@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
@@ -104,7 +106,8 @@ private fun CharSequence?.notEmpty(): Boolean = this?.isNotEmpty() ?: false
 private fun resolveCalendarInstance(
     contentResolver: ContentResolver,
     cursor: Cursor,
-    ownerEmail: String
+    ownerEmail: String,
+    strings: LibPebbleStrings,
 ): CalendarEvent? {
     val id = cursor.getNullableColumnIndex(CalendarContract.Instances._ID)
         ?.let { cursor.getLong(it) } ?: run {
@@ -122,7 +125,7 @@ private fun resolveCalendarInstance(
             return null
     }
     val title = cursor.getNullableColumnIndex(CalendarContract.Instances.TITLE)
-        ?.let { cursor.getString(it) } ?: "Untitled event"
+        ?.let { cursor.getString(it) } ?: strings.calendarUntitledEvent
     val description = cursor.getNullableColumnIndex(CalendarContract.Instances.DESCRIPTION)
         ?.let { cursor.getString(it) } ?: ""
     val start = cursor.getNullableColumnIndex(CalendarContract.Instances.BEGIN)
@@ -322,6 +325,7 @@ internal class AndroidSystemCalendar(
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
     private val appContext: AppContext,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : SystemCalendar {
     override suspend fun getCalendars(): List<CalendarEntity> {
         return try {
@@ -414,7 +418,7 @@ internal class AndroidSystemCalendar(
             logger.d("Found ${cursor.count} events for calendar ${calendar.platformId}/${calendar.name.obfuscate(privateLogger)}")
             val list = mutableListOf<CalendarEvent>()
             while (cursor.moveToNext()) {
-                val event = resolveCalendarInstance(contentResolver, cursor, calendar.ownerId)
+                val event = resolveCalendarInstance(contentResolver, cursor, calendar.ownerId, strings.value)
                 if (event != null) {
                     list.add(event)
                 }
