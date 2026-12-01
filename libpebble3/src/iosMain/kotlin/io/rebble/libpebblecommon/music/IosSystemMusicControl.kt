@@ -1,7 +1,6 @@
 package io.rebble.libpebblecommon.io.rebble.libpebblecommon.music
 
 import co.touchlab.kermit.Logger
-import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.imaging.EncodedImage
 import io.rebble.libpebblecommon.imaging.ImageEncoder
 import io.rebble.libpebblecommon.music.ITunesAlbumArtLookup
@@ -16,7 +15,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 
 internal class IosSystemMusicControl(
-    private val watchConfigFlow: WatchConfigFlow,
     private val albumArtLookup: ITunesAlbumArtLookup,
 ) : SystemMusicControl {
     private val logger = Logger.withTag("IosSystemMusicControl")
@@ -53,10 +51,8 @@ internal class IosSystemMusicControl(
 
     override val supportsAlbumArt: Boolean = true
 
-    override val albumArtByRequestedTrack: Boolean = true
-
+    // No access to what's playing, so look the requested track up on iTunes.
     override suspend fun getAlbumArt(title: String, artist: String, width: Int, height: Int): EncodedImage? {
-        if (!watchConfigFlow.value.lookUpAlbumArtOnline) return null
         val bytes = albumArtLookup.artwork(title, artist, maxOf(width, height)) ?: return null
         return withContext(Dispatchers.Default) {
             val argb = decodeAlbumArtArgb(bytes, width, height)

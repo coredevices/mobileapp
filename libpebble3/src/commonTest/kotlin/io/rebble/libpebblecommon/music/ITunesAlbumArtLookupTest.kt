@@ -3,8 +3,6 @@ package io.rebble.libpebblecommon.music
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.respondError
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -70,7 +68,7 @@ class ITunesAlbumArtLookupTest {
     }
 
     @Test
-    fun searchesDownloadsAndCaches() = runRealTime {
+    fun searchesAndDownloads() = runRealTime {
         val requests = mutableListOf<String>()
         val art = byteArrayOf(1, 2, 3)
         val client = HttpClient(MockEngine { request ->
@@ -87,26 +85,7 @@ class ITunesAlbumArtLookupTest {
         assertEquals(2, requests.size)
         assertEquals("https://is1.mzstatic.com/a/ram/144x144bb.jpg", requests[1])
 
-        assertContentEquals(art, lookup.artwork("Get Lucky", "Daft Punk", 144))
-        assertEquals(2, requests.size, "second lookup should come from the cache")
-    }
-
-    @Test
-    fun cachesNoMatchButNotFailures() = runRealTime {
-        var searches = 0
-        var failSearch = true
-        val client = HttpClient(MockEngine { _ ->
-            searches++
-            if (failSearch) respondError(HttpStatusCode.ServiceUnavailable) else respond(searchJson)
-        })
-        val lookup = ITunesAlbumArtLookup(client)
-
-        assertNull(lookup.artwork("Unknown Song", "Daft Punk", 144))
-        failSearch = false
-        assertNull(lookup.artwork("Unknown Song", "Daft Punk", 144))
-        assertEquals(2, searches, "a failed search isn't cached")
-
-        assertNull(lookup.artwork("Unknown Song", "Daft Punk", 144))
-        assertEquals(2, searches, "a search without a match is cached")
+        assertNull(lookup.artwork("", "Daft Punk", 144))
+        assertEquals(2, requests.size, "a blank title isn't searched for")
     }
 }
