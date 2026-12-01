@@ -209,7 +209,7 @@ internal class NotificationHandler(
         val channel = appEntry.getChannelFor(sbn)
         val result = extractNotification(sbn, appEntry, channel)
         if (notificationConfig.value.dumpNotificationContent) {
-            sbn.dump(result)
+            sbn.dump(result, silent)
         }
         val notification = when (result) {
             is NotificationResult.Extracted -> result.notification.copy(silent = silent)
@@ -389,7 +389,7 @@ internal class NotificationHandler(
         }
     }
 
-    private fun StatusBarNotification.dump(result: NotificationResult) {
+    private fun StatusBarNotification.dump(result: NotificationResult, silent: Boolean) {
         val wearableExtender = WearableExtender(notification)
         val wearableBundle = notification.extras.getBundle(EXTRA_WEARABLE_BUNDLE)
         logger.v {
@@ -425,6 +425,7 @@ New notification:
 Processed as:
     title = ${result.notification()?.title.obfuscate(privateLogger)}
     body = ${result.notification()?.body.obfuscate(privateLogger)}
+    silent = $silent
         """.trimIndent()
         }
     }
