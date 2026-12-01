@@ -3,6 +3,8 @@ package coredevices.pebble.firmware
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
 import coredevices.util.CoreConfigFlow
+import coredevices.util.WatchNotificationAction
+import coredevices.util.WatchNotifier
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.CommonConnectedDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebble
@@ -10,7 +12,9 @@ import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.PebbleIdentifier
+import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigger
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater.FirmwareUpdateStatus
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -20,7 +24,7 @@ interface FirmwareUpdateUiTracker {
     fun didFirmwareUpdateCheckFromUi()
     fun shouldUiUpdateCheck(): Boolean
     fun onConnectedWatch(watch: CommonConnectedDevice)
-    fun updateWatchNow(libPebble: LibPebble, identifier: String)
+    suspend fun updateWatchNow(libPebble: LibPebble, identifier: String)
 }
 
 class RealFirmwareUpdateUiTracker(
@@ -28,6 +32,7 @@ class RealFirmwareUpdateUiTracker(
     private val clock: Clock,
     private val appContext: AppContext,
     private val coreConfigFlow: CoreConfigFlow,
+    private val watchNotifier: WatchNotifier,
 ) : FirmwareUpdateUiTracker {
     private val logger = Logger.withTag("FirmwareUpdateUiTracker")
     private var lastUiUpdateMs: Long = settings.getLong(KEY_LAST_UI_UPDATE_CHECK_MS, 0)
@@ -50,14 +55,14 @@ class RealFirmwareUpdateUiTracker(
     }
 
     override fun onConnectedWatch(watch: CommonConnectedDevice) {
-        if (watch.firmwareUpdateState is FirmwareUpdateStatus.InProgress) {
+        if (watch.firmwareUpdateState is FirmwareUpdateStatus.Active) {
             logger.d { "Firmware update in progress; removing notification" }
             removeNotification(watch.identifier.asString)
+            return
         }
         if (autoUpdateTargetVersions[watch.identifier] == watch.runningFwVersion) {
             autoUpdateTargetVersions.remove(watch.identifier)
-            notifyFirmwareUpdate(
-                appContext = appContext,
+            notify(
                 title = "PebbleOS updated",
                 body = "${watch.name} was updated to PebbleOS ${watch.runningFwVersion}",
                 key = watch.identifier.asString.hashCode(),
@@ -65,16 +70,18 @@ class RealFirmwareUpdateUiTracker(
                 showUpdateAction = false,
             )
         }
-        if (watch.watchInfo.runningFwVersion.suffix?.isNotEmpty() == true) {
-            logger.d { "Not doing notification of auto-update because watch is running custom build" }
+        if (watch.watchInfo.runningFwVersion.stringVersion.endsWith("-dirty")) {
+            logger.d { "Not doing notification of auto-update because watch is running a local build" }
             return
         }
         val update = watch.firmwareUpdateAvailable.result as? FirmwareUpdateCheckResult.FoundUpdate ?: return
-        val key = update.hashCode() + watch.identifier.asString.hashCode()
+        // update.url is presigned per check, so it can't be part of the key.
+        val key = update.version.stringVersion.hashCode() + watch.identifier.asString.hashCode()
         val config = coreConfigFlow.value
         val now = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
-        // Recovery mode is left to the user.
+        // Recovery mode, and an update that has to go through it, are left to the user.
         if (config.autoFirmwareUpdate &&
+            update.installsDirectly &&
             watch is ConnectedPebbleDevice &&
             config.autoFirmwareUpdateWindow?.contains(now) != false &&
             watch.firmwareUpdateState is FirmwareUpdateStatus.NotInProgress &&
@@ -84,7 +91,7 @@ class RealFirmwareUpdateUiTracker(
             haveNotifiedForUpdate.add(key)
             removeNotification(watch.identifier.asString)
             autoUpdateTargetVersions[watch.identifier] = update.version.stringVersion
-            watch.updateFirmware(update)
+            watch.updateFirmware(update, FirmwareUpdateTrigger.AutoUpdate)
             return
         }
         if (config.disableFirmwareUpdateNotifications) {
@@ -95,8 +102,7 @@ class RealFirmwareUpdateUiTracker(
         }
         val notificationKey = watch.identifier.asString.hashCode()
         activeNotificationKeys.add(notificationKey)
-        notifyFirmwareUpdate(
-            appContext = appContext,
+        notify(
             title = "PebbleOS update available",
             body = "PebbleOS ${update.version.stringVersion} is available for ${watch.name}:\n${update.notes}",
             key = notificationKey,
@@ -105,18 +111,31 @@ class RealFirmwareUpdateUiTracker(
         )
     }
 
+    private fun notify(title: String, body: String, key: Int, identifier: PebbleIdentifier, showUpdateAction: Boolean) {
+        notifyFirmwareUpdate(appContext, title, body, key, identifier, showUpdateAction)
+        val actions = if (showUpdateAction) {
+            listOf(WatchNotificationAction("Update Now", FIRMWARE_UPDATE_NOW_WATCH_ACTION, identifier.asString))
+        } else {
+            emptyList()
+        }
+        watchNotifier.send(watchKey(key), title, body, actions)
+    }
+
     private fun removeNotification(identifier: String) {
         val notificationKey = identifier.hashCode()
         if (activeNotificationKeys.contains(notificationKey)) {
             removeFirmwareUpdateNotification(appContext, notificationKey)
+            watchNotifier.remove(watchKey(notificationKey))
             activeNotificationKeys.remove(notificationKey)
         }
     }
 
-    override fun updateWatchNow(libPebble: LibPebble, identifier: String) {
+    private fun watchKey(key: Int) = "firmware-update/$key"
+
+    override suspend fun updateWatchNow(libPebble: LibPebble, identifier: String) {
         removeNotification(identifier)
         val watch =
-            libPebble.watches.value.firstOrNull { it.identifier.asString == identifier }
+            libPebble.watches.first().firstOrNull { it.identifier.asString == identifier }
         if (watch == null) {
             logger.w { "No matching connected watch found for $identifier" }
             return
@@ -132,7 +151,7 @@ class RealFirmwareUpdateUiTracker(
             return
         }
         logger.d { "Starting update for $identifier to $update" }
-        updater.updateFirmware(update)
+        updater.updateFirmware(update, FirmwareUpdateTrigger.Ui)
     }
 
     companion object {
@@ -140,6 +159,8 @@ class RealFirmwareUpdateUiTracker(
         private val UI_UPDATE_CHECK_AGAIN_TIME = 1.hours
     }
 }
+
+const val FIRMWARE_UPDATE_NOW_WATCH_ACTION = "firmware_update_now"
 
 expect fun notifyFirmwareUpdate(
     appContext: AppContext,

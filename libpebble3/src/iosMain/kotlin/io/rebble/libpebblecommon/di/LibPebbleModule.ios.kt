@@ -4,7 +4,9 @@ import io.rebble.libpebblecommon.calendar.IosCalendarActionHandler
 import io.rebble.libpebblecommon.calendar.IosSystemCalendar
 import io.rebble.libpebblecommon.calendar.PlatformCalendarActionHandler
 import io.rebble.libpebblecommon.calendar.SystemCalendar
+import io.rebble.libpebblecommon.calls.IosSystemCallFilter
 import io.rebble.libpebblecommon.calls.LegacyPhoneReceiver
+import io.rebble.libpebblecommon.calls.SystemCallFilter
 import io.rebble.libpebblecommon.calls.SystemCallLog
 import io.rebble.libpebblecommon.connection.OtherPebbleApps
 import io.rebble.libpebblecommon.connection.PhoneCapabilities
@@ -44,7 +46,7 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 import kotlin.time.Duration.Companion.seconds
 
-actual val platformModule: Module = module {
+internal actual val platformModule: Module = module {
     single {
         PhoneCapabilities(
             CommonPhoneCapabilities + setOf(
@@ -64,6 +66,7 @@ actual val platformModule: Module = module {
     singleOf(::IosSystemCalendar) bind SystemCalendar::class
     singleOf(::IosCalendarActionHandler) bind PlatformCalendarActionHandler::class
     singleOf(::IosSystemCallLog) bind SystemCallLog::class
+    singleOf(::IosSystemCallFilter) bind SystemCallFilter::class
     singleOf(::ITunesAlbumArtLookup)
     singleOf(::IosSystemMusicControl) bind SystemMusicControl::class
     singleOf(::NoNotificationImages) bind NotificationImageProvider::class
@@ -84,6 +87,7 @@ actual val platformModule: Module = module {
         sendPpogResetOnDisconnection = true,
         fallbackToResetRequest = true,
         closeGattServerWhenBtDisabled = false,
+        republishGattServicesOnPpogInitTimeout = true,
         delayBleConnectionsAfterAppStart = true,
         supportsPpogResetCharacteristic = true,
         writeWithoutResponseStallTimeout = 5.seconds,

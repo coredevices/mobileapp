@@ -4,10 +4,14 @@ import coredevices.database.WeatherLocationEntity
 import coredevices.database.WeatherLocationDao
 import io.rebble.libpebblecommon.connection.FakeLibPebble
 import io.rebble.libpebblecommon.connection.Weather
+import io.rebble.libpebblecommon.database.dao.WatchPreference
+import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntry
+import io.rebble.libpebblecommon.database.entity.WindUnits
 import io.rebble.libpebblecommon.plugin.IconPixelSize
 import io.rebble.libpebblecommon.plugin.NumericValueShape
 import io.rebble.libpebblecommon.plugin.SeriesShape
+import io.rebble.libpebblecommon.plugin.ShortTextShape
 import io.rebble.libpebblecommon.plugin.SourceShapeNames
 import io.rebble.libpebblecommon.plugin.TimestampShape
 import io.rebble.libpebblecommon.weather.WeatherDailyForecast
@@ -23,6 +27,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -141,8 +146,9 @@ class WeatherSeriesTest {
     private val london = entry(LONDON, "London").copy(
         lastUpdateTimeUtcSecs = fetched,
         locationUtcOffsetMin = 0,
-        todayHourly = List(24) { WeatherHourlyForecast(WeatherType.Sun, temp = it.toByte()) },
-        tomorrowHourly = List(24) { WeatherHourlyForecast(WeatherType.LightRain, temp = (100 + it).toByte()) },
+        todayHourly = List(24) { WeatherHourlyForecast(WeatherType.Sun, temp = it.toByte(), uvIndexX10 = (it * 10).toShort()) },
+        todayUvIndexX10 = 75,
+        tomorrowHourly = List(24) { WeatherHourlyForecast(WeatherType.LightRain, temp = (100 + it).toByte(), precipProbability = it, precipMm = it / 10.0) },
         todayWindSpeed = 10,
         todayWindDirection = 270,
         dailyForecast = listOf(
@@ -154,10 +160,12 @@ class WeatherSeriesTest {
         ),
     )
 
+    private val libPebble = FakeLibPebble()
+
     private val plugin = WeatherPlugin(
         FakeWeather(listOf(london)),
         FakeWeatherLocationDao(listOf(location(LONDON, "London", 0))),
-        FakeLibPebble(),
+        libPebble,
     )
 
     private suspend fun read(properties: List<String>?, iconPixelSize: IconPixelSize? = null) =
@@ -177,11 +185,36 @@ class WeatherSeriesTest {
         assertEquals(270.0, number(WeatherPlugin.PROPERTY_WIND_DIRECTION))
         assertEquals(70.0, number(WeatherPlugin.PROPERTY_HUMIDITY))
         assertEquals(0.0, number(WeatherPlugin.PROPERTY_UTC_OFFSET))
+        assertEquals(9.0, number(WeatherPlugin.PROPERTY_UV_INDEX))
         assertEquals(
             midnight + 7 * 3600,
             Json.decodeFromJsonElement<TimestampShape>(properties.getValue(WeatherPlugin.PROPERTY_SUNRISE).getValue(SourceShapeNames.TIMESTAMP)).value,
         )
         assertEquals(listOf(midnight + 17 * 3600, null), properties.series(WeatherPlugin.PROPERTY_DAILY_SUNSET).timestamp!!.values)
+    }
+
+    @Test
+    fun hourlyPrecipitationIsServed() = runTest {
+        val properties = read(listOf(WeatherPlugin.PROPERTY_HOURLY_PRECIPITATION, WeatherPlugin.PROPERTY_HOURLY_PRECIPITATION_AMOUNT))
+        val chance = properties.series(WeatherPlugin.PROPERTY_HOURLY_PRECIPITATION)
+        assertEquals(midnight, chance.start)
+        assertEquals(48, chance.numericValue!!.values.size)
+        assertNull(chance.numericValue!!.values[0])
+        assertEquals(5.0, chance.numericValue!!.values[29])
+        assertEquals("5%", chance.shortText!!.values[29])
+        val amount = properties.series(WeatherPlugin.PROPERTY_HOURLY_PRECIPITATION_AMOUNT)
+        assertEquals(0.5, amount.numericValue!!.values[29])
+        assertEquals("0.5 mm", amount.shortText!!.values[29])
+    }
+
+    @Test
+    fun windTextFollowsTheWindSpeedSetting() = runTest {
+        libPebble.setWatchPref(WatchPreference(EnumWatchPref.WindSpeed, WindUnits.Knots))
+        val properties = read(listOf(WeatherPlugin.PROPERTY_WIND_SPEED))
+        val text = Json.decodeFromJsonElement<ShortTextShape>(
+            properties.getValue(WeatherPlugin.PROPERTY_WIND_SPEED).getValue(SourceShapeNames.SHORT_TEXT),
+        ).text
+        assertEquals("9 knots", text)
     }
 
     @Test

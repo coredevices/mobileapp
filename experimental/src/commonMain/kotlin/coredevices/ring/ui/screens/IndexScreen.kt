@@ -10,11 +10,12 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coreapp.util.generated.resources.Res as UtilRes
+import coreapp.util.generated.resources.settings
 import coredevices.pebble.ui.IndexTabBadge
 import coredevices.pebble.ui.TopBarParams
 import coredevices.ring.database.Preferences
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.io.buffered
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import rememberOpenDocumentLauncher
 import kotlin.time.Clock
@@ -48,7 +50,7 @@ fun IndexScreen(coreNav: CoreNav, topBarParams: TopBarParams) {
                     sampleRate = 16000,
                     mimeType = "audio/wav",
                 ).buffered().use { sink ->
-                    file.source.buffered().use {
+                    file.source().use {
                         it.skip(44) // Skip WAV header
                         it.transferTo(sink)
                     }
@@ -57,17 +59,6 @@ fun IndexScreen(coreNav: CoreNav, topBarParams: TopBarParams) {
                 topBarParams.showSnackbar("Imported WAV file")
             }
         }
-    }
-    // The chrome's TopAppBar is hidden tab-wide by WatchHomeScreen
-    // whenever currentTab == Index, so we don't manage `setHidden`
-    // here — doing it per-screen would race with detail screens
-    // (their own DetailTopBar + the chrome would show double until
-    // the next compositional pass).
-    DisposableEffect(Unit) {
-        topBarParams.title("")
-        topBarParams.searchAvailable(null)
-        topBarParams.actions { /* moved into IndexFeedScreen.IndexHeader */ }
-        onDispose { /* nothing to clean up */ }
     }
     IndexThemeHost {
         IndexFeedScreen(
@@ -90,7 +81,7 @@ fun IndexScreen(coreNav: CoreNav, topBarParams: TopBarParams) {
                     onClick = { coreNav.navigateTo(RingRoutes.Settings) },
                 ) {
                     BadgedBox(badge = { if (settingsBadgeCount > 0) Badge() }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(UtilRes.string.settings))
                     }
                 }
             },

@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.ContactsContract
 import android.service.notification.StatusBarNotification
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.database.dao.ContactDao
@@ -38,12 +39,13 @@ private val logger = Logger.withTag("BasicNotificationProcessor")
 private val UNUSABLE_NOTIFICATION_COLORS =
     setOf(0, 0xFF000000.toInt(), 0xFFFFFFFF.toInt())
 
-class BasicNotificationProcessor(
+internal class BasicNotificationProcessor(
     private val notificationConfigFlow: NotificationConfigFlow,
     private val context: AppContext,
     private val contactDao: ContactDao,
     private val vibePatternDao: VibePatternDao,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : NotificationProcessor {
     override suspend fun extractNotification(
         sbn: StatusBarNotification,
@@ -61,6 +63,7 @@ class BasicNotificationProcessor(
             channel,
             notificationConfigFlow.value,
             appProperties,
+            strings.value,
         )
         val title = stripBidiIsolates(
             sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)
@@ -172,7 +175,7 @@ class BasicNotificationProcessor(
     }
 }
 
-const val INDEX_CHANNEL_ID = "ring_debug"
+internal const val INDEX_CHANNEL_ID: String = "ring_debug"
 private fun checkForIndexIcon(sbn: StatusBarNotification, context: Context): TimelineIcon? {
     return if (sbn.packageName == context.packageName && sbn.notification.channelId == INDEX_CHANNEL_ID) {
         TimelineIcon.NewsEvent
@@ -279,7 +282,7 @@ private fun List<Person>.asContacts(context: Context): List<String> = mapNotNull
     }
 }
 
-fun StatusBarNotification.iconForCategory(): TimelineIcon = when (notification.category) {
+internal fun StatusBarNotification.iconForCategory(): TimelineIcon = when (notification.category) {
     Notification.CATEGORY_EMAIL -> TimelineIcon.GenericEmail
     Notification.CATEGORY_MESSAGE -> TimelineIcon.GenericSms
     Notification.CATEGORY_EVENT -> TimelineIcon.TimelineCalendar

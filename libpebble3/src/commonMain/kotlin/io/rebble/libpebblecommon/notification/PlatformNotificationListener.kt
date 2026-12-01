@@ -1,6 +1,5 @@
 package io.rebble.libpebblecommon.notification
 
-import androidx.compose.ui.graphics.ImageBitmap
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.NotificationApps
@@ -17,6 +16,7 @@ import io.rebble.libpebblecommon.database.entity.MuteState
 import io.rebble.libpebblecommon.database.entity.NotificationEntity
 import io.rebble.libpebblecommon.database.entity.VibePatternEntity
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
+import io.rebble.libpebblecommon.image.PebbleBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -24,25 +24,28 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-interface NotificationListenerConnection {
+internal interface NotificationListenerConnection {
     fun init(libPebble: LibPebble)
 }
 
-interface NotificationAppsSync {
+internal interface NotificationAppsSync {
+    /** Apps kept out of [NotificationApps.notificationApps]. */
+    val hiddenPackages: Set<String> get() = emptySet()
+
     fun init()
 }
 
-data class VibePattern(
+public data class VibePattern(
     val name: String,
     val pattern: List<Long>,
     val bundled: Boolean,
 ) {
-    companion object {
-        fun VibePattern.uIntPattern() = pattern.map { it.toUInt() }
+    public companion object {
+        public fun VibePattern.uIntPattern(): List<UInt> = pattern.map { it.toUInt() }
     }
 }
 
-class NotificationApi(
+internal class NotificationApi(
     private val notificationAppsSync: NotificationAppsSync,
     private val notificationAppDao: NotificationAppRealDao,
     private val notificationsDao: NotificationDao,
@@ -56,7 +59,9 @@ class NotificationApi(
     }
 
     override fun notificationApps(): Flow<List<AppWithCount>> =
-        notificationAppDao.allAppsWithCountsFlow()
+        notificationAppDao.allAppsWithCountsFlow().map { apps ->
+            apps.filter { it.app.packageName !in notificationAppsSync.hiddenPackages }
+        }
 
     override fun notificationAppChannelCounts(packageName: String): Flow<List<ChannelAndCount>> =
         notificationsDao.channelNotificationCounts(packageName)
@@ -150,7 +155,7 @@ class NotificationApi(
         }
     }
 
-    override suspend fun getAppIcon(packageName: String): ImageBitmap? {
+    override suspend fun getAppIcon(packageName: String): PebbleBitmap? {
         return withContext(Dispatchers.IO) {
             iconFor(packageName, appContext)
         }
@@ -188,4 +193,4 @@ class NotificationApi(
     }
 }
 
-expect fun iconFor(packageName: String, appContext: AppContext): ImageBitmap?
+internal expect fun iconFor(packageName: String, appContext: AppContext): PebbleBitmap?

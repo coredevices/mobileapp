@@ -27,7 +27,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
-class AndroidPebbleNotificationListenerConnection(
+internal class AndroidPebbleNotificationListenerConnection(
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
     private val notificationHandler: NotificationHandler,
     private val notificationConfig: NotificationConfigFlow,
@@ -51,6 +51,8 @@ class AndroidPebbleNotificationListenerConnection(
     fun onShadeChanged() {
         _shadeChanged.tryEmit(Unit)
     }
+
+    fun hasSensitiveContent(key: String): Boolean = listenerService?.hasSensitiveContent(key) == true
 
     /** Everything currently in the shade, or null when the listener isn't delivering. */
     fun activeNotifications(): List<StatusBarNotification>? = try {

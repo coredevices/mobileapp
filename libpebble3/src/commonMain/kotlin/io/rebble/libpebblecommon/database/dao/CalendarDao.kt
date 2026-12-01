@@ -10,7 +10,7 @@ import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface CalendarDao {
+internal interface CalendarDao {
 //    @Insert(onConflict = OnConflictStrategy.REPLACE)
 //    suspend fun insertOrReplaceCalendars(calendars: List<CalendarEntity>)
 //
@@ -31,6 +31,9 @@ interface CalendarDao {
 
     @Query("UPDATE CalendarEntity SET enabled = :enabled WHERE id = :calendarId")
     suspend fun setEnabled(calendarId: Int, enabled: Boolean)
+
+    @Query("UPDATE CalendarEntity SET iconCode = :iconCode WHERE id = :calendarId")
+    suspend fun setIconCode(calendarId: Int, iconCode: String?)
 
     @Query("SELECT * FROM CalendarEntity")
     fun getFlow(): Flow<List<CalendarEntity>>

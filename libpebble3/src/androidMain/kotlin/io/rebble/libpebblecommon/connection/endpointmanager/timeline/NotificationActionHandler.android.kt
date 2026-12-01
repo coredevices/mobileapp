@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.DisplayedNotificationReplyResult
 import io.rebble.libpebblecommon.connection.NotificationApps
 import io.rebble.libpebblecommon.connection.NotificationReplies
@@ -27,20 +28,21 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-class AndroidNotificationActionHandler(
+internal class AndroidNotificationActionHandler(
     private val notificationListenerConnection: AndroidPebbleNotificationListenerConnection,
     private val notificationApps: NotificationApps,
+    private val strings: LibPebbleStringsFlow,
 ) : PlatformNotificationActionHandler, NotificationReplies {
     companion object {
         private val logger = Logger.withTag(PlatformNotificationActionHandler::class.simpleName!!)
+    }
 
-        private fun errorResponse(): TimelineActionResult {
-            return TimelineActionResult(
-                success = false,
-                icon = TimelineIcon.ResultFailed,
-                title = "Failed"
-            )
-        }
+    private fun errorResponse(): TimelineActionResult {
+        return TimelineActionResult(
+            success = false,
+            icon = TimelineIcon.ResultFailed,
+            title = strings.value.resultFailed
+        )
     }
 
     private val platformActions = mutableMapOf<Uuid, Map<UByte, LibPebbleNotificationAction>>()
@@ -121,7 +123,7 @@ class AndroidNotificationActionHandler(
         return TimelineActionResult(
             success = true,
             icon = TimelineIcon.ResultSent,
-            title = "Replied"
+            title = strings.value.resultReplied
         )
     }
 
@@ -134,7 +136,7 @@ class AndroidNotificationActionHandler(
         return TimelineActionResult(
             success = true,
             icon = TimelineIcon.GenericConfirmation,
-            title = "Complete"
+            title = strings.value.resultComplete
         )
     }
 
@@ -143,7 +145,7 @@ class AndroidNotificationActionHandler(
         return TimelineActionResult(
             success = true,
             icon = TimelineIcon.ResultDismissed,
-            title = "Dismissed"
+            title = strings.value.resultDismissed
         )
     }
 
@@ -155,7 +157,7 @@ class AndroidNotificationActionHandler(
         return TimelineActionResult(
             success = true,
             icon = TimelineIcon.ResultMute,
-            title = "Muted"
+            title = strings.value.resultMuted
         )
     }
 
@@ -169,7 +171,7 @@ class AndroidNotificationActionHandler(
         return TimelineActionResult(
             success = true,
             icon = TimelineIcon.ResultMute,
-            title = "Muted"
+            title = strings.value.resultMuted
         )
     }
 

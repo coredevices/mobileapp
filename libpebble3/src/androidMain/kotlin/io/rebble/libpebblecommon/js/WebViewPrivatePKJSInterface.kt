@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-class WebViewPrivatePKJSInterface(
+internal class WebViewPrivatePKJSInterface(
     jsRunner: WebViewJsRunner,
     device: CompanionAppDevice,
     scope: CoroutineScope,
@@ -146,6 +146,11 @@ class WebViewPrivatePKJSInterface(
 
     @JavascriptInterface
     override fun enumeratePlugins(): String = super.enumeratePlugins()
+
+    @JavascriptInterface
+    override fun queryPermission(callId: Int, permission: String) {
+        super.queryPermission(callId, permission)
+    }
 
     @JavascriptInterface
     override fun configMessageReply(requestId: Int, json: String) {

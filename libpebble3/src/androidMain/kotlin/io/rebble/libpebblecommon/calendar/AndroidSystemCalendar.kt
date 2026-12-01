@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
@@ -23,6 +25,8 @@ import kotlinx.coroutines.launch
 import java.util.TimeZone
 import kotlin.time.Instant
 
+
+private const val GOOGLE_ACCOUNT_TYPE = "com.google"
 
 private val calendarUri: Uri = CalendarContract.Calendars.CONTENT_URI
 private val calendarProjection = arrayOf(
@@ -102,7 +106,8 @@ private fun CharSequence?.notEmpty(): Boolean = this?.isNotEmpty() ?: false
 private fun resolveCalendarInstance(
     contentResolver: ContentResolver,
     cursor: Cursor,
-    ownerEmail: String
+    ownerEmail: String,
+    strings: LibPebbleStrings,
 ): CalendarEvent? {
     val id = cursor.getNullableColumnIndex(CalendarContract.Instances._ID)
         ?.let { cursor.getLong(it) } ?: run {
@@ -120,7 +125,7 @@ private fun resolveCalendarInstance(
             return null
     }
     val title = cursor.getNullableColumnIndex(CalendarContract.Instances.TITLE)
-        ?.let { cursor.getString(it) } ?: "Untitled event"
+        ?.let { cursor.getString(it) } ?: strings.calendarUntitledEvent
     val description = cursor.getNullableColumnIndex(CalendarContract.Instances.DESCRIPTION)
         ?.let { cursor.getString(it) } ?: ""
     val start = cursor.getNullableColumnIndex(CalendarContract.Instances.BEGIN)
@@ -315,11 +320,12 @@ private fun resolveReminders(eventId: Long, contentResolver: ContentResolver): L
 
 private val logger = Logger.withTag("AndroidSystemCalendar")
 
-class AndroidSystemCalendar(
+internal class AndroidSystemCalendar(
     private val contentResolver: ContentResolver,
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
     private val appContext: AppContext,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : SystemCalendar {
     override suspend fun getCalendars(): List<CalendarEntity> {
         return try {
@@ -412,7 +418,7 @@ class AndroidSystemCalendar(
             logger.d("Found ${cursor.count} events for calendar ${calendar.platformId}/${calendar.name.obfuscate(privateLogger)}")
             val list = mutableListOf<CalendarEvent>()
             while (cursor.moveToNext()) {
-                val event = resolveCalendarInstance(contentResolver, cursor, calendar.ownerId)
+                val event = resolveCalendarInstance(contentResolver, cursor, calendar.ownerId, strings.value)
                 if (event != null) {
                     list.add(event)
                 }
@@ -496,13 +502,15 @@ class AndroidSystemCalendar(
     }
 
     /**
-     * The account's own primary calendar (ownerAccount == accountName). IS_PRIMARY is a computed
-     * column some providers reject in queries, so it isn't used.
+     * The account's own primary calendar (ownerAccount == accountName), preferring a Google one:
+     * Samsung's local "My calendar" also matches the ownership rule and has the lowest _ID.
+     * IS_PRIMARY is a computed column some providers reject in queries, so it isn't used.
      */
     override suspend fun defaultCalendarPlatformId(): String? {
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.OWNER_ACCOUNT,
         )
         return try {
@@ -513,17 +521,21 @@ class AndroidSystemCalendar(
                 arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()),
                 null
             )?.use { cursor ->
+                var firstOwned: String? = null
                 while (cursor.moveToNext()) {
                     val account = cursor.getNullableColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
                         ?.let { cursor.getString(it) }
                     val owner = cursor.getNullableColumnIndex(CalendarContract.Calendars.OWNER_ACCOUNT)
                         ?.let { cursor.getString(it) }
-                    if (account != null && account == owner) {
-                        return@use cursor.getNullableColumnIndex(CalendarContract.Calendars._ID)
-                            ?.let { cursor.getLong(it).toString() }
-                    }
+                    if (account == null || account != owner) continue
+                    val id = cursor.getNullableColumnIndex(CalendarContract.Calendars._ID)
+                        ?.let { cursor.getLong(it).toString() } ?: continue
+                    val type = cursor.getNullableColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
+                        ?.let { cursor.getString(it) }
+                    if (type == GOOGLE_ACCOUNT_TYPE) return@use id
+                    if (firstOwned == null) firstOwned = id
                 }
-                null
+                firstOwned
             }
         } catch (e: Exception) {
             logger.e(e) { "Error querying default calendar" }

@@ -32,12 +32,12 @@ import kotlin.uuid.Uuid
  * This is the shade, not what we forwarded to the watch — a notification the user has muted for
  * the watch is still in it, and one they swipe away leaves it.
  */
-class NotificationsPlugin(
+internal class NotificationsPlugin(
     private val connection: AndroidPebbleNotificationListenerConnection,
     private val notificationAppDao: NotificationAppRealDao,
     private val appContext: AppContext,
 ) : NativePlugin {
-    override val pluginUuid: Uuid = PlatformPlugins.BUILT_IN_NOTIFICATIONS_UUID
+    override val pluginUuid: Uuid = BuiltInPlugins.NOTIFICATIONS
     override val name: String = "Notifications"
     override val description: String = "Notifications currently in the phone's notification shade, newest first."
 
@@ -63,6 +63,7 @@ class NotificationsPlugin(
         item: String,
         properties: List<String>?,
         iconPixelSize: IconPixelSize?,
+        limit: Int?,
     ): Flow<SourceEnvelope> {
         if (!serves(category, item)) return emptyFlow()
         val iconSize = iconPixelSize
@@ -84,7 +85,7 @@ class NotificationsPlugin(
      */
     private fun readShade(): List<ShadeNotification>? =
         connection.activeNotifications()
-            ?.mapNotNull { it.toShadeNotification() }
+            ?.mapNotNull { it.toShadeNotification(sensitive = connection.hasSensitiveContent(it.key)) }
             ?.sortedByDescending { it.postedAt }
 
     private suspend fun toEnvelope(
@@ -160,11 +161,11 @@ class NotificationsPlugin(
     private inline fun <reified T> encode(value: T): JsonElement = Json.encodeToJsonElement(value)
 
     companion object {
-        const val CATEGORY = "notifications"
-        const val ITEM_NOTIFICATION = "notification"
-        const val PROPERTY_BODY = "body"
-        const val PROPERTY_APP = "app"
-        const val PROPERTY_APP_ICON = "app_icon"
+        const val CATEGORY: String = "notifications"
+        const val ITEM_NOTIFICATION: String = "notification"
+        const val PROPERTY_BODY: String = "body"
+        const val PROPERTY_APP: String = "app"
+        const val PROPERTY_APP_ICON: String = "app_icon"
 
         private const val MAX_ICON_CACHE_CHARS = 256 * 1024
 
@@ -181,9 +182,10 @@ internal data class ShadeNotification(
     val postedAt: Long,
 )
 
-internal fun StatusBarNotification.toShadeNotification(): ShadeNotification? {
+internal fun StatusBarNotification.toShadeNotification(sensitive: Boolean): ShadeNotification? {
     val extras = notification.extras
     return shadeNotification(
+        sensitive = sensitive,
         key = key,
         packageName = packageName,
         isOngoing = isOngoing,
@@ -197,9 +199,11 @@ internal fun StatusBarNotification.toShadeNotification(): ShadeNotification? {
 
 /**
  * Null for the things a user doesn't count as a notification: ongoing ones (media players,
- * foreground services) can't be dismissed, and a group summary repeats its children.
+ * foreground services) can't be dismissed, and a group summary repeats its children. A one-time
+ * code, by Android's [sensitive] flag or by its look, is never published: its text is replaced.
  */
 internal fun shadeNotification(
+    sensitive: Boolean,
     key: String,
     packageName: String,
     isOngoing: Boolean,
@@ -213,12 +217,30 @@ internal fun shadeNotification(
     val cleanTitle = stripBidiIsolates(title).orEmpty()
     val cleanBody = stripBidiIsolates(bigText ?: text).orEmpty()
     if (cleanTitle.isBlank() && cleanBody.isBlank()) return null
+    val redact = sensitive || looksLikeOneTimeCode("$cleanTitle $cleanBody")
     // A titleless notification still needs something to render as its name.
+    val title = cleanTitle.ifBlank { cleanBody }
+    val titleHasCode = cleanTitle.isBlank() || ONE_TIME_CODE.containsMatchIn(cleanTitle)
     return ShadeNotification(
         key = key,
         packageName = packageName,
-        title = cleanTitle.ifBlank { cleanBody },
-        body = if (cleanTitle.isBlank()) "" else cleanBody,
+        title = if (redact && titleHasCode) SENSITIVE_CONTENT else title,
+        body = if (cleanTitle.isBlank()) "" else if (redact) SENSITIVE_CONTENT else cleanBody,
         postedAt = postedAt,
     )
 }
+
+internal const val SENSITIVE_CONTENT = "Sensitive content"
+
+// After Beeper's: 4-8 digits, or 3-4 and 3 split by a space or dash, standing alone; or Google's G-123456.
+private val ONE_TIME_CODE =
+    Regex("""(?:^|[^a-zA-Z0-9.-])(\d{3,4}[-\s]\d{3}|\d{4,8})(?:\b|\.|$)(?![a-zA-Z0-9-']|[,.;:]\s*\d)|\bG-\d{4,8}\b""")
+
+// ponytail: English only; a code without one of these words, or in another language, gets through unless Android flags it.
+private val ONE_TIME_CODE_WORDS = Regex(
+    """\b(codes?|verif\w*|otp|passcodes?|passwords?|2fa|two[- ]factor|one[- ]time|security|log ?in|sign[- ]?in|pin|authenticat\w*|do not share|don'?t share)\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** A code-shaped number in text that talks about codes, so a lone order number or year isn't one. */
+internal fun looksLikeOneTimeCode(text: String) = ONE_TIME_CODE_WORDS.containsMatchIn(text) && ONE_TIME_CODE.containsMatchIn(text)

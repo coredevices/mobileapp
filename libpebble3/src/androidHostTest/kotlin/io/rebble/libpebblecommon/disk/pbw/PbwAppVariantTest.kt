@@ -6,9 +6,13 @@ import kotlinx.io.files.Path
 import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class PbwAppVariantTest {
@@ -115,6 +119,46 @@ class PbwAppVariantTest {
         assertNull(app.getTextFile("no-such-config.html"))
     }
 
+    @Test
+    fun manifestImagesGoOnEveryBinaryPlatform() {
+        val app = PbwApp(withAppInfo("variant_root_and_chalk.pbw", appInfo(IMAGES)))
+
+        val entry = app.toLockerEntry(Instant.fromEpochSeconds(0), orderIndex = 0)
+
+        assertEquals(setOf(WatchType.APLITE.codename, WatchType.CHALK.codename), entry.platforms.map { it.name }.toSet())
+        assertTrue(entry.platforms.all { it.screenshotImageUrl == "https://s" && it.listImageUrl == "https://l" && it.listImageTintable })
+    }
+
+    @Test
+    fun pluginOnlyPbwGetsImageRowsForEveryPlatform() {
+        val app = PbwApp(withAppInfo(null, appInfo(IMAGES, """"manifestVersion": 2, "plugin": {},""")))
+
+        val entry = app.toLockerEntry(Instant.fromEpochSeconds(0), orderIndex = 0)
+
+        assertEquals("plugin", entry.type)
+        assertEquals(WatchType.entries.map { it.codename }, entry.platforms.map { it.name })
+        assertTrue(entry.platforms.all { it.listImageUrl == "https://l" && it.screenshotImageUrl == "https://s" })
+    }
+
+    private fun appInfo(images: String, extra: String = "") = """{"uuid": "5bfacb04-9449-461e-b3e6-7637d490ed53",
+        "shortName": "t", "versionLabel": "1.0", "resources": {"media": []}, $extra "images": $images}"""
+
+    /** [base]'s entries with appinfo.json replaced; just appinfo.json when [base] is null. */
+    private fun withAppInfo(base: String?, appInfo: String): Path {
+        val out = File.createTempFile("test_file", ".pbw").apply { deleteOnExit() }
+        ZipOutputStream(FileOutputStream(out)).use { zip ->
+            base?.let { ZipFile(loadPbw(it).toString()) }?.use { src ->
+                src.entries().asSequence().filter { it.name != "appinfo.json" }.forEach { e ->
+                    zip.putNextEntry(ZipEntry(e.name))
+                    src.getInputStream(e).use { it.copyTo(zip) }
+                }
+            }
+            zip.putNextEntry(ZipEntry("appinfo.json"))
+            zip.write(appInfo.toByteArray())
+        }
+        return Path(out.absolutePath)
+    }
+
     private fun loadPbw(resourceName: String): Path {
         val inputStream = javaClass.classLoader.getResourceAsStream(resourceName)
             ?: throw AssertionError("Resource not found: $resourceName")
@@ -122,5 +166,9 @@ class PbwAppVariantTest {
         tempFile.deleteOnExit()
         FileOutputStream(tempFile).use { output -> inputStream.use { it.copyTo(output) } }
         return Path(tempFile.absolutePath)
+    }
+
+    private companion object {
+        const val IMAGES = """{"screenshot": "https://s", "list": "https://l", "listTintable": true}"""
     }
 }

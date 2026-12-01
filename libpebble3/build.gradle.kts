@@ -32,6 +32,7 @@ room {
 val enableIosTarget = System.getProperty("os.name").contains("mac", ignoreCase = true)
 
 kotlin {
+    explicitApi()
     jvmToolchain(libs.versions.jvm.toolchain.get().toInt())
 
     targets.configureEach {
@@ -121,7 +122,6 @@ kotlin {
             implementation(libs.ktor.server.websockets)
             api(libs.kotlinx.datetime)
             implementation(libs.koin.core)
-            implementation(libs.compose.ui)
             implementation(project(":blobannotations"))
             implementation(libs.settings)
             implementation(libs.settings.serialization)

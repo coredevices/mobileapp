@@ -16,7 +16,6 @@ import coredevices.ring.database.room.repository.ItemRepository
 import coredevices.ring.service.indexfeed.ItemFactory
 import coredevices.util.Platform
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -36,12 +35,20 @@ class LegacyDestinationsTest {
         storesItemsLocally = true,
     )
     private val notion = FakeProvider(id = "notion", supports = setOf(IntegrationSupport.Note), title = "Notion")
-    private val googleTasks = FakeProvider(id = "google_tasks", supports = setOf(IntegrationSupport.Reminder))
+    private val googleTasks = FakeProvider(
+        id = "google_tasks",
+        supports = setOf(IntegrationSupport.Reminder, IntegrationSupport.List),
+    )
     private val tasker = FakeProvider(id = "tasker", supports = setOf(IntegrationSupport.Note, IntegrationSupport.Reminder))
     private val plugin = FakeProvider(
         id = "plugin:1",
         supports = setOf(IntegrationSupport.Note),
         isExternalPlugin = true,
+    )
+    private val iosReminders = FakeProvider(
+        id = "ios_reminders",
+        supports = setOf(IntegrationSupport.Reminder),
+        isHiddenByPlugins = false,
     )
     private val preferences = PreferencesImpl(MapSettings())
     private val repository = IntegrationProviderRepository(
@@ -49,19 +56,9 @@ class LegacyDestinationsTest {
         plugins = FakePlugins(),
         platform = FakePlatform(),
         delegatedItems = DelegatedIntegrationItems(ItemFactory(), ItemRepository(FakeCachedItemDao(), cancelReminder = {})),
-        builtIn = listOf(index, notion, googleTasks, tasker, plugin),
+        builtIn = listOf(index, notion, googleTasks, tasker, plugin, iosReminders),
     )
-    private val pluginsEnabled = MutableStateFlow(true)
-    private val legacy = LegacyDestinations(repository, preferences, pluginsEnabled)
-
-    @Test
-    fun nothingIsPendingWhilePluginsAreOff() = runTest {
-        pluginsEnabled.value = false
-        repository.selectNoteProvider(notion)
-
-        assertEquals(emptyList<LegacyDestination>(), legacy.pending.first())
-        assertFalse(legacy.isLegacy(notion))
-    }
+    private val legacy = LegacyDestinations(repository, preferences)
 
     @Test
     fun localAndPluginDestinationsAreNotPending() = runTest {
@@ -70,6 +67,15 @@ class LegacyDestinationsTest {
 
         assertEquals(emptyList<LegacyDestination>(), legacy.pending.first())
         assertEquals(0, legacy.count.first())
+    }
+
+    @Test
+    fun nativeDestinationsExemptFromHidingAreNotPending() = runTest {
+        repository.selectReminderProvider(iosReminders)
+        preferences.setNoteShortcut(NoteShortcutType.SendToReminderProvider(iosReminders.id))
+
+        assertEquals(emptyList<LegacyDestination>(), legacy.pending.first())
+        assertFalse(legacy.isLegacy(iosReminders))
     }
 
     @Test
@@ -87,6 +93,16 @@ class LegacyDestinationsTest {
             legacy.pending.first(),
         )
         assertEquals(3, legacy.count.first())
+    }
+
+    @Test
+    fun aHiddenNativeListDestinationIsPendingOnItsOwn() = runTest {
+        repository.selectListProvider(googleTasks)
+
+        assertEquals(
+            listOf(LegacyDestination(googleTasks, LegacyDestination.Setting.Lists)),
+            legacy.pending.first(),
+        )
     }
 
     @Test
@@ -142,6 +158,7 @@ class LegacyDestinationsTest {
         override val storesItemsLocally: Boolean = false,
         override val isExternalPlugin: Boolean = false,
         override val title: String = id,
+        override val isHiddenByPlugins: Boolean = !storesItemsLocally && !isExternalPlugin,
     ) : IntegrationProvider {
         override fun notes(): NoteIntegration = FakeNoteIntegration()
         override fun reminders(): ReminderIntegration = FakeReminderIntegration()

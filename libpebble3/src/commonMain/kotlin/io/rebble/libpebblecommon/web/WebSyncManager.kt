@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
  * This will manage scheduling background tasks etc. For now, it just triggers stuff to happen
  * immediately (in a way that might be killed if we're not in the foreground etc).
  */
-class WebSyncManager(
+internal class WebSyncManager(
     private val webServices: WebServices,
     private val locker: Locker,
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
@@ -24,15 +24,17 @@ class WebSyncManager(
         logger.d { "requestLockerSync()" }
         val result = CompletableDeferred<Unit>()
         libPebbleCoroutineScope.launch {
-            // TODO probably don't want the logic in this class
-            val response = webServices.fetchLocker()
-            if (response == null) {
-                logger.i("locker response is null")
+            try {
+                // TODO probably don't want the logic in this class
+                val response = webServices.fetchLocker()
+                if (response == null) {
+                    logger.i("locker response is null")
+                    return@launch
+                }
+                locker.update(response)
+            } finally {
                 result.complete(Unit)
-                return@launch
             }
-            locker.update(response)
-            result.complete(Unit)
             locker.prefetchStaleAppUpdates()
         }
         return result

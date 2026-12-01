@@ -9,9 +9,11 @@ import coredevices.database.WeatherLocationDao
 import coredevices.database.insertDefaultWeatherLocationOnce
 import coredevices.firestore.UsersDao
 import coredevices.pebble.firmware.BatteryChargedNotifier
+import coredevices.pebble.firmware.FIRMWARE_UPDATE_NOW_WATCH_ACTION
 import coredevices.pebble.firmware.FirmwareUpdateUiTracker
 import coredevices.pebble.services.AppstoreSourceInitializer
 import coredevices.pebble.services.BundledAppMigration
+import coredevices.pebble.services.LanguagePackRepository
 import coredevices.pebble.services.AnalyticsHeartbeatQueue
 import coredevices.pebble.services.MemfaultChunkQueue
 import coredevices.pebble.services.PebbleWebServices
@@ -21,6 +23,7 @@ import coredevices.pebble.plugin.PreferencesPlugin
 import coredevices.util.AppResumed
 import coredevices.util.DoneInitialOnboarding
 import coredevices.util.PermissionRequester
+import coredevices.util.setWatchNotificationActionHandler
 import coredevices.pebble.permissions.PermissionRequestNotifier
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.crashlytics.crashlytics
@@ -73,6 +76,8 @@ class PebbleAppDelegate(
     private val preferencesPlugin: PreferencesPlugin,
     private val permissionRequestNotifier: PermissionRequestNotifier,
     private val bundledAppMigration: BundledAppMigration,
+    private val languagePackRepository: LanguagePackRepository,
+    private val libPebbleStringsLoader: LibPebbleStringsLoader,
 ) {
     private val logger = Logger.withTag("PebbleAppDelegate")
 
@@ -83,12 +88,20 @@ class PebbleAppDelegate(
         memfaultChunkQueue.startProcessing(GlobalScope)
         analyticsHeartbeatQueue.startProcessing(GlobalScope)
         permissionsRequester.init()
+        libPebble.setWatchNotificationActionHandler(FIRMWARE_UPDATE_NOW_WATCH_ACTION) { identifier ->
+            firmwareUpdateUiTracker.updateWatchNow(libPebble, requireNotNull(identifier))
+        }
+        permissionRequestNotifier.registerWatchActions()
         if (platform == Platform.Android) {
             // We need to init on android synchronously, so that koin graph is ready when e.g.
             // notification listener is created.
             // iOS waits until onboarding is done (see below)
             libPebble.init()
         }
+        GlobalScope.launch {
+            languagePackRepository.init()
+        }
+        libPebbleStringsLoader.init()
         GlobalScope.launch {
             appstoreSourceInitializer.initAppstoreSourcesDB()
             weatherLocationDao.insertDefaultWeatherLocationOnce(settings)
@@ -233,17 +246,17 @@ class PebbleAppDelegate(
     }
 
     suspend fun getWatchLogs(): Path? {
-        return libPebble.watches.value.filterIsInstance<ConnectedPebble.Logs>().firstOrNull()
+        return libPebble.watchesOrEmpty().filterIsInstance<ConnectedPebble.Logs>().firstOrNull()
             ?.gatherLogs()
     }
 
     suspend fun getCoreDump(): Path? {
-        return libPebble.watches.value.filterIsInstance<ConnectedPebble.CoreDump>().firstOrNull()
+        return libPebble.watchesOrEmpty().filterIsInstance<ConnectedPebble.CoreDump>().firstOrNull()
             ?.getCoreDump(unread = false)
     }
 
-    fun getPKJSSessions(): String {
-        val sessions = libPebble.watches.value.filterIsInstance<ConnectedPebble.PKJS>()
+    suspend fun getPKJSSessions(): String {
+        val sessions = libPebble.watchesOrEmpty().filterIsInstance<ConnectedPebble.PKJS>()
             .mapNotNull { it.currentPKJSSession.value }
         return buildString {
             sessions.forEach {
@@ -275,6 +288,9 @@ class PebbleAppDelegate(
             },
             scope.launch {
                 analyticsHeartbeatQueue.uploadPendingFromDb()
+            },
+            scope.launch {
+                languagePackRepository.syncManifest()
             },
         )
         jobs.joinAll()

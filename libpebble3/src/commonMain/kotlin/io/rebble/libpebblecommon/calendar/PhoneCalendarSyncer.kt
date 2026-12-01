@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calendar
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.Calendar
@@ -29,7 +30,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
-class PhoneCalendarSyncer(
+internal class PhoneCalendarSyncer(
     private val timelinePinDao: TimelinePinRealDao,
     private val calendarDao: CalendarDao,
     private val timeProvider: TimeProvider,
@@ -38,6 +39,7 @@ class PhoneCalendarSyncer(
     private val timelineReminderDao: TimelineReminderRealDao,
     private val watchConfig: WatchConfigFlow,
     private val vibePatternDao: VibePatternDao,
+    private val strings: LibPebbleStringsFlow,
 ) : Calendar {
     private val logger = Logger.withTag("PhoneCalendarSyncer")
     private val syncTrigger = MutableSharedFlow<Unit>()
@@ -64,6 +66,7 @@ class PhoneCalendarSyncer(
                                 calendarPins,
                                 calendarReminders,
                                 calendarShowDeclinedEvents,
+                                calendarPinColors,
                                 overrideCalendarVibePattern,
                             )
                         }
@@ -71,6 +74,9 @@ class PhoneCalendarSyncer(
                     .distinctUntilChanged()
                     .drop(1)
                     .collect { requestSync() }
+            }
+            libPebbleCoroutineScope.launch {
+                strings.flow.drop(1).collect { requestSync() }
             }
         }
     }
@@ -104,6 +110,7 @@ class PhoneCalendarSyncer(
         val pinsEnabled = watchConfig.value.calendarPins
         val remindersEnabled = watchConfig.value.calendarReminders
         val showDeclinedEvents = watchConfig.value.calendarShowDeclinedEvents
+        val useCalendarColors = watchConfig.value.calendarPinColors
         logger.d("syncDeviceCalendarsToDb remindersEnabled=$remindersEnabled showDeclinedEvents=$showDeclinedEvents")
         val existingCalendars = calendarDao.getAll()
         val calendars = systemCalendar.getCalendars()
@@ -131,7 +138,7 @@ class PhoneCalendarSyncer(
         }
         calendars.forEach { newCalendar ->
             if (existingCalendars.none { it.platformId == newCalendar.platformId }) {
-                calendarDao.insertOrReplace(newCalendar.inheritEnabledFrom(removedCalendars))
+                calendarDao.insertOrReplace(newCalendar.inheritUserSettingsFrom(removedCalendars))
             }
         }
 
@@ -153,7 +160,7 @@ class PhoneCalendarSyncer(
                 }
             val supportsRsvp = systemCalendar.supportsPinActions()
             events.map { event ->
-                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp))
+                EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp, useCalendarColors, strings.value))
             }
         }
         val remindersToInsert = mutableListOf<TimelineReminder>()
@@ -220,6 +227,7 @@ class PhoneCalendarSyncer(
                 event.toTimelineReminder(
                     event.startTime - reminder.minutesBefore.minutes,
                     pinId,
+                    strings.value,
                     vibePattern,
                 )
             }
@@ -267,16 +275,23 @@ class PhoneCalendarSyncer(
             requestSync()
         }
     }
+
+    override fun updateCalendarIcon(calendarId: Int, iconCode: String?) {
+        libPebbleCoroutineScope.launch {
+            calendarDao.setIconCode(calendarId, iconCode)
+            requestSync()
+        }
+    }
 }
 
-data class EventAndPin(val event: CalendarEvent, val pin: TimelinePin)
+internal data class EventAndPin(val event: CalendarEvent, val pin: TimelinePin)
 
 /**
  * `platformId` is not stable - iOS may hand back a new `calendarIdentifier` for the same calendar
- * (re-subscribe, account resync), which drops the old row and re-adds it enabled. Carry the user's
- * choice over to the replacement.
+ * (re-subscribe, account resync), which drops the old row and re-adds it with default settings.
+ * Carry the user's choices over to the replacement.
  */
-internal fun CalendarEntity.inheritEnabledFrom(removed: List<CalendarEntity>): CalendarEntity {
+internal fun CalendarEntity.inheritUserSettingsFrom(removed: List<CalendarEntity>): CalendarEntity {
     val previous = removed.find { it.ownerId == ownerId && it.name == name } ?: return this
-    return copy(enabled = previous.enabled)
+    return copy(enabled = previous.enabled, iconCode = previous.iconCode)
 }

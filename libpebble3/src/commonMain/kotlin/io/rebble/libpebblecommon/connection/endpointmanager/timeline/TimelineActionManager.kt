@@ -1,35 +1,49 @@
 package io.rebble.libpebblecommon.connection.endpointmanager.timeline
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.calendar.PlatformCalendarActionHandler
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.TimelinePinRealDao
 import io.rebble.libpebblecommon.database.dao.TimelineReminderRealDao
+import io.rebble.libpebblecommon.database.entity.BaseAction
+import io.rebble.libpebblecommon.database.entity.PluginActionRef
 import io.rebble.libpebblecommon.database.entity.TimelineNotification
 import io.rebble.libpebblecommon.database.entity.TimelinePin
 import io.rebble.libpebblecommon.database.entity.TimelineReminder
 import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
+import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
+import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.plugin.PluginCaller
+import io.rebble.libpebblecommon.plugin.PluginClient
+import io.rebble.libpebblecommon.plugin.PluginRegistry
 import io.rebble.libpebblecommon.services.blobdb.TimelineActionResult
 import io.rebble.libpebblecommon.services.blobdb.TimelineService
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
-class ActionOverrides {
-    val actionHandlerOverrides =
+internal class ActionOverrides {
+    val actionHandlerOverrides: MutableMap<Uuid, Map<UByte, (List<TimelineItem.Attribute>) -> TimelineActionResult>> =
         mutableMapOf<Uuid, Map<UByte, CustomTimelineActionHandler>>()
+    val internalActionHandlers: MutableMap<String, suspend (String?, List<TimelineItem.Attribute>) -> TimelineActionResult> = mutableMapOf<String, InternalActionHandler>()
+
+    suspend fun invokeInternal(action: BaseAction, attributes: List<TimelineItem.Attribute>): TimelineActionResult? =
+        action.internalType?.let { internalActionHandlers[it] }?.invoke(action.internalData, attributes)
 
     fun setActionHandlers(itemId: Uuid, actionHandlers: Map<UByte, CustomTimelineActionHandler>) {
         actionHandlerOverrides[itemId] = actionHandlers
     }
 }
 
-class TimelineActionManager(
+internal class TimelineActionManager(
     private val timelineService: TimelineService,
     private val notifActionHandler: PlatformNotificationActionHandler,
     private val calendarActionHandler: PlatformCalendarActionHandler,
@@ -38,6 +52,9 @@ class TimelineActionManager(
     private val actionOverrides: ActionOverrides,
     private val pinDao: TimelinePinRealDao,
     private val reminderDao: TimelineReminderRealDao,
+    private val pluginRegistry: PluginRegistry,
+    private val pluginClient: PluginClient,
+    private val strings: LibPebbleStringsFlow,
 ) {
     companion object {
         private val logger = Logger.withTag(TimelineActionManager::class.simpleName!!)
@@ -68,14 +85,15 @@ class TimelineActionManager(
                 return failedResult()
             }
         return when {
-            action.type == TimelineItem.Action.Type.Remove -> {
+            action.type == TimelineActionType.Remove -> {
                 pinDao.markForDeletion(invocation.itemId)
                 TimelineActionResult(
                     success = true,
                     icon = TimelineIcon.ResultDeleted,
-                    title = "Removed",
+                    title = strings.value.resultRemoved,
                 )
             }
+            action.pluginAction != null -> invokePluginAction(pin.content.parentId, action.pluginAction, invocation.attributes)
             pin.content.parentId == CALENDAR_APP_UUID -> calendarActionHandler(pin, action)
             else -> failedResult()
         }
@@ -96,12 +114,12 @@ class TimelineActionManager(
             // The reminder popup's Dismiss (and the dismiss the firmware fires by
             // itself after a snooze) is remote: the watch dismisses the popup on a
             // successful response and there is nothing else for the phone to do.
-            TimelineItem.Action.Type.Dismiss -> TimelineActionResult(
+            TimelineActionType.Dismiss -> TimelineActionResult(
                 success = true,
                 icon = TimelineIcon.ResultDismissed,
-                title = "Dismissed",
+                title = strings.value.resultDismissed,
             )
-            else -> failedResult()
+            else -> actionOverrides.invokeInternal(action, invocation.attributes) ?: failedResult()
         }
     }
 
@@ -117,7 +135,26 @@ class TimelineActionManager(
                 }
                 return failedResult()
             }
+        action.pluginAction?.let { return invokePluginAction(notification.content.parentId, it, invocation.attributes) }
+        actionOverrides.invokeInternal(action, invocation.attributes)?.let { return it }
         return notifActionHandler(invocation.itemId, action, invocation.attributes)
+    }
+
+    /** Only ever the item's own plugin: whoever made the item chose the action and its args. */
+    private suspend fun invokePluginAction(
+        parentId: Uuid,
+        ref: PluginActionRef,
+        attributes: List<TimelineItem.Attribute>,
+    ): TimelineActionResult {
+        val plugin = pluginRegistry.findPlugin(parentId.toString()) ?: return failedResult()
+        val args = ref.argsWithReply(attributes) ?: return failedResult()
+        val result = pluginClient.invoke(PluginCaller.Host(), plugin.metadata, ref.action, args, timeout = null)
+        if (!result.ok) return failedResult()
+        return TimelineActionResult(
+            success = true,
+            icon = TimelineIcon.ResultSent,
+            title = result.text ?: "Done",
+        )
     }
 
     private suspend fun handleAction(
@@ -158,8 +195,19 @@ class TimelineActionManager(
     private fun failedResult() = TimelineActionResult(
         success = false,
         icon = TimelineIcon.ResultFailed,
-        title = "Failed",
+        title = strings.value.resultFailed,
     )
 }
 
-typealias CustomTimelineActionHandler = (List<TimelineItem.Attribute>) -> TimelineActionResult
+/** Null when the action asks for a reply and the watch sent none. */
+internal fun PluginActionRef.argsWithReply(attributes: List<TimelineItem.Attribute>): JsonObject? {
+    val arg = inputArg ?: return args
+    val reply = attributes.firstOrNull { it.attributeId.get() == TimelineAttribute.Title.id }
+        ?.content?.get()?.asByteArray()?.decodeToString()?.trimEnd('\u0000') ?: return null
+    return JsonObject(args + (arg to JsonPrimitive(reply)))
+}
+
+internal typealias CustomTimelineActionHandler = (List<TimelineItem.Attribute>) -> TimelineActionResult
+
+/** Gets the action's `internalData`. */
+internal typealias InternalActionHandler = suspend (data: String?, attributes: List<TimelineItem.Attribute>) -> TimelineActionResult

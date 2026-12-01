@@ -10,7 +10,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.io.files.Path
 
-class JSCPrivatePKJSInterface(
+internal class JSCPrivatePKJSInterface(
     private val jsPath: Path,
     jsRunner: JsRunner,
     device: CompanionAppDevice,
@@ -27,7 +27,7 @@ class JSCPrivatePKJSInterface(
 ): PrivatePKJSInterface(jsRunner, device, scope, outgoingAppMessages, logMessages, jsTokenUtil, remoteTimelineEmulator, httpInterceptorManager, notificationConfigFlow, pluginRegistry, permissions, pluginClient), RegisterableJsInterface {
     private val logger = Logger.withTag("JSCPrivatePKJSInterface")
 
-    override val interf = mapOf(
+    override val interf: Map<String, *> = mapOf(
         "sendAppMessageString" to this::sendAppMessageString,
         "privateLog" to this::privateLog,
         "onConsoleLog" to { level: Any?, message: Any?, trace: Any? ->
@@ -56,13 +56,14 @@ class JSCPrivatePKJSInterface(
         "unsubscribeSource" to this::unsubscribeSource,
         "invokeAction" to this::invokeAction,
         "enumeratePlugins" to this::enumeratePlugins,
+        "queryPermission" to this::queryPermission,
         "configMessageReply" to this::configMessageReply,
         "sendConfigMessage" to this::sendConfigMessage,
     )
 
     override val name: String = "_Pebble"
 
-    override fun dispatch(method: String, args: List<Any?>) = when (method) {
+    override fun dispatch(method: String, args: List<Any?>): Comparable<*>? = when (method) {
         "sendAppMessageString" -> sendAppMessageString(args[0].toString())
         "privateLog" -> { privateLog(args[0].toString()); null }
         "onConsoleLog" -> {
@@ -125,6 +126,11 @@ class JSCPrivatePKJSInterface(
             null
         }
         "enumeratePlugins" -> enumeratePlugins()
+        "queryPermission" -> {
+            val id = (args.getOrNull(0) as? Number)?.toInt() ?: error("queryPermission: bad id")
+            queryPermission(id, args.getOrNull(1)?.toString() ?: error("queryPermission: bad permission"))
+            null
+        }
         "configMessageReply" -> {
             val id = (args.getOrNull(0) as? Number)?.toInt() ?: error("configMessageReply: bad id")
             configMessageReply(id, args.getOrNull(1)?.toString() ?: "null")

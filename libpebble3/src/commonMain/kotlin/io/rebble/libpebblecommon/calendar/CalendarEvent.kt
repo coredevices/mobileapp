@@ -1,14 +1,18 @@
 package io.rebble.libpebblecommon.calendar
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.database.entity.TimelinePin
 import io.rebble.libpebblecommon.database.entity.TimelineReminder
 import io.rebble.libpebblecommon.database.entity.buildTimelinePin
 import io.rebble.libpebblecommon.database.entity.buildTimelineReminder
+import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
-import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.packets.blobdb.TimelineItemLayout
+import io.rebble.libpebblecommon.util.legibleTextColor
+import io.rebble.libpebblecommon.util.toPebbleColor
 import io.rebble.libpebblecommon.util.trimWithEllipsis
 import kotlinx.datetime.DayOfWeek
 import kotlin.time.Instant
@@ -19,7 +23,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
 
-data class CalendarEvent(
+internal data class CalendarEvent(
     val id: String,
     val calendarId: String,
     val title: String,
@@ -54,7 +58,7 @@ data class CalendarEvent(
  * Parameters for creating a new event in the device's primary/default calendar.
  * Minimal v1 field set; all-day/attendees/recurrence intentionally omitted (see RING-84).
  */
-data class NewCalendarEvent(
+public data class NewCalendarEvent(
     val title: String,
     val startTime: Instant,
     val endTime: Instant,
@@ -64,12 +68,12 @@ data class NewCalendarEvent(
 
 private fun CalendarEvent.generateCompositeBackingId() = "${calendarId}T${baseEventId}T${startTime}"
 
-private fun transformDescription(rawDescription: String): String {
+internal fun transformDescription(rawDescription: String): String {
     val regex = Regex("<[^>]*>", setOf(RegexOption.MULTILINE))
     return rawDescription.replace(regex, "").trimWithEllipsis(300)
 }
 
-fun CalendarEvent.toTimelineReminder(timestamp: Instant, pinUuid: Uuid, vibePattern: List<UInt>? = null): TimelineReminder =
+internal fun CalendarEvent.toTimelineReminder(timestamp: Instant, pinUuid: Uuid, strings: LibPebbleStrings, vibePattern: List<UInt>? = null): TimelineReminder =
     buildTimelineReminder(
         parentId = pinUuid,
         timestamp = timestamp,
@@ -94,8 +98,8 @@ fun CalendarEvent.toTimelineReminder(timestamp: Instant, pinUuid: Uuid, vibePatt
             // in notification_window.c), and the firmware only offers its own Snooze
             // inside that menu. Without at least one action here, a calendar reminder
             // buzzes but can be neither dismissed nor snoozed.
-            action(TimelineItem.Action.Type.Dismiss) {
-                attributes { title { DefaultTitles.DISMISS } }
+            action(TimelineActionType.Dismiss) {
+                attributes { title { strings.actionDismiss } }
             }
         }
     }
@@ -105,25 +109,19 @@ fun CalendarEvent.toTimelineReminder(timestamp: Instant, pinUuid: Uuid, vibePatt
  * Used on action-invocation replay to route to the right handler without depending on
  * the user-visible (and localizable) action title. Never sent to the watch.
  */
-object CalendarPinInternalType {
-    const val ACCEPT = "calendar_accept"
-    const val MAYBE = "calendar_maybe"
-    const val DECLINE = "calendar_decline"
-    const val CANCEL = "calendar_cancel"
+internal object CalendarPinInternalType {
+    const val ACCEPT: String = "calendar_accept"
+    const val MAYBE: String = "calendar_maybe"
+    const val DECLINE: String = "calendar_decline"
+    const val CANCEL: String = "calendar_cancel"
 }
 
-/** Default English titles shown on the watch. Safe to localize without affecting dispatch. */
-private object DefaultTitles {
-    const val ACCEPT = "Accept"
-    const val DISMISS = "Dismiss"
-    const val MAYBE = "Maybe"
-    const val DECLINE = "Decline"
-    const val CANCEL = "Cancel"
-}
 
-fun CalendarEvent.toTimelinePin(
+internal fun CalendarEvent.toTimelinePin(
     calendar: CalendarEntity,
     supportsRsvpActions: Boolean,
+    useCalendarColor: Boolean,
+    strings: LibPebbleStrings,
 ): TimelinePin = buildTimelinePin(
     parentId = CALENDAR_APP_UUID,
     timestamp = startTime,
@@ -135,7 +133,7 @@ fun CalendarEvent.toTimelinePin(
             isAllDay()
         }
     }
-    layout = TimelineItem.Layout.CalendarPin
+    layout = TimelineItemLayout.CalendarPin
     attributes {
         val headings = mutableListOf<String>()
         val paragraphs = mutableListOf<String>()
@@ -156,26 +154,31 @@ fun CalendarEvent.toTimelinePin(
                 }
             }.joinToString(", ")
             if (attendeesString.isNotBlank()) {
-                headings.add("Attendees")
+                headings.add(strings.calendarAttendees)
                 paragraphs.add(attendeesString)
             }
 
             val selfAttendee = attendees.find { it.isCurrentUser }
             if (selfAttendee?.attendanceStatus != null) {
-                headings.add("Status")
-                paragraphs.add(selfAttendee.attendanceStatus.name)
+                headings.add(strings.calendarStatus)
+                paragraphs.add(selfAttendee.attendanceStatus.displayName(strings))
             }
         }
 
         if (recurs) {
-            headings.add("Recurrence")
-            paragraphs.add("Recurs")
+            headings.add(strings.calendarRecurrence)
+            paragraphs.add(strings.calendarRecurs)
         }
 
-        headings.add("Calendar")
+        headings.add(strings.calendarCalendar)
         paragraphs.add(calendar.name)
 
-        tinyIcon { TimelineIcon.TimelineCalendar }
+        tinyIcon { TimelineIcon.fromCode(calendar.iconCode) ?: TimelineIcon.TimelineCalendar }
+        if (useCalendarColor && (calendar.color ushr 24) != 0) {
+            val color = calendar.color.toPebbleColor()
+            backgroundColor { color }
+            primaryColor { color.legibleTextColor() }
+        }
         title { title }
         if (!location.isNullOrBlank()) {
             location { location }
@@ -191,33 +194,33 @@ fun CalendarEvent.toTimelinePin(
             val self = attendees.find { it.isCurrentUser }
             val isOrganizer = self?.isOrganizer == true
             if (isOrganizer) {
-                action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.CANCEL) {
-                    attributes { title { DefaultTitles.CANCEL } }
+                action(TimelineActionType.Generic, CalendarPinInternalType.CANCEL) {
+                    attributes { title { strings.actionCancel } }
                 }
             } else {
                 when (self?.attendanceStatus) {
                     EventAttendee.AttendanceStatus.Invited -> {
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.ACCEPT) {
-                            attributes { title { DefaultTitles.ACCEPT } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.ACCEPT) {
+                            attributes { title { strings.actionAccept } }
                         }
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.MAYBE) {
-                            attributes { title { DefaultTitles.MAYBE } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.MAYBE) {
+                            attributes { title { strings.actionMaybe } }
                         }
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.DECLINE) {
-                            attributes { title { DefaultTitles.DECLINE } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.DECLINE) {
+                            attributes { title { strings.actionDecline } }
                         }
                     }
                     EventAttendee.AttendanceStatus.Tentative -> {
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.ACCEPT) {
-                            attributes { title { DefaultTitles.ACCEPT } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.ACCEPT) {
+                            attributes { title { strings.actionAccept } }
                         }
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.DECLINE) {
-                            attributes { title { DefaultTitles.DECLINE } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.DECLINE) {
+                            attributes { title { strings.actionDecline } }
                         }
                     }
                     EventAttendee.AttendanceStatus.Accepted -> {
-                        action(TimelineItem.Action.Type.Generic, CalendarPinInternalType.DECLINE) {
-                            attributes { title { DefaultTitles.DECLINE } }
+                        action(TimelineActionType.Generic, CalendarPinInternalType.DECLINE) {
+                            attributes { title { strings.actionDecline } }
                         }
                     }
                     // No attendee metadata for this event (e.g. single-owner calendar)
@@ -233,7 +236,7 @@ fun CalendarEvent.toTimelinePin(
     }
 }
 
-data class EventAttendee(
+internal data class EventAttendee(
     val name: String?,
     val email: String?,
     val role: Role?,
@@ -255,10 +258,19 @@ data class EventAttendee(
         Declined,
         Invited,
         Tentative,
+        ;
+
+        fun displayName(strings: LibPebbleStrings): String = when (this) {
+            None -> strings.attendanceNone
+            Accepted -> strings.attendanceAccepted
+            Declined -> strings.attendanceDeclined
+            Invited -> strings.attendanceInvited
+            Tentative -> strings.attendanceTentative
+        }
     }
 }
 
-data class EventRecurrenceRule(
+internal data class EventRecurrenceRule(
     val totalOccurrences: Int?,
     val interval: Int?,
     val endDate: Instant?,
@@ -310,7 +322,7 @@ data class EventRecurrenceRule(
     }
 }
 
-data class EventReminder(
+internal data class EventReminder(
     /**
      * Minutes before the event when the reminder should trigger. Negative fires after the start
      * (e.g. iOS birthday alerts, which are set for 9am on the day of a midnight-start event).
@@ -322,7 +334,7 @@ data class EventReminder(
          * [offsetSeconds] is seconds from the event start, negative meaning before it (EventKit's
          * `EKAlarm.relativeOffset` convention).
          */
-        fun fromStartOffset(offsetSeconds: Double) = EventReminder(-(offsetSeconds.toInt() / 60))
+        fun fromStartOffset(offsetSeconds: Double): EventReminder = EventReminder(-(offsetSeconds.toInt() / 60))
     }
 }
 
@@ -330,5 +342,5 @@ data class EventReminder(
  * The watch treats all-day timestamps as local wall-clock and applies the timezone offset itself,
  * so all-day items must be anchored to UTC midnight of the local date.
  */
-fun Instant.anchorAllDayToUtc(timeZone: TimeZone): Instant =
+internal fun Instant.anchorAllDayToUtc(timeZone: TimeZone): Instant =
     toLocalDateTime(timeZone).toInstant(TimeZone.UTC)

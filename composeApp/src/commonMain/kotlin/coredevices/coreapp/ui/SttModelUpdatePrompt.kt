@@ -24,9 +24,11 @@ import com.mmk.kmpnotifier.notification.NotifierManager
 import com.russhwolf.settings.Settings
 import coredevices.coreapp.STT_MODE_BEFORE_UPDATE_KEY
 import coredevices.coreapp.STT_UPDATE_NOTIFICATION_ID
+import coredevices.coreapp.STT_UPDATE_WATCH_KEY
 import coredevices.ui.M3Dialog
 import coredevices.util.CommonBuildKonfig
 import coredevices.util.CoreConfigHolder
+import coredevices.util.WatchNotifier
 import coredevices.util.models.CactusSTTMode
 import coredevices.util.models.ModelDownloadStatus
 import coredevices.util.models.ModelManager
@@ -36,11 +38,25 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+import coreapp.composeapp.generated.resources.Res
+import coreapp.composeapp.generated.resources.stt_update_action
+import coreapp.composeapp.generated.resources.stt_update_body
+import coreapp.composeapp.generated.resources.stt_update_downloading
+import coreapp.composeapp.generated.resources.stt_update_failed
+import coreapp.composeapp.generated.resources.stt_update_later
+import coreapp.composeapp.generated.resources.stt_update_title
+import coreapp.composeapp.generated.resources.stt_update_title_downloading
+import coreapp.composeapp.generated.resources.stt_update_title_failed
+import coreapp.util.generated.resources.Res as UtilRes
+import coreapp.util.generated.resources.cancel
+import coreapp.util.generated.resources.retry
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SttModelUpdatePrompt() {
     val modelProvider: CactusModelPathProvider = koinInject()
     val modelManager: ModelManager = koinInject()
+    val watchNotifier: WatchNotifier = koinInject()
     val configHolder: CoreConfigHolder = koinInject()
     val settings: Settings = koinInject()
     val scope = rememberCoroutineScope()
@@ -94,6 +110,7 @@ fun SttModelUpdatePrompt() {
         runCatching {
             NotifierManager.getLocalNotifier().remove(STT_UPDATE_NOTIFICATION_ID)
         }
+        watchNotifier.remove(STT_UPDATE_WATCH_KEY)
         scope.launch {
             val info = modelManager.getAvailableSTTModels().firstOrNull { it.slug == sttModel }
             if (info != null && modelManager.downloadSTTModel(info, allowMetered = true)) {
@@ -114,9 +131,9 @@ fun SttModelUpdatePrompt() {
         title = {
             Text(
                 when {
-                    downloading -> "Updating voice model"
-                    failed -> "Update failed"
-                    else -> "Voice model update"
+                    downloading -> stringResource(Res.string.stt_update_title_downloading)
+                    failed -> stringResource(Res.string.stt_update_title_failed)
+                    else -> stringResource(Res.string.stt_update_title)
                 }
             )
         },
@@ -125,21 +142,21 @@ fun SttModelUpdatePrompt() {
                 TextButton(onClick = {
                     modelManager.cancelDownload()
                     downloading = false
-                }) { Text("Cancel") }
+                }) { Text(stringResource(UtilRes.string.cancel)) }
             } else {
-                TextButton(onClick = { needsUpdate = false }) { Text("Later") }
-                TextButton(onClick = { startDownload() }) { Text(if (failed) "Retry" else "Update") }
+                TextButton(onClick = { needsUpdate = false }) { Text(stringResource(Res.string.stt_update_later)) }
+                TextButton(onClick = { startDownload() }) { Text(if (failed) stringResource(UtilRes.string.retry) else stringResource(Res.string.stt_update_action)) }
             }
         },
     ) {
         when {
             downloading -> {
-                Text("Downloading the updated model. This may take a few minutes.")
+                Text(stringResource(Res.string.stt_update_downloading))
                 Spacer(Modifier.height(24.dp))
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
-            failed -> Text("The download didn't finish. Check your connection and try again.")
-            else -> Text("We've improved on-device voice recognition. Update the model to keep transcribing offline.")
+            failed -> Text(stringResource(Res.string.stt_update_failed))
+            else -> Text(stringResource(Res.string.stt_update_body))
         }
     }
 }

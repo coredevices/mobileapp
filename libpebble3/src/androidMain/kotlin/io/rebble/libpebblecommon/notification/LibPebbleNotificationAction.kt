@@ -5,19 +5,21 @@ import android.app.Notification.Action
 import android.app.PendingIntent
 import android.app.RemoteInput
 import android.os.Build
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.entity.ChannelItem
 import io.rebble.libpebblecommon.database.entity.NotificationAppItem
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
-import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.util.stripBidiIsolates
+import io.rebble.libpebblecommon.withArg
 
-data class ActionRemoteInput(
+internal data class ActionRemoteInput(
     val remoteInput: RemoteInput,
     val suggestedResponses: List<String>? = null,
 )
 
-data class LibPebbleNotificationAction(
+internal data class LibPebbleNotificationAction(
     val packageName: String,
     val title: String,
     val semanticAction: SemanticAction,
@@ -35,14 +37,14 @@ data class LibPebbleNotificationAction(
         MuteChannel,
         ;
 
-        fun toProtocolType(): TimelineItem.Action.Type {
+        fun toProtocolType(): TimelineActionType {
             return when (this) {
-                Generic -> TimelineItem.Action.Type.Generic
-                OpenOnPhone -> TimelineItem.Action.Type.Generic
-                Dismiss -> TimelineItem.Action.Type.Dismiss
-                Reply -> TimelineItem.Action.Type.Response
-                MuteApp -> TimelineItem.Action.Type.Generic
-                MuteChannel -> TimelineItem.Action.Type.Generic
+                Generic -> TimelineActionType.Generic
+                OpenOnPhone -> TimelineActionType.Generic
+                Dismiss -> TimelineActionType.Dismiss
+                Reply -> TimelineActionType.Response
+                MuteApp -> TimelineActionType.Generic
+                MuteChannel -> TimelineActionType.Generic
             }
         }
     }
@@ -87,12 +89,13 @@ data class LibPebbleNotificationAction(
 
         fun contentActionFromNotification(
             packageName: String,
-            notification: Notification
+            notification: Notification,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             val pendingIntent = notification.contentIntent ?: return null
             return LibPebbleNotificationAction(
                 packageName = packageName,
-                title = "Open on phone",
+                title = strings.actionOpenOnPhone,
                 semanticAction = SemanticAction.None,
                 pendingIntent = pendingIntent,
                 type = ActionType.OpenOnPhone,
@@ -102,11 +105,12 @@ data class LibPebbleNotificationAction(
 
         fun dismissActionFromNotification(
             packageName: String,
-            notification: Notification
+            notification: Notification,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             return LibPebbleNotificationAction(
                 packageName = packageName,
-                title = "Dismiss",
+                title = strings.actionDismiss,
                 semanticAction = SemanticAction.None,
                 pendingIntent = null,
                 type = ActionType.Dismiss,
@@ -114,10 +118,10 @@ data class LibPebbleNotificationAction(
             )
         }
 
-        fun muteActionFrom(app: NotificationAppItem): LibPebbleNotificationAction? {
+        fun muteActionFrom(app: NotificationAppItem, strings: LibPebbleStrings): LibPebbleNotificationAction? {
             return LibPebbleNotificationAction(
                 packageName = app.packageName,
-                title = "Mute ${app.name}",
+                title = strings.actionMuteApp.withArg(app.name),
                 semanticAction = SemanticAction.Mute,
                 pendingIntent = null,
                 type = ActionType.MuteApp,
@@ -128,11 +132,12 @@ data class LibPebbleNotificationAction(
         fun muteChannelActionFrom(
             app: NotificationAppItem,
             channel: ChannelItem?,
+            strings: LibPebbleStrings,
         ): LibPebbleNotificationAction? {
             if (channel == null) return null
             return LibPebbleNotificationAction(
                 packageName = app.packageName,
-                title = "Mute Channel ${channel.name}",
+                title = strings.actionMuteChannel.withArg(channel.name),
                 semanticAction = SemanticAction.Mute,
                 pendingIntent = null,
                 type = ActionType.MuteChannel,

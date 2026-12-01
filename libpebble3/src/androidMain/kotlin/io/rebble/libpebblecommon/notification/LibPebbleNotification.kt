@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification
 
 import android.app.Notification.WearableExtender
 import android.service.notification.StatusBarNotification
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.SystemAppIDs.ANDROID_NOTIFICATIONS_UUID
 import io.rebble.libpebblecommon.database.asMillisecond
@@ -17,12 +18,12 @@ import io.rebble.libpebblecommon.notification.NotificationImage
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
-import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.packets.blobdb.TimelineItemLayout
 import io.rebble.libpebblecommon.util.toPebbleColor
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-data class LibPebbleNotification(
+internal data class LibPebbleNotification(
     val packageName: String,
     val uuid: Uuid,
     val groupKey: String?,
@@ -68,19 +69,23 @@ data class LibPebbleNotification(
             channel: ChannelItem?,
             notificationConfig: NotificationConfig,
             notificationProperties: NotificationProperties?,
+            strings: LibPebbleStrings,
         ): List<LibPebbleNotificationAction> {
             val dismissAction = LibPebbleNotificationAction.dismissActionFromNotification(
                 packageName = sbn.packageName,
-                notification = sbn.notification
+                notification = sbn.notification,
+                strings = strings,
             )
             val contentAction = LibPebbleNotificationAction.contentActionFromNotification(
                 packageName = sbn.packageName,
-                notification = sbn.notification
+                notification = sbn.notification,
+                strings = strings,
             )
-            val muteAction = LibPebbleNotificationAction.muteActionFrom(app)
+            val muteAction = LibPebbleNotificationAction.muteActionFrom(app, strings)
             val muteChannelAction = LibPebbleNotificationAction.muteChannelActionFrom(
                 app = app,
                 channel = channel,
+                strings = strings,
             )
             val wearableActions = WearableExtender(sbn.notification).actions
             val actionsToUse = when {
@@ -116,7 +121,7 @@ data class LibPebbleNotification(
     ) {
         itemID = uuid
 
-        layout = TimelineItem.Layout.GenericNotification
+        layout = TimelineItemLayout.GenericNotification
         if (silent) {
             flags { silent() }
         }
@@ -150,7 +155,7 @@ data class LibPebbleNotification(
                             val combined =
                                 userCannedResponses +
                                         action.remoteInput?.suggestedResponses.orEmpty()
-                            cannedResponse { trimCannedResponses(combined) }
+                            cannedResponse { combined }
                         }
                     }
                 }
@@ -159,23 +164,7 @@ data class LibPebbleNotification(
     }
 }
 
-private const val MAX_CANNED_RESPONSE_BYTES = 512
-
-/**
- * Trim the list to fit within the firmware's 512-byte serialized limit
- * (strings joined by NUL, encoded as UTF-8). Drops items from the end first.
- */
-private fun trimCannedResponses(responses: List<String>): List<String> {
-    var result = responses
-    while (result.isNotEmpty()) {
-        val serializedSize = result.joinToString("\u0000").encodeToByteArray().size
-        if (serializedSize <= MAX_CANNED_RESPONSE_BYTES) break
-        result = result.dropLast(1)
-    }
-    return result
-}
-
-fun LibPebbleNotification.toEntity(
+internal fun LibPebbleNotification.toEntity(
     decision: NotificationDecision,
     channelId: String?,
 ): NotificationEntity = NotificationEntity(
@@ -190,7 +179,7 @@ fun LibPebbleNotification.toEntity(
     people = people.map { it.lookupKey },
 )
 
-fun NotificationResult.notification(): LibPebbleNotification? = when (this) {
+internal fun NotificationResult.notification(): LibPebbleNotification? = when (this) {
     is NotificationResult.Extracted -> notification
     NotificationResult.NotProcessed -> null
 }

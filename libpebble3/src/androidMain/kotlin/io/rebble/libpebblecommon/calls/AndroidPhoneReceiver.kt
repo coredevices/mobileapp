@@ -7,6 +7,7 @@ import android.os.Build
 import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.calls.Call
 import io.rebble.libpebblecommon.calls.LegacyPhoneReceiver
 import io.rebble.libpebblecommon.calls.LibPebbleInCallService.Companion.resolveNameFromContacts
@@ -19,6 +20,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 import kotlin.random.nextUInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -36,16 +39,18 @@ import kotlin.time.Duration.Companion.seconds
  * Uses [NotificationCallDetector] for contact info and answer/decline actions from
  * CATEGORY_CALL notifications.
  */
-class AndroidPhoneReceiver(
+internal class AndroidPhoneReceiver(
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
     private val context: Context,
     private val callDetector: NotificationCallDetector,
     private val privateLogger: PrivateLogger,
+    private val strings: LibPebbleStringsFlow,
 ) : LegacyPhoneReceiver {
     private val logger = Logger.withTag("AndroidPhoneReceiver")
     private var nullCallJob: Job? = null
     private var ringingDelayJob: Job? = null
     private var receiverCookie: UInt? = null
+    private val stateLock = Mutex()
 
     private fun inCallServiceAvailable(): Boolean {
         val service = context.getSystemService(CompanionDeviceManager::class.java)
@@ -69,7 +74,7 @@ class AndroidPhoneReceiver(
 
     override fun init(currentCall: MutableStateFlow<Call?>) {
         libPebbleCoroutineScope.launch {
-            IntentFilter(ACTION_PHONE_STATE_CHANGED).asFlow(context, exported = true).collect { intent ->
+            IntentFilter(ACTION_PHONE_STATE_CHANGED).asFlow(context, exported = true).collect { intent -> stateLock.withLock {
                 val callState = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
                 logger.v { "Phone state: $callState" }
                 when (callState) {
@@ -92,12 +97,14 @@ class AndroidPhoneReceiver(
                             // if we don't quickly receive a non-null one.
                             nullCallJob = libPebbleCoroutineScope.launch {
                                 delay(0.5.seconds)
-                                logger.v { "No second RINGING with number received, handling with null number" }
-                                if (currentCall.value != null) {
-                                    logger.v { "InCallService already handling this call, skipping" }
-                                    return@launch
+                                stateLock.withLock {
+                                    logger.v { "No second RINGING with number received, handling with null number" }
+                                    if (currentCall.value != null) {
+                                        logger.v { "InCallService already handling this call, skipping" }
+                                        return@launch
+                                    }
+                                    handleRinging(currentCall, null)
                                 }
-                                handleRinging(currentCall, null)
                             }
                             return@collect
                         }
@@ -135,7 +142,7 @@ class AndroidPhoneReceiver(
                         )
                     }
                 }
-            }
+            } }
         }
     }
 
@@ -147,11 +154,13 @@ class AndroidPhoneReceiver(
             ringingDelayJob = libPebbleCoroutineScope.launch {
                 logger.v { "scheduling ringingDelayJob" }
                 delay(500.milliseconds)
-                if (currentCall.value != null) {
-                    logger.v { "InCallService already handling this call, skipping" }
-                    return@launch
+                stateLock.withLock {
+                    if (currentCall.value != null) {
+                        logger.v { "InCallService already handling this call, skipping" }
+                        return@launch
+                    }
+                    handleRinging(currentCall, number)
                 }
-                handleRinging(currentCall, number)
             }
         } else {
             // No InCallService — handle immediately
@@ -167,7 +176,7 @@ class AndroidPhoneReceiver(
         // Prefer contact info from the CATEGORY_CALL notification
         val contactName = callDetector.contactName
             ?: context.contentResolver.resolveNameFromContacts(number)
-        val contactNumber = callDetector.contactNumber ?: number ?: "Unknown number"
+        val contactNumber = callDetector.contactNumber ?: number ?: strings.value.callUnknownNumber
 
         logger.d { "Handling ringing call: ${contactName.obfuscate(privateLogger)} / ${contactNumber.obfuscate(privateLogger)} (answer=${callDetector.answerAction != null}, decline=${callDetector.declineAction != null})" }
 

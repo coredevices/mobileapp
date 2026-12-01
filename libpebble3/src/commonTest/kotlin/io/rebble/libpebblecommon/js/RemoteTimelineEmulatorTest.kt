@@ -1,12 +1,19 @@
 package io.rebble.libpebblecommon.js
 
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.connection.endpointmanager.timeline.argsWithReply
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
+import io.rebble.libpebblecommon.database.entity.PluginActionRef
+import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
-import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
+import io.rebble.libpebblecommon.packets.blobdb.TimelineItemLayout
 import io.rebble.libpebblecommon.util.PebbleColor
+import io.rebble.libpebblecommon.util.TimelineAttributeFactory
 import io.rebble.libpebblecommon.util.toProtocolNumber
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,7 +25,10 @@ private val APP_UUID = Uuid.parse("90a6af17-25ca-409f-be60-7efab77345ee")
 private val PIN_UUID = Uuid.parse("9c29c20c-1c1c-43f6-9f9a-2b90a596c15e")
 
 private fun pinFrom(pinJson: String) =
-    asPin(json.decodeFromString(TimelinePinJson.serializer(), pinJson), APP_UUID, PIN_UUID)
+    asPin(json.decodeFromString(TimelinePinJson.serializer(), pinJson), APP_UUID, PIN_UUID, LibPebbleStrings())
+
+private fun notificationFrom(notificationJson: String) =
+    asNotification(json.decodeFromString(TimelineNotificationJson.serializer(), notificationJson), APP_UUID)
 
 private fun List<BaseAttribute>.text(attribute: TimelineAttribute): String? =
     filterIsInstance<BaseAttribute.TextAttribute>().find { it.attribute == attribute }?.text
@@ -33,6 +43,94 @@ private fun List<BaseAttribute>.icon(attribute: TimelineAttribute): TimelineIcon
     filterIsInstance<BaseAttribute.IconAttribute>().find { it.attribute == attribute }?.icon
 
 class RemoteTimelineEmulatorTest {
+    @Test
+    fun pluginActionsKeepTheirActionAndArgsOnThePhone() {
+        val pin = pinFrom(
+            """
+            {
+              "id": "task-1",
+              "time": "2026-09-15T23:30:00Z",
+              "layout": { "type": "genericPin", "title": "Buy milk" },
+              "actions": [
+                { "title": "Done", "type": "pluginAction", "action": "complete", "args": { "id": "42" } },
+                { "title": "Broken", "type": "pluginAction" }
+              ]
+            }
+            """.trimIndent()
+        )!!
+        val (done, remove) = pin.content.actions
+        assertEquals(2, pin.content.actions.size)
+        assertEquals(TimelineActionType.Generic, done.type)
+        assertEquals("Done", done.attributes.text(TimelineAttribute.Title))
+        assertEquals(PluginActionRef("complete", buildJsonObject { put("id", "42") }), done.pluginAction)
+        assertEquals(TimelineActionType.Remove, remove.type)
+        assertNull(remove.pluginAction)
+    }
+
+    @Test
+    fun createNotificationIsForANewPinAndUpdateNotificationForAChangedOne() {
+        fun json(title: String) = json.decodeFromString(
+            TimelinePinJson.serializer(),
+            """
+            {
+              "id": "p", "time": "2026-09-15T23:30:00Z",
+              "layout": { "type": "genericPin", "title": "$title" },
+              "createNotification": { "layout": { "type": "genericNotification", "title": "created" } },
+              "updateNotification": { "layout": { "type": "genericNotification", "title": "updated" } }
+            }
+            """.trimIndent()
+        )
+        val first = json("a")
+        val firstPin = asPin(first, APP_UUID, PIN_UUID, LibPebbleStrings())!!
+        assertEquals("created", first.notificationFor(null, firstPin)?.layout?.title)
+        assertNull(first.notificationFor(firstPin, asPin(first, APP_UUID, PIN_UUID, LibPebbleStrings())!!))
+        val changed = json("b")
+        assertEquals("updated", changed.notificationFor(firstPin, asPin(changed, APP_UUID, PIN_UUID, LibPebbleStrings())!!)?.layout?.title)
+    }
+
+    @Test
+    fun aReplyActionAsksTheWatchAndPassesTheReplyInItsArg() {
+        val notification = notificationFrom(
+            """
+            {
+              "layout": { "type": "genericNotification", "title": "Chat" },
+              "actions": [{ "title": "Reply", "type": "pluginAction", "action": "send", "args": { "chat": "1" },
+                            "inputArg": "text", "replies": ["Yes", "No"] }]
+            }
+            """.trimIndent()
+        )!!
+        val reply = notification.content.actions.single()
+        assertEquals(TimelineActionType.Response, reply.type)
+        assertEquals(
+            listOf("Yes", "No"),
+            reply.attributes.filterIsInstance<BaseAttribute.TextListAttribute>().single().text,
+        )
+        val ref = reply.pluginAction!!
+        val fromWatch = listOf(TimelineAttributeFactory.createTextAttribute(TimelineAttribute.Title, "On my way"))
+        assertEquals(
+            buildJsonObject { put("chat", "1"); put("text", "On my way") },
+            ref.argsWithReply(fromWatch),
+        )
+        assertNull(ref.argsWithReply(emptyList()))
+    }
+
+    @Test
+    fun notificationsTakeANotificationLayoutAndActions() {
+        val notification = notificationFrom(
+            """
+            {
+              "layout": { "type": "genericNotification", "title": "New task", "body": "Buy milk" },
+              "actions": [{ "title": "Done", "type": "pluginAction", "action": "complete" }]
+            }
+            """.trimIndent()
+        )!!
+        assertEquals(APP_UUID, notification.content.parentId)
+        assertEquals(TimelineItemLayout.GenericNotification, notification.content.layout)
+        assertEquals("Buy milk", notification.content.attributes.text(TimelineAttribute.Body))
+        assertEquals("complete", notification.content.actions.single().pluginAction?.action)
+        assertNull(notificationFrom("""{ "layout": { "type": "genericPin", "title": "x" } }"""))
+    }
+
     /** The pin from MOB-6823: everything below title/subtitle used to be dropped. */
     @Test
     fun sportsPinKeepsScoreboardAttributes() {
@@ -62,7 +160,7 @@ class RemoteTimelineEmulatorTest {
             }
             """.trimIndent()
         )!!
-        assertEquals(TimelineItem.Layout.SportsPin, pin.content.layout)
+        assertEquals(TimelineItemLayout.SportsPin, pin.content.layout)
         val attributes = pin.content.attributes
         assertEquals("Boston Red Sox at Texas Rangers", attributes.text(TimelineAttribute.Title))
         assertEquals("Top 9th", attributes.text(TimelineAttribute.Subtitle))
@@ -186,7 +284,7 @@ class RemoteTimelineEmulatorTest {
             }
             """.trimIndent()
         )!!
-        assertEquals(TimelineItem.Layout.WeatherPin, pin.content.layout)
+        assertEquals(TimelineItemLayout.WeatherPin, pin.content.layout)
         val attributes = pin.content.attributes
         assertEquals("London", attributes.text(TimelineAttribute.LocationName))
         assertEquals("Sun", attributes.text(TimelineAttribute.ShortTitle))
@@ -211,7 +309,7 @@ class RemoteTimelineEmulatorTest {
             }
             """.trimIndent()
         )!!
-        assertEquals(TimelineItem.Layout.CalendarPin, pin.content.layout)
+        assertEquals(TimelineItemLayout.CalendarPin, pin.content.layout)
         val attributes = pin.content.attributes
         assertEquals("Room 3", attributes.text(TimelineAttribute.LocationName))
         assertEquals("Ada", attributes.text(TimelineAttribute.Sender))
@@ -228,8 +326,9 @@ class RemoteTimelineEmulatorTest {
                     "layout":{"type":"genericReminder","title":"Soon","locationName":"Room 3"}}""",
             ),
             PIN_UUID,
+            LibPebbleStrings(),
         )!!
-        assertEquals(TimelineItem.Layout.GenericReminder, reminder.content.layout)
+        assertEquals(TimelineItemLayout.GenericReminder, reminder.content.layout)
         assertEquals("Soon", reminder.content.attributes.text(TimelineAttribute.Title))
         assertEquals("Room 3", reminder.content.attributes.text(TimelineAttribute.LocationName))
     }

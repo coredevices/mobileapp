@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 
-class IosSystemMusicControl(
+internal class IosSystemMusicControl(
     private val watchConfigFlow: WatchConfigFlow,
     private val albumArtLookup: ITunesAlbumArtLookup,
 ) : SystemMusicControl {

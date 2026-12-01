@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.material.icons.Icons
@@ -12,21 +13,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import co.touchlab.kermit.Logger
 import coredevices.libindex.device.KnownIndexDevice
 import coredevices.util.CompanionDevice
 import coredevices.util.Permission
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.image.PebbleBitmap
 import java.io.ByteArrayOutputStream
 import java.net.NetworkInterface
 import org.koin.compose.koinInject
+import coreapp.pebble.generated.resources.Res
+import coreapp.pebble.generated.resources.pairing_forget
+import coreapp.pebble.generated.resources.pairing_remove_in_android_settings
+import org.jetbrains.compose.resources.stringResource
 
 actual fun ImageBitmap.toPngBytes(): ByteArray {
     val out = ByteArrayOutputStream()
     asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
     return out.toByteArray()
 }
+
+actual fun PebbleBitmap.toImageBitmap(): ImageBitmap =
+    Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
 actual fun scanPermission(): Permission? {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -73,7 +83,7 @@ actual fun RemovePairingMenuItem(
     val companionDevice = koinInject<CompanionDevice>()
     val canForget = remember(ring.identifier) { companionDevice.canRemoveBond(ring.identifier) }
     DropdownMenuItem(
-        text = { Text(if (canForget) "Forget" else "Remove in Android settings") },
+        text = { Text(if (canForget) stringResource(Res.string.pairing_forget) else stringResource(Res.string.pairing_remove_in_android_settings)) },
         leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
         onClick = {
             if (canForget && companionDevice.removeBond(ring.identifier)) {

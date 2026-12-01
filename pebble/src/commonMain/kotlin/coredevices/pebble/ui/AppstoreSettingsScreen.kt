@@ -1,5 +1,6 @@
 package coredevices.pebble.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,12 +15,17 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Checkbox
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,8 +48,7 @@ import coredevices.database.AppstoreCollection
 import coredevices.database.AppstoreCollectionDao
 import coredevices.database.AppstoreSource
 import coredevices.database.AppstoreSourceDao
-import coredevices.database.PLUGIN_DATA_APPS_SLUG
-import coredevices.pebble.rememberLibPebble
+import coredevices.database.TOP_CHARTS_COLLECTION_SLUG
 import coredevices.pebble.account.PebbleAccount
 import coredevices.pebble.services.PebbleWebServices
 import coredevices.pebble.services.isPebbleFeed
@@ -61,6 +66,23 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import coreapp.pebble.generated.resources.Res
+import coreapp.pebble.generated.resources.appstore_add_source
+import coreapp.pebble.generated.resources.appstore_add_source_title
+import coreapp.pebble.generated.resources.appstore_couldnt_open_login
+import coreapp.pebble.generated.resources.appstore_delete_source
+import coreapp.pebble.generated.resources.appstore_plugin_collections
+import coreapp.pebble.generated.resources.appstore_refresh_collections
+import coreapp.pebble.generated.resources.appstore_source_url
+import coreapp.pebble.generated.resources.appstore_sources_title
+import coreapp.pebble.generated.resources.appstore_watchapp_collections
+import coreapp.pebble.generated.resources.appstore_watchface_collections
+import coreapp.util.generated.resources.Res as UtilRes
+import coreapp.util.generated.resources.add
+import coreapp.util.generated.resources.cancel
+import coreapp.util.generated.resources.name
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.getString
 
 class AppstoreSettingsScreenViewModel(
     private val sourceDao: AppstoreSourceDao,
@@ -82,6 +104,7 @@ class AppstoreSettingsScreenViewModel(
         sourceDao.getAllSources().combine(collectionDao.getAllCollectionsFlow()) { sources, collections ->
             sources.associateWith { source ->
                 collections.filter { it.sourceId == source.id }
+                    .sortedWith(compareBy({ it.type }, { it.slug != TOP_CHARTS_COLLECTION_SLUG }))
                     .groupBy { it.type }
             }
         }.stateIn(viewModelScope, SharingStarted.Lazily, null)
@@ -122,13 +145,7 @@ fun AppstoreSettingsScreen(
     val uriHandler = LocalUriHandler.current
     val viewModel = koinViewModel<AppstoreSettingsScreenViewModel> { parametersOf(uriHandler) }
     val sources by viewModel.sources.collectAsState()
-    val allCollections by viewModel.collections.collectAsState()
-    val pluginsEnabled = rememberLibPebble().config.collectAsState().value.watchConfig.enablePlugins
-    val collections = remember(allCollections, pluginsEnabled) {
-        if (pluginsEnabled) allCollections else allCollections?.mapValues { (_, byType) ->
-            (byType - AppType.Plugin).mapValues { (_, cols) -> cols.filter { it.slug != PLUGIN_DATA_APPS_SLUG } }
-        }
-    }
+    val collections by viewModel.collections.collectAsState()
     val pebbleAccount: PebbleAccount = koinInject()
     val sourceDao: AppstoreSourceDao = koinInject()
     val scope = rememberCoroutineScope()
@@ -141,10 +158,10 @@ fun AppstoreSettingsScreen(
                     viewModel.updateCollections()
                 },
                 icon = Icons.Filled.Refresh,
-                description = "Refresh Collections",
+                description = stringResource(Res.string.appstore_refresh_collections),
             )
         }
-        topBarParams.title("Appstore Sources")
+        topBarParams.title(getString(Res.string.appstore_sources_title))
     }
 
     AppstoreSettingsScreen(
@@ -158,7 +175,7 @@ fun AppstoreSettingsScreen(
                         parseUrl(it.url)?.host?.endsWith("rebble.io") ?: false
                     }?.id == sourceId && isEnabled && pebbleLoggedIn.value == null) {
                         if (!uriHandler.open(REBBLE_LOGIN_URI)) {
-                            topBarParams.showSnackbar("Couldn't open login page")
+                            topBarParams.showSnackbar(getString(Res.string.appstore_couldnt_open_login))
                         }
                 } else {
                     sourceDao.setSourceEnabled(sourceId, isEnabled)
@@ -193,7 +210,7 @@ fun AppstoreSettingsScreen(
                     createSourceOpen = true
                 }
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "Add Source")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.appstore_add_source))
             }
         }
     ) { insets ->
@@ -238,82 +255,83 @@ fun AppstoreSourceItem(
     onEnableChange: (Int, Boolean) -> Unit,
     onCollectionEnabledChanged: (AppstoreCollection, Boolean) -> Unit,
 ) {
-    Column {
-        ListItem(
-            headlineContent = {
-                Text(text = source.title)
-            },
-            supportingContent = {
-                Text(text = source.url)
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!source.isPebbleFeed() && !source.isRebbleFeed()) {
-                        IconButton(
-                            onClick = {
-                                onRemove(source.id)
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = {
+                    Text(text = source.title)
+                },
+                supportingContent = {
+                    Text(text = source.url)
+                },
+                trailingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!source.isPebbleFeed() && !source.isRebbleFeed()) {
+                            IconButton(
+                                onClick = {
+                                    onRemove(source.id)
+                                }
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.appstore_delete_source))
                             }
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Source")
                         }
-                    }
-                    Checkbox(
-                        checked = source.enabled,
-                        onCheckedChange = {
-                            onEnableChange(source.id, it)
-                        }
-                    )
-                }
-            },
-            modifier = Modifier.clickable {
-                onEnableChange(source.id, !source.enabled)
-            }
-        )
-        if (collections != null) {
-            if (collections.values.any { it.isNotEmpty() } && source.enabled) {
-                collections.forEach { (appType, cols) ->
-                    if (cols.isNotEmpty()) {
-                        Text(
-                            text = when (appType) {
-                                AppType.Watchapp -> "Watchapp Collections"
-                                AppType.Watchface -> "Watchface Collections"
-                                AppType.Plugin -> "Plugin Collections"
-                            },
-                            modifier = Modifier.padding(start = 32.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                        Checkbox(
+                            checked = source.enabled,
+                            onCheckedChange = {
+                                onEnableChange(source.id, it)
+                            }
                         )
-                        cols.forEach { col ->
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        text = col.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(start = 16.dp)
-                                    )
-                                },
-                                trailingContent = {
-                                    Checkbox(
-                                        col.enabled,
-                                        onCheckedChange = {
-                                            onCollectionEnabledChanged(col, it)
-                                        }
-                                    )
-                                },
-                                modifier = Modifier.height(40.dp)
-                            )
+                    }
+                },
+                modifier = Modifier.clickable {
+                    onEnableChange(source.id, !source.enabled)
+                }
+            )
+            if (collections != null) {
+                if (collections.values.any { it.isNotEmpty() } && source.enabled) {
+                    collections.forEach { (appType, cols) ->
+                        if (cols.isNotEmpty()) {
+                            CardGroup(
+                                title = stringResource(
+                                    when (appType) {
+                                        AppType.Watchapp -> Res.string.appstore_watchapp_collections
+                                        AppType.Watchface -> Res.string.appstore_watchface_collections
+                                        AppType.Plugin -> Res.string.appstore_plugin_collections
+                                    }
+                                ),
+                                items = cols,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) { col ->
+                                ListItem(
+                                    headlineContent = { Text(col.title) },
+                                    trailingContent = {
+                                        Checkbox(
+                                            col.enabled,
+                                            onCheckedChange = {
+                                                onCollectionEnabledChanged(col, it)
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier.clickable { onCollectionEnabledChanged(col, !col.enabled) },
+                                )
+                            }
                         }
                     }
                 }
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .align(Alignment.CenterHorizontally)
+                )
             }
-        } else {
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .align(Alignment.CenterHorizontally)
-            )
         }
-
     }
 }
 
@@ -343,13 +361,13 @@ fun CreateAppstoreSourceDialog(
             Icon(Icons.Filled.Link, contentDescription = null)
         },
         title = {
-            Text("Add Appstore Source")
+            Text(stringResource(Res.string.appstore_add_source_title))
         },
         buttons = {
             TextButton(
                 onClick = onDismissRequest
             ) {
-                Text("Cancel")
+                Text(stringResource(UtilRes.string.cancel))
             }
             TextButton(
                 onClick = {
@@ -357,14 +375,14 @@ fun CreateAppstoreSourceDialog(
                 },
                 enabled = title.isNotBlank() && urlValid
             ) {
-                Text("Add")
+                Text(stringResource(UtilRes.string.add))
             }
         }
     ) {
         Column {
-            TextField(title, onValueChange = { title = it }, label = { Text("Name") })
+            TextField(title, onValueChange = { title = it }, label = { Text(stringResource(UtilRes.string.name)) })
             Spacer(Modifier.height(8.dp))
-            TextField(url, onValueChange = { url = it }, label = { Text("Source URL") })
+            TextField(url, onValueChange = { url = it }, label = { Text(stringResource(Res.string.appstore_source_url)) })
         }
     }
 }

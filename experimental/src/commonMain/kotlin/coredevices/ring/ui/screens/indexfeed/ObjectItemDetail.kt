@@ -3,9 +3,11 @@
 package coredevices.ring.ui.screens.indexfeed
 
 import CoreNav
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,9 +42,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +57,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +75,7 @@ import coredevices.ring.data.entity.room.indexfeed.fieldsJson
 import coredevices.ring.data.entity.room.indexfeed.kind
 import coredevices.ring.service.indexfeed.DefaultListsBootstrap.Companion.LIST_NOTES_SELF_ID
 import coredevices.ring.service.indexfeed.DefaultListsBootstrap.Companion.LIST_TODOS_ID
+import coredevices.ring.ui.components.feed.Size
 import coredevices.ring.ui.components.feed.TodoCheckCircle
 import coredevices.ring.ui.navigation.RingRoutes
 import coredevices.util.relativeTime
@@ -73,15 +84,41 @@ import coredevices.ring.ui.theme.indexTextEntryStyle
 import coredevices.ring.ui.theme.toggleButtonColors
 import coredevices.ring.ui.viewmodel.ObjectDetailViewModel
 import coredevices.ring.ui.viewmodel.kindLabel
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import coreapp.ring.generated.resources.Res
+import coreapp.ring.generated.resources.feed_answer_capture
+import coreapp.ring.generated.resources.feed_created
+import coreapp.ring.generated.resources.feed_delete_kind
+import coreapp.ring.generated.resources.feed_due
+import coreapp.ring.generated.resources.feed_due_at
+import coreapp.ring.generated.resources.feed_duration_hours
+import coreapp.ring.generated.resources.feed_duration_hours_minutes
+import coreapp.ring.generated.resources.feed_duration_minutes
+import coreapp.ring.generated.resources.feed_duration_seconds
+import coreapp.ring.generated.resources.feed_early_alert
+import coreapp.ring.generated.resources.feed_index_recording
+import coreapp.ring.generated.resources.feed_lead_time_before
+import coreapp.ring.generated.resources.feed_list_untitled
+import coreapp.ring.generated.resources.feed_lists_header
+import coreapp.ring.generated.resources.feed_message_to
+import coreapp.ring.generated.resources.feed_more
+import coreapp.ring.generated.resources.feed_notes_placeholder
+import coreapp.ring.generated.resources.feed_recorded_ago
+import coreapp.ring.generated.resources.feed_source_header
+import coreapp.ring.generated.resources.feed_timestamp
+import coreapp.ring.generated.resources.feed_title_placeholder
+import coreapp.ring.generated.resources.feed_type_checkbox
+import coreapp.ring.generated.resources.feed_type_header
+import coreapp.ring.generated.resources.feed_type_note
+import coreapp.ring.generated.resources.feed_type_reminder
+import coreapp.util.generated.resources.Res as UtilRes
+import coreapp.util.generated.resources.remove
+import org.jetbrains.compose.resources.stringResource
 
 // Item kind detail (hero card view) — split out of ObjectDetail.kt
 // to keep that file focused on the route entry + chrome.
@@ -101,11 +138,6 @@ internal fun ItemView(
     val notifyBeforeMillis = reminderMeta?.notifyBeforeMillis
     val canRemoveExtraNotification = notifyBeforeMillis != null
 
-    // Always-edit, Apple Notes style. No "Save" button — the draft is
-    // persisted automatically when the user navigates away (DisposableEffect
-    // onDispose) or backgrounds the app (ON_STOP). Drafts are keyed on
-    // firestoreId only, NOT on the field values, so flow re-emits from
-    // our own auto-save don't reset the BasicTextField cursor.
     var draftTitle by remember(it.firestoreId) { mutableStateOf(it.title) }
     var draftBody by remember(it.firestoreId) { mutableStateOf(it.body) }
     var draftKind by remember(it.firestoreId) { mutableStateOf(it.kind) }
@@ -117,6 +149,8 @@ internal fun ItemView(
     var draftParentListIds by remember(it.firestoreId) { mutableStateOf(it.parentListIds()) }
     var listsTouched by remember(it.firestoreId) { mutableStateOf(false) }
     var deleting by remember(it.firestoreId) { mutableStateOf(false) }
+    var reminderDialogOpen by remember(it.firestoreId) { mutableStateOf(false) }
+    var flushRequested by remember(it.firestoreId) { mutableStateOf(0) }
     val allLists by vm.allLists.collectAsStateWithLifecycle()
 
     // rememberUpdatedState wrappers so the auto-save lambda captured by
@@ -176,6 +210,26 @@ internal fun ItemView(
         }
     }
 
+    // Type changes save at once rather than on leave; the effect runs after
+    // recomposition so the latest* wrappers have caught up with the drafts.
+    LaunchedEffect(flushRequested) {
+        if (flushRequested > 0) flushDraft()
+    }
+
+    if (reminderDialogOpen) {
+        DueAtPickerFlow(
+            initial = null,
+            onPicked = { dueAt ->
+                reminderDialogOpen = false
+                changeKind("reminder")
+                draftDueAt = dueAt
+                dueAtTouched = true
+                flushRequested++
+            },
+            onDismiss = { reminderDialogOpen = false },
+        )
+    }
+
     // Save on dispose (back nav, navigating to another item, etc.).
     androidx.compose.runtime.DisposableEffect(it.firestoreId) {
         onDispose { flushDraft() }
@@ -201,11 +255,11 @@ internal fun ItemView(
                 // side of the top bar (May 8 fix).
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, "More", tint = colors.onSurfaceVariant)
+                        Icon(Icons.Default.MoreVert, stringResource(Res.string.feed_more), tint = colors.onSurfaceVariant)
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Delete ${kindLabel(it.kind).lowercase()}", color = colors.error) },
+                            text = { Text(stringResource(Res.string.feed_delete_kind, kindLabel(it.kind).lowercase()), color = colors.error) },
                             onClick = {
                                 menuOpen = false
                                 deleting = true
@@ -228,6 +282,8 @@ internal fun ItemView(
                 // Auto-saved on dispose / app stop via flushDraft().
                 ItemHeroEdit(
                     kind = draftKind,
+                    done = it.done,
+                    onToggleDone = { vm.toggleDone() },
                     title = draftTitle,
                     body = draftBody,
                     createdAt = draftCreatedAt,
@@ -237,7 +293,16 @@ internal fun ItemView(
                     onRemoveExtraNotification = { vm.removeExtraNotification() },
                     allLists = allLists,
                     selectedListIds = draftParentListIds,
-                    onKind = changeKind,
+                    onKind = { newKind ->
+                        when {
+                            newKind == draftKind -> Unit
+                            newKind == "reminder" -> reminderDialogOpen = true
+                            else -> {
+                                changeKind(newKind)
+                                flushRequested++
+                            }
+                        }
+                    },
                     onTitle = { draftTitle = it },
                     onBody = { draftBody = it },
                     onCreatedAt = { newCreatedAt ->
@@ -259,7 +324,7 @@ internal fun ItemView(
             s.sourceRecording?.let { rec ->
                 item("source-label") {
                     Text(
-                        "SOURCE",
+                        stringResource(Res.string.feed_source_header),
                         color = colors.onSurfaceVariant,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -301,7 +366,7 @@ private fun ItemHeroCard(
             // Reminder hero shows "Due Apr 28 · 3:00pm" — the explicit verb
             // disambiguates it from a generic timestamp ("Created" stamp
             // lives in the meta row below when shown).
-            "reminder" -> it.dueAt?.let { append("Due ${formatLongDateTime(it)}") }
+            "reminder" -> it.dueAt?.let { append(stringResource(Res.string.feed_due_at, formatLongDateTime(it))) }
             "scheduled" -> {
                 // For timer/alarm the title already says "Timer · 20 min"
                 // or "Alarm · 22:06"; repeating it as a subtitle is noise.
@@ -309,21 +374,20 @@ private fun ItemHeroCard(
                 // (or the SOURCE card below) carries the timestamp.
                 val fk = fields["fireKind"]?.jsonPrimitive?.contentOrNull
                 if (fk != "alarm" && fk != "timer") {
-                    it.dueAt?.let { append("Due ${formatLongDateTime(it)}") }
+                    it.dueAt?.let { append(stringResource(Res.string.feed_due_at, formatLongDateTime(it))) }
                 }
             }
             "answer" -> {
                 val q = fields["question"]?.jsonPrimitive?.contentOrNull
                 if (!q.isNullOrBlank()) {
-                    append("Q&A capture\n")
-                    append("Q: \"$q\"")
+                    append(stringResource(Res.string.feed_answer_capture, q))
                 }
             }
             "message" -> {
                 val recip = fields["recipientName"]?.jsonPrimitive?.contentOrNull
                     ?: fields["contact"]?.jsonPrimitive?.contentOrNull
                 val status = fields["status"]?.jsonPrimitive?.contentOrNull
-                if (!recip.isNullOrBlank()) append("To $recip")
+                if (!recip.isNullOrBlank()) append(stringResource(Res.string.feed_message_to, recip))
                 if (!status.isNullOrBlank()) {
                     if (isNotEmpty()) append(" · ")
                     append(status.replaceFirstChar { it.uppercase() })
@@ -408,7 +472,7 @@ private fun ItemHeroCard(
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                "Created $createdRel",
+                stringResource(Res.string.feed_created, createdRel),
                 color = colors.onSurfaceVariant,
                 fontSize = 11.sp,
                 letterSpacing = 0.4.sp,
@@ -426,6 +490,8 @@ private fun ItemHeroCard(
 @Composable
 private fun ItemHeroEdit(
     kind: String,
+    done: Boolean,
+    onToggleDone: () -> Unit,
     title: String,
     body: String,
     createdAt: Instant,
@@ -459,29 +525,40 @@ private fun ItemHeroEdit(
             .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp))
             .padding(horizontal = 18.dp, vertical = 18.dp),
     ) {
-        BasicTextField(
-            value = title,
-            onValueChange = onTitle,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(
-                color = colors.onSurface,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-                lineHeight = 28.sp,
-            ).indexTextEntryStyle(),
-            cursorBrush = SolidColor(colors.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-            decorationBox = { inner ->
-                if (title.isEmpty()) {
-                    Text("Title", color = colors.onSurfaceVariant, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-                inner()
-            },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showsDue) {
+                TodoCheckCircle(
+                    done = done,
+                    onToggle = onToggleDone,
+                    size = Size.Large,
+                )
+                Spacer(Modifier.width(14.dp))
+            }
+            BasicTextField(
+                value = title,
+                onValueChange = onTitle,
+                modifier = Modifier.weight(1f),
+                textStyle = TextStyle(
+                    color = colors.onSurface,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
+                    lineHeight = 28.sp,
+                    textDecoration = if (done && showsDue) TextDecoration.LineThrough else TextDecoration.None,
+                ).indexTextEntryStyle(),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                decorationBox = { inner ->
+                    if (title.isEmpty()) {
+                        Text(stringResource(Res.string.feed_title_placeholder), color = colors.onSurfaceVariant, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                    inner()
+                },
+            )
+        }
         Spacer(Modifier.height(10.dp))
         if (showsDue) {
-            DueAtRow(label = "Due", dueAt = dueAt, onChange = onDueAt)
+            DueAtRow(label = stringResource(Res.string.feed_due), dueAt = dueAt, onChange = onDueAt)
             // Early heads-up notification, only for reminders that scheduled one and
             // that we can actually cancel (built-in reminders).
             if (kind == "reminder" && notifyBeforeMillis != null && canRemoveExtraNotification) {
@@ -494,67 +571,28 @@ private fun ItemHeroEdit(
         } else {
             TimestampRow(timestamp = createdAt, onChange = onCreatedAt)
         }
-        if (!showsDue && listOptions.isNotEmpty()) {
+        if (kind in setOf("note", "checklist", "reminder")) {
             Spacer(Modifier.height(14.dp))
             Text(
-                "TYPE",
+                stringResource(Res.string.feed_type_header),
                 color = colors.onSurfaceVariant,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp,
             )
-            if (kind in setOf("note", "checklist")) {
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    maxLines = 1,
-                ) {
-                    ToggleButton(
-                        kind == "note",
-                        onCheckedChange = { onKind("note") },
-                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                        colors = IndexTheme.toggleButtonColors()
-                    ) {
-                        Icon(
-                            if (kind == "note") {
-                                Icons.AutoMirrored.Filled.StickyNote2
-                            } else {
-                                Icons.AutoMirrored.Outlined.StickyNote2
-                            },
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                        Text("Note")
-                    }
-                    ToggleButton(
-                        kind == "checklist",
-                        onCheckedChange = { onKind("checklist") },
-                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                        colors = IndexTheme.toggleButtonColors()
-                    ) {
-                        Icon(
-                            if (kind == "checklist") {
-                                Icons.Filled.CheckCircle
-                            } else {
-                                Icons.Outlined.CheckCircle
-                            },
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                        Text("Checkbox")
-                    }
-                }
-            }
+            TypeButtonRow(kind = kind, onKind = onKind)
+        }
+        if (!showsDue && listOptions.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Text(
-                "LISTS",
+                stringResource(Res.string.feed_lists_header),
                 color = colors.onSurfaceVariant,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
-            androidx.compose.foundation.layout.FlowRow(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -578,7 +616,7 @@ private fun ItemHeroEdit(
                             Spacer(Modifier.width(5.dp))
                         }
                         Text(
-                            l.title.ifBlank { "List" },
+                            l.title.ifBlank { stringResource(Res.string.feed_list_untitled) },
                             color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
@@ -605,7 +643,7 @@ private fun ItemHeroEdit(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
             decorationBox = { inner ->
                 if (body.isEmpty()) {
-                    Text("Notes…", color = colors.onSurfaceVariant, fontSize = 14.sp)
+                    Text(stringResource(Res.string.feed_notes_placeholder), color = colors.onSurfaceVariant, fontSize = 14.sp)
                 }
                 inner()
             },
@@ -616,9 +654,7 @@ private fun ItemHeroEdit(
 @Composable
 private fun TimestampRow(timestamp: Instant, onChange: (Instant) -> Unit) {
     val colors = IndexTheme.colors
-    var showDate by remember { mutableStateOf(false) }
-    var showTime by remember { mutableStateOf(false) }
-    val tz = TimeZone.currentSystemDefault()
+    var showPicker by remember { mutableStateOf(false) }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -626,10 +662,10 @@ private fun TimestampRow(timestamp: Instant, onChange: (Instant) -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .border(1.dp, colors.outlineVariant, RoundedCornerShape(10.dp))
-            .clickable { showDate = true }
+            .clickable { showPicker = true }
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text("Timestamp", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(86.dp))
+        Text(stringResource(Res.string.feed_timestamp), color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(86.dp))
         Text(
             formatLongDateTime(timestamp),
             color = colors.onSurface,
@@ -638,171 +674,88 @@ private fun TimestampRow(timestamp: Instant, onChange: (Instant) -> Unit) {
         )
     }
 
-    if (showDate) {
-        val initialDate = timestamp.toLocalDateTime(tz).date
-        val initialMs = kotlin.time.Instant
-            .fromEpochSeconds(initialDate.toEpochDays() * 86_400L)
-            .toEpochMilliseconds()
-        val datePickerState = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = initialMs,
-        )
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    showDate = false
-                    val ms = datePickerState.selectedDateMillis ?: return@TextButton
-                    val existing = timestamp.toLocalDateTime(tz)
-                    val pickedDate = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
-                    val combined = kotlinx.datetime.LocalDateTime(
-                        pickedDate, kotlinx.datetime.LocalTime(existing.hour, existing.minute),
-                    ).toInstant(tz)
-                    onChange(combined)
-                    showTime = true
-                }) { Text("Next: time") }
+    if (showPicker) {
+        DueAtPickerFlow(
+            initial = timestamp,
+            onPicked = {
+                showPicker = false
+                onChange(it)
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDate = false }) { Text("Cancel") }
-            },
-        ) {
-            androidx.compose.material3.DatePicker(state = datePickerState)
-        }
-    }
-
-    if (showTime) {
-        val ldt = timestamp.toLocalDateTime(tz)
-        val timeState = androidx.compose.material3.rememberTimePickerState(
-            initialHour = ldt.hour,
-            initialMinute = ldt.minute,
-            is24Hour = false,
+            onDismiss = { showPicker = false },
         )
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showTime = false }) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.surfaceContainer)
-                    .padding(20.dp),
-            ) {
-                androidx.compose.material3.TimePicker(state = timeState)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    androidx.compose.material3.TextButton(onClick = { showTime = false }) { Text("Cancel") }
-                    androidx.compose.material3.TextButton(onClick = {
-                        showTime = false
-                        val base = timestamp.toLocalDateTime(tz).date
-                        val combined = kotlinx.datetime.LocalDateTime(
-                            base, kotlinx.datetime.LocalTime(timeState.hour, timeState.minute),
-                        ).toInstant(tz)
-                        onChange(combined)
-                    }) { Text("Save") }
-                }
-            }
-        }
     }
 }
 
+/** Shows every type label when they fit; otherwise only the selected type keeps its label. */
 @Composable
-private fun DueAtRow(label: String, dueAt: Instant?, onChange: (Instant?) -> Unit) {
-    val colors = IndexTheme.colors
-    var showDate by remember { mutableStateOf(false) }
-    var showTime by remember { mutableStateOf(false) }
+private fun TypeButtonRow(kind: String, onKind: (String) -> Unit) {
+    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        // The probe is measured but never placed; the visible row keeps one
+        // composition across the fit/compact switch so the buttons' size
+        // change animates instead of swapping.
+        val unbounded = constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)
+        val probe = subcompose("probe") { TypeButtons(kind, onKind, labelAll = true) }
+            .first().measure(unbounded)
+        val fits = probe.width <= constraints.maxWidth
+        val row = subcompose("row") { TypeButtons(kind, onKind, labelAll = fits) }
+            .first().measure(constraints)
+        layout(constraints.maxWidth, row.height) { row.place(0, 0) }
+    }
+}
 
-    val tz = TimeZone.currentSystemDefault()
-    val pretty = dueAt?.let { formatLongDateTime(it) } ?: "Set due date…"
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TypeButtons(kind: String, onKind: (String) -> Unit, labelAll: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        TypeButton(
+            selected = kind == "note",
+            label = stringResource(Res.string.feed_type_note),
+            icon = if (kind == "note") Icons.AutoMirrored.Filled.StickyNote2 else Icons.AutoMirrored.Outlined.StickyNote2,
+            showLabel = labelAll,
+            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+            onClick = { onKind("note") },
+        )
+        TypeButton(
+            selected = kind == "checklist",
+            label = stringResource(Res.string.feed_type_checkbox),
+            icon = if (kind == "checklist") Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+            showLabel = labelAll,
+            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+            onClick = { onKind("checklist") },
+        )
+        TypeButton(
+            selected = kind == "reminder",
+            label = stringResource(Res.string.feed_type_reminder),
+            icon = if (kind == "reminder") Icons.Filled.Notifications else Icons.Outlined.Notifications,
+            showLabel = labelAll,
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+            onClick = { onKind("reminder") },
+        )
+    }
+}
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(10.dp))
-            .clickable { showDate = true }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TypeButton(
+    selected: Boolean,
+    label: String,
+    icon: ImageVector,
+    showLabel: Boolean,
+    shapes: ToggleButtonShapes,
+    onClick: () -> Unit,
+) {
+    val labelVisible = showLabel || selected
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { onClick() },
+        shapes = shapes,
+        colors = IndexTheme.toggleButtonColors(),
     ) {
-        Text(label, color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(86.dp))
-        Text(
-            pretty,
-            color = if (dueAt != null) colors.onSurface else colors.onSurfaceVariant,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(1f),
-        )
-        if (dueAt != null) {
-            Text(
-                "Clear",
-                color = colors.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable { onChange(null) }
-                    .padding(start = 12.dp),
-            )
-        }
-    }
-
-    if (showDate) {
-        val initialDate = (dueAt ?: kotlin.time.Clock.System.now())
-            .toLocalDateTime(tz).date
-        val initialMs = kotlin.time.Instant
-            .fromEpochSeconds(initialDate.toEpochDays() * 86_400L)
-            .toEpochMilliseconds()
-        val datePickerState = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = initialMs,
-        )
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    showDate = false
-                    val ms = datePickerState.selectedDateMillis ?: return@TextButton
-                    // Combine selected date with existing time-of-day (or 9am default).
-                    val existing = (dueAt ?: kotlin.time.Clock.System.now()).toLocalDateTime(tz)
-                    val pickedDate = kotlin.time.Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
-                    val combined = kotlinx.datetime.LocalDateTime(
-                        pickedDate, kotlinx.datetime.LocalTime(existing.hour, existing.minute),
-                    ).toInstant(tz)
-                    onChange(combined)
-                    showTime = true // chain straight into time picker
-                }) { Text("Next: time") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showDate = false }) { Text("Cancel") }
-            },
-        ) {
-            androidx.compose.material3.DatePicker(state = datePickerState)
-        }
-    }
-
-    if (showTime) {
-        val ldt = (dueAt ?: kotlin.time.Clock.System.now()).toLocalDateTime(tz)
-        val timeState = androidx.compose.material3.rememberTimePickerState(
-            initialHour = ldt.hour,
-            initialMinute = ldt.minute,
-            is24Hour = false,
-        )
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showTime = false }) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.surfaceContainer)
-                    .padding(20.dp),
-            ) {
-                androidx.compose.material3.TimePicker(state = timeState)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    androidx.compose.material3.TextButton(onClick = { showTime = false }) { Text("Cancel") }
-                    androidx.compose.material3.TextButton(onClick = {
-                        showTime = false
-                        val base = (dueAt ?: kotlin.time.Clock.System.now()).toLocalDateTime(tz).date
-                        val combined = kotlinx.datetime.LocalDateTime(
-                            base, kotlinx.datetime.LocalTime(timeState.hour, timeState.minute),
-                        ).toInstant(tz)
-                        onChange(combined)
-                    }) { Text("Save") }
-                }
+        Icon(icon, contentDescription = if (labelVisible) null else label)
+        AnimatedVisibility(labelVisible) {
+            Row {
+                Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                Text(label, maxLines = 1)
             }
         }
     }
@@ -821,15 +774,15 @@ private fun EarlyNotificationRow(notifyBeforeMillis: Long, onRemove: () -> Unit)
             .border(1.dp, colors.outlineVariant, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text("Early alert", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(86.dp))
+        Text(stringResource(Res.string.feed_early_alert), color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(86.dp))
         Text(
-            "${formatLeadTime(notifyBeforeMillis)} before",
+            stringResource(Res.string.feed_lead_time_before, formatLeadTime(notifyBeforeMillis)),
             color = colors.onSurface,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f),
         )
         Text(
-            "Remove",
+            stringResource(UtilRes.string.remove),
             color = colors.primary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -841,16 +794,17 @@ private fun EarlyNotificationRow(notifyBeforeMillis: Long, onRemove: () -> Unit)
 }
 
 /** "2h", "2h 30m", "30m" — the human lead time for an early reminder notification. */
+@Composable
 private fun formatLeadTime(millis: Long): String {
     val d = millis.milliseconds
     return when {
         d.inWholeHours >= 1 -> {
             val hours = d.inWholeHours
             val minutes = (d - hours.hours).inWholeMinutes
-            if (minutes > 0) "${hours}h ${minutes}m" else "${hours}h"
+            if (minutes > 0) stringResource(Res.string.feed_duration_hours_minutes, hours, minutes) else stringResource(Res.string.feed_duration_hours, hours)
         }
-        d.inWholeMinutes >= 1 -> "${d.inWholeMinutes}m"
-        else -> "${d.inWholeSeconds}s"
+        d.inWholeMinutes >= 1 -> stringResource(Res.string.feed_duration_minutes, d.inWholeMinutes)
+        else -> stringResource(Res.string.feed_duration_seconds, d.inWholeSeconds)
     }
 }
 
@@ -881,7 +835,7 @@ private fun SourceRecordingCard(
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "RECORDED · ${relativeTime(recording.localTimestamp).uppercase()}",
+                stringResource(Res.string.feed_recorded_ago, relativeTime(recording.localTimestamp).uppercase()),
                 color = colors.primary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -889,7 +843,7 @@ private fun SourceRecordingCard(
             )
             val text = transcription.takeIf { it.isNotBlank() }
                 ?: recording.assistantTitle?.takeIf { it.isNotBlank() }
-                ?: "Index Recording"
+                ?: stringResource(Res.string.feed_index_recording)
             Text(
                 "\"$text\"",
                 color = colors.onSurface,

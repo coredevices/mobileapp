@@ -3,6 +3,7 @@ package coredevices.coreapp.api
 import PlatformContext
 import co.touchlab.kermit.Logger
 import coredevices.coreapp.push.AtlasPushMessage
+import coredevices.util.WatchNotifier
 import coredevices.util.emailOrNull
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
@@ -14,10 +15,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import coreapp.composeapp.generated.resources.Res
+import coreapp.composeapp.generated.resources.support_message_title
+import org.jetbrains.compose.resources.getString
 
 class BugReports(
     private val platformContext: PlatformContext,
     private val bugReportsService: BugReportsService,
+    private val watchNotifier: WatchNotifier,
 ) {
     private val logger = Logger.withTag("BugReports")
     private val _ticketDetails = MutableStateFlow<BugReportsListResponse?>(null)
@@ -37,13 +42,15 @@ class BugReports(
                 refresh()
             }
             // TODO check that ticket exists
+            val title = getString(Res.string.support_message_title)
             withContext(Dispatchers.Main) {
                 createNotification(
                     platformContext = platformContext,
-                    title = message.title,
+                    title = title,
                     message = message.body,
                     conversationId = message.conversationId,
                 )
+                watchNotifier.send("support-message/${message.conversationId}", title, message.body)
             }
         }
     }
@@ -95,7 +102,7 @@ class BugReports(
     }
 }
 
-expect fun createNotification(
+expect suspend fun createNotification(
     platformContext: PlatformContext,
     title: String,
     message: String,
