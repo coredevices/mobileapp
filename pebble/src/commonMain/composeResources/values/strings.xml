@@ -1447,6 +1447,14 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_result_maybe">Maybe</string>
     <string name="watch_result_declined">Declined</string>
     <string name="watch_result_canceled">Canceled</string>
+    <string name="watch_result_liked">Liked</string>
+    <string name="watch_result_disliked">Disliked</string>
+    <string name="watch_result_marked_read">Marked as read</string>
+    <string name="watch_result_marked_unread">Marked as unread</string>
+    <string name="watch_result_deleted">Deleted</string>
+    <string name="watch_result_archived">Archived</string>
+    <string name="watch_result_unmuted">Unmuted</string>
+    <string name="watch_result_calling">Calling</string>
     <string name="watch_calendar_attendees">Attendees</string>
     <string name="watch_calendar_status">Status</string>
     <string name="watch_calendar_recurrence">Recurrence</string>

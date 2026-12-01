@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.DisplayedNotificationReplyResult
 import io.rebble.libpebblecommon.connection.NotificationApps
@@ -15,6 +16,7 @@ import io.rebble.libpebblecommon.database.entity.BaseAction
 import io.rebble.libpebblecommon.database.entity.MuteState
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.AndroidPebbleNotificationListenerConnection
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotificationAction
+import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotificationAction.SemanticAction
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
@@ -133,11 +135,7 @@ internal class AndroidNotificationActionHandler(
             return errorResponse()
         }
         logger.d { "handleGeneric() actionIntent result code: $resultCode" }
-        return TimelineActionResult(
-            success = true,
-            icon = TimelineIcon.GenericConfirmation,
-            title = strings.value.resultComplete
-        )
+        return notificationAction.genericActionResult(strings.value)
     }
 
     private suspend fun handleDismiss(itemId: Uuid): TimelineActionResult {
@@ -233,6 +231,30 @@ internal class AndroidNotificationActionHandler(
                 intent.send(actionContext, 0, fillIntent, callback, null)
             }
         }
+    }
+}
+
+internal fun LibPebbleNotificationAction.genericActionResult(strings: LibPebbleStrings): TimelineActionResult {
+    fun result(icon: TimelineIcon, title: String) = TimelineActionResult(
+        success = true,
+        icon = icon,
+        title = title,
+    )
+
+    return when (semanticAction) {
+        SemanticAction.MarkAsRead -> result(TimelineIcon.NotificationGoogleInbox, strings.resultMarkedRead)
+        SemanticAction.MarkAsUnread -> result(TimelineIcon.GenericEmail, strings.resultMarkedUnread)
+        SemanticAction.Delete -> result(TimelineIcon.ResultDeleted, strings.resultDeleted)
+        SemanticAction.Archive -> result(TimelineIcon.GenericConfirmation, strings.resultArchived)
+        SemanticAction.Mute -> result(TimelineIcon.ResultMute, strings.resultMuted)
+        SemanticAction.Unmute -> result(TimelineIcon.ResultUnmute, strings.resultUnmuted)
+        SemanticAction.ThumbsUp -> result(TimelineIcon.ThumbsUp, strings.resultLiked)
+        // The firmware has no thumbs-down result icon.
+        SemanticAction.ThumbsDown -> result(TimelineIcon.GenericConfirmation, strings.resultDisliked)
+        SemanticAction.Call -> result(TimelineIcon.DuringPhoneCall, strings.resultCalling)
+        // A reply reaching this path had no remote input, so nothing was sent.
+        SemanticAction.Reply -> result(TimelineIcon.GenericConfirmation, strings.resultComplete)
+        SemanticAction.None -> result(TimelineIcon.GenericConfirmation, strings.resultComplete)
     }
 }
 

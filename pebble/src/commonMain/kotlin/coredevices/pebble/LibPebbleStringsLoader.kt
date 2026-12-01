@@ -29,16 +29,24 @@ import coreapp.pebble.generated.resources.watch_call_unknown_number
 import coreapp.pebble.generated.resources.watch_missed_call_body
 import coreapp.pebble.generated.resources.watch_missed_call_title
 import coreapp.pebble.generated.resources.watch_result_accepted
+import coreapp.pebble.generated.resources.watch_result_archived
+import coreapp.pebble.generated.resources.watch_result_calling
 import coreapp.pebble.generated.resources.watch_result_canceled
 import coreapp.pebble.generated.resources.watch_result_complete
 import coreapp.pebble.generated.resources.watch_result_declined
+import coreapp.pebble.generated.resources.watch_result_deleted
 import coreapp.pebble.generated.resources.watch_result_dismissed
+import coreapp.pebble.generated.resources.watch_result_disliked
 import coreapp.pebble.generated.resources.watch_result_failed
+import coreapp.pebble.generated.resources.watch_result_liked
+import coreapp.pebble.generated.resources.watch_result_marked_read
+import coreapp.pebble.generated.resources.watch_result_marked_unread
 import coreapp.pebble.generated.resources.watch_result_maybe
 import coreapp.pebble.generated.resources.watch_result_muted
 import coreapp.pebble.generated.resources.watch_result_removed
 import coreapp.pebble.generated.resources.watch_result_replied
 import coreapp.pebble.generated.resources.watch_result_unsupported
+import coreapp.pebble.generated.resources.watch_result_unmuted
 import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.connection.AppContext
 import kotlinx.coroutines.GlobalScope
@@ -85,6 +93,14 @@ class LibPebbleStringsLoader(private val appContext: AppContext) {
             resultMaybe = getString(Res.string.watch_result_maybe),
             resultDeclined = getString(Res.string.watch_result_declined),
             resultCanceled = getString(Res.string.watch_result_canceled),
+            resultLiked = getString(Res.string.watch_result_liked),
+            resultDisliked = getString(Res.string.watch_result_disliked),
+            resultMarkedRead = getString(Res.string.watch_result_marked_read),
+            resultMarkedUnread = getString(Res.string.watch_result_marked_unread),
+            resultDeleted = getString(Res.string.watch_result_deleted),
+            resultArchived = getString(Res.string.watch_result_archived),
+            resultUnmuted = getString(Res.string.watch_result_unmuted),
+            resultCalling = getString(Res.string.watch_result_calling),
             calendarAttendees = getString(Res.string.watch_calendar_attendees),
             calendarStatus = getString(Res.string.watch_calendar_status),
             calendarRecurrence = getString(Res.string.watch_calendar_recurrence),
