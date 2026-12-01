@@ -333,6 +333,8 @@ fun watchPrefs(): List<SettingsItem> {
     return listOf(reset) + mapped
 }
 
+internal expect val musicShowAlbumArtDescription: StringResource
+
 internal class PrefLayout(
     val pref: WatchPref<*>,
     val section: Section,
@@ -427,7 +429,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
 
     PrefLayout(BoolWatchPref.MusicShowVolumeControls, Section.Music, name = Res.string.watch_pref_music_show_volume_controls),
     PrefLayout(BoolWatchPref.MusicShowProgressBar, Section.Music, name = Res.string.watch_pref_music_show_progress_bar),
-    PrefLayout(BoolWatchPref.MusicShowAlbumArt, Section.Music, name = Res.string.watch_pref_music_show_album_art),
+    PrefLayout(BoolWatchPref.MusicShowAlbumArt, Section.Music, name = Res.string.watch_pref_music_show_album_art, description = musicShowAlbumArtDescription),
 
     PrefLayout(EnumWatchPref.InsightsStyle, Section.Health, SettingsGroup.Insights, name = Res.string.watch_pref_insights_style, description = Res.string.watch_pref_insights_style_desc),
     PrefLayout(NumberWatchPref.ActivitySummaryMinute, Section.Health, SettingsGroup.Insights, name = Res.string.watch_pref_activity_summary_minute),

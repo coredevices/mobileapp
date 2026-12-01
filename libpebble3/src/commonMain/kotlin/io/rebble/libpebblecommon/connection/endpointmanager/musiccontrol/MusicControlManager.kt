@@ -122,17 +122,14 @@ internal class MusicControlManager(
         if (request !is Imaging.AlbumArtRequest) return null
         val title = request.title.get()
         val artist = request.artist.get()
+        if (title.isEmpty() && artist.isEmpty()) return null
         val art = try {
-            if (matchesCurrentTrack(title, artist)) {
-                systemMusicControl.getAlbumArt(
-                    title = title,
-                    artist = artist,
-                    width = request.width.get().toInt(),
-                    height = request.height.get().toInt(),
-                )
-            } else {
-                null
-            }
+            systemMusicControl.getAlbumArt(
+                title = title,
+                artist = artist,
+                width = request.width.get().toInt(),
+                height = request.height.get().toInt(),
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

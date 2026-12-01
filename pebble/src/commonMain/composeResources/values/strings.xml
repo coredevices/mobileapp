@@ -1278,6 +1278,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_pref_music_show_volume_controls">Show Volume Controls</string>
     <string name="watch_pref_music_show_progress_bar">Show Progress Bar</string>
     <string name="watch_pref_music_show_album_art">Show Album Art</string>
+    <string name="watch_pref_music_show_album_art_desc_android">Uses the album art from the app that's playing</string>
+    <string name="watch_pref_music_show_album_art_desc_ios">Looks up album art by track title and artist on Apple's iTunes Search</string>
     <string name="watch_pref_ql_up">Quick Launch: Hold Up</string>
     <string name="watch_pref_ql_down">Quick Launch: Hold Down</string>
     <string name="watch_pref_ql_select">Quick Launch: Hold Select</string>

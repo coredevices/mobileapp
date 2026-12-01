@@ -1,6 +1,8 @@
 package coredevices.pebble.ui
 
 import PlatformUiContext
+import coreapp.pebble.generated.resources.Res
+import coreapp.pebble.generated.resources.watch_pref_music_show_album_art_desc_android
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -8,6 +10,7 @@ import android.net.Uri
 import android.os.PersistableBundle
 import androidx.compose.ui.platform.ClipEntry
 import org.koin.mp.KoinPlatform
+import org.jetbrains.compose.resources.StringResource
 
 actual fun makeTokenClipEntry(token: String): ClipEntry = ClipEntry(ClipData.newPlainText("Token", token).apply {
     description.extras = PersistableBundle().apply {
@@ -31,3 +34,5 @@ actual fun openGoogleFitApp(uiContext: PlatformUiContext?) {
         )
     }
 }
+
+internal actual val musicShowAlbumArtDescription: StringResource = Res.string.watch_pref_music_show_album_art_desc_android
