@@ -366,7 +366,7 @@ fun LockerScreen(
             it?.firstOrNull()?.let { file ->
                 val tempAppPath = getTempFilePath(appContext, "sideload-${Uuid.random()}.pbw")
                 SystemFileSystem.sink(tempAppPath).use { sink ->
-                    file.source.use { source ->
+                    file.source().use { source ->
                         source.transferTo(sink)
                     }
                 }

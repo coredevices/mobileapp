@@ -47,11 +47,10 @@ private fun NSURL.toDocumentAttachment(): DocumentAttachment {
             val mimeType = pathExtension?.let { UTType.typeWithFilenameExtension(it) }?.preferredMIMEType
 
             if (data != null) {
-                val buf = data.toBuffer()
                 return DocumentAttachment(
                     fileName = this@toDocumentAttachment.lastPathComponent ?: "",
                     mimeType = mimeType,
-                    source = buf,
+                    source = { data.toBuffer() },
                     size = data.length.toLong(),
                 )
             } else {
@@ -119,12 +118,11 @@ actual fun rememberOpenPhotoLauncher(onResult: (List<DocumentAttachment>?) -> Un
                                 if (error != null) {
                                     cont.resumeWithException(Exception("Failed to load data: ${error.localizedDescription}"))
                                 } else if (data != null) {
-                                    val buf = data.toBuffer()
                                     val attachment = DocumentAttachment(
                                         fileName = it.itemProvider.suggestedName
                                             ?.let { it + ".${type.preferredFilenameExtension}" } ?: Uuid.random().toString(),
                                         mimeType = type.preferredMIMEType,
-                                        source = buf,
+                                        source = { data.toBuffer() },
                                         size = data.length.toLong(),
                                     )
                                     cont.resume(attachment)

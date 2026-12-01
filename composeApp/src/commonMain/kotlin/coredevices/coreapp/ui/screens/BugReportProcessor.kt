@@ -12,7 +12,6 @@ import coredevices.ExperimentalDevices
 import coredevices.coreapp.api.BugApi
 import coredevices.coreapp.util.FileLogWriter
 import coredevices.coreapp.util.generateDeviceSummary
-import coredevices.coreapp.util.getLogsCacheDir
 import coredevices.pebble.PebbleAppDelegate
 import coredevices.pebble.ui.SettingsKeys.KEY_ENABLE_FIREBASE_UPLOADS
 import coredevices.pebble.ui.SettingsKeys.KEY_ENABLE_MEMFAULT_UPLOADS
@@ -60,7 +59,6 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlinx.io.readString
-import kotlinx.io.writeString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -227,7 +225,7 @@ class BugReportProcessor(
                     DocumentAttachment(
                         fileName = "watch-logs.txt",
                         mimeType = "text/plain",
-                        source = SystemFileSystem.source(logFile).buffered(),
+                        source = { SystemFileSystem.source(logFile).buffered() },
                         size = logFile.size(),
                     )
                 )
@@ -245,7 +243,7 @@ class BugReportProcessor(
                     DocumentAttachment(
                         fileName = "core-dump-unencrypted.bin",
                         mimeType = null,
-                        source = SystemFileSystem.source(coreDumpFile).buffered(),
+                        source = { SystemFileSystem.source(coreDumpFile).buffered() },
                         size = coreDumpFile.size(),
                     )
                 )
@@ -256,21 +254,12 @@ class BugReportProcessor(
     }
 
     private suspend fun createSummaryAttachment(attachments: List<DocumentAttachment>): DocumentAttachment {
-        val summaryWithAttachmentCount =
-            createSummary("", attachments)
-        val logsDir = Path(getLogsCacheDir())
-        if (!SystemFileSystem.exists(logsDir)) {
-            SystemFileSystem.createDirectories(logsDir)
-        }
-        val summaryFile = Path(getLogsCacheDir() + "/summary.txt")
-        SystemFileSystem.sink(summaryFile, append = false).buffered().use { sink ->
-            sink.writeString(summaryWithAttachmentCount)
-        }
+        val summaryBytes = createSummary("", attachments).encodeToByteArray()
         return DocumentAttachment(
             fileName = "bugreport_summary.txt",
             mimeType = "text/plain",
-            source = SystemFileSystem.source(summaryFile).buffered(),
-            size = summaryFile.size(),
+            source = { sourceFromByteArray(summaryBytes) },
+            size = summaryBytes.size.toLong(),
         )
     }
 
@@ -283,7 +272,7 @@ class BugReportProcessor(
                     DocumentAttachment(
                         fileName = "full_logs.txt",
                         mimeType = "text/plain",
-                        source = SystemFileSystem.source(logsPath).buffered(),
+                        source = { SystemFileSystem.source(logsPath).buffered() },
                         size = logsPath.size(),
                     )
             val uploadResult = uploadAttachments(
@@ -444,7 +433,7 @@ class BugReportProcessor(
                 gatherAttachments(params, state) + DocumentAttachment(
                     fileName = "full_logs.txt",
                     mimeType = "text/plain",
-                    source = SystemFileSystem.source(logs).buffered(),
+                    source = { SystemFileSystem.source(logs).buffered() },
                     size = logs.size(),
                 )
             }
@@ -473,12 +462,12 @@ class BugReportProcessor(
                 val localAttachments = attachments + DocumentAttachment(
                     fileName = "summary.json",
                     mimeType = "application/json",
-                    source = sourceFromByteArray(summaryByteArray),
+                    source = { sourceFromByteArray(summaryByteArray) },
                     size = summaryByteArray.size.toLong(),
                 )
                 zipFile.use {
                     localAttachments.forEach {
-                        zipFile.addEntry(ZipEntry(it.fileName), { it.source.readByteArray() })
+                        zipFile.addEntry(ZipEntry(it.fileName), { it.source().use { source -> source.readByteArray() } })
                     }
                 }
                 state.tryEmit(BugReportState.ReadyToShare(
@@ -589,7 +578,7 @@ class BugReportProcessor(
             DocumentAttachment(
                 fileName = "screen-context.json",
                 mimeType = "application/json",
-                source = sourceFromByteArray(screenContextByteArray),
+                source = { sourceFromByteArray(screenContextByteArray) },
                 size = screenContextByteArray.size.toLong(),
             )
         )
@@ -626,13 +615,13 @@ class BugReportProcessor(
                                 list
                             }
                     )
-                    val buffer = Buffer().apply { writeString(experimentalDebugDumps) }
+                    val debugBytes = experimentalDebugDumps.encodeToByteArray()
                     attachments.add(
                         DocumentAttachment(
                             fileName = "combined_experimental_debug_info.json",
                             mimeType = "application/json",
-                            buffer,
-                            size = buffer.size,
+                            source = { sourceFromByteArray(debugBytes) },
+                            size = debugBytes.size.toLong(),
                         )
                     )
                 }
@@ -645,7 +634,7 @@ class BugReportProcessor(
                                 DocumentAttachment(
                                     fileName = filePath.name,
                                     mimeType = "application/octet-stream",
-                                    source = SystemFileSystem.source(filePath).buffered(),
+                                    source = { SystemFileSystem.source(filePath).buffered() },
                                     size = filePath.size(),
                                 )
                             )
@@ -665,7 +654,7 @@ class BugReportProcessor(
                             DocumentAttachment(
                                 fileName = "ring_trace_sessions.json",
                                 mimeType = "application/json",
-                                source = sourceFromByteArray(traceBytes),
+                                source = { sourceFromByteArray(traceBytes) },
                                 size = traceBytes.size.toLong(),
                             )
                         )
@@ -734,9 +723,11 @@ class BugReportProcessor(
                         logger.d { "Uploading ${attachment.fileName} to R2 (${attachment.size} bytes)" }
                         semaphore.withPermit {
                             val uploadResult = withStrikes {
+                                val data = runCatching { attachment.source() }
+                                    .getOrElse { return@withStrikes Result.failure(it) }
                                 bugApi.uploadToPresignedUrl(
                                     presignedUrl = uploadInfo.uploadUrl,
-                                    data = attachment.source,
+                                    data = data,
                                     contentType = attachment.mimeType ?: "application/octet-stream",
                                     size = attachment.size,
                                 )

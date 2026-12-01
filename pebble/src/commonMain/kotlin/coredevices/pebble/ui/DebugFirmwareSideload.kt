@@ -195,7 +195,7 @@ fun DebugFirmwareSideload(watchIdentifier: String, coreNav: CoreNav) {
                 it?.firstOrNull()?.let { file ->
                     val tempFwPath = getTempFwPath(appContext)
                     SystemFileSystem.sink(tempFwPath).use { sink ->
-                        file.source.use { source ->
+                        file.source().use { source ->
                             source.transferTo(sink)
                         }
                     }

@@ -43,7 +43,7 @@ actual fun rememberOpenDocumentLauncher(onResult: (List<DocumentAttachment>?) ->
 }
 
 private fun ContentResolver.openAttachment(uri: Uri): DocumentAttachment {
-    val stream = openInputStream(uri) ?: error("Provider crashed")
+    val size = (openInputStream(uri) ?: error("Provider crashed")).use { it.available().toLong() }
     val mimeType = if (uri.scheme == "content") {
         getType(uri)
     } else {
@@ -53,8 +53,8 @@ private fun ContentResolver.openAttachment(uri: Uri): DocumentAttachment {
     return DocumentAttachment(
         fileName = getNameFromUri(uri, this) ?: "unknown",
         mimeType = mimeType,
-        source = stream.asSource().buffered(),
-        size = stream.available().toLong(),
+        source = { (openInputStream(uri) ?: error("Provider crashed")).asSource().buffered() },
+        size = size,
     )
 }
 

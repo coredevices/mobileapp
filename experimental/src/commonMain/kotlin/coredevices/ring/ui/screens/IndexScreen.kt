@@ -50,7 +50,7 @@ fun IndexScreen(coreNav: CoreNav, topBarParams: TopBarParams) {
                     sampleRate = 16000,
                     mimeType = "audio/wav",
                 ).buffered().use { sink ->
-                    file.source.buffered().use {
+                    file.source().use {
                         it.skip(44) // Skip WAV header
                         it.transferTo(sink)
                     }

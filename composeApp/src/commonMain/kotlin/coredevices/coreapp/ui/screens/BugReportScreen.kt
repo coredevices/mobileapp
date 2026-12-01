@@ -278,7 +278,7 @@ fun BugReportScreen(
                                     DocumentAttachment(
                                         fileName = "watch-screenshot.png",
                                         mimeType = "image/png",
-                                        source = kotlinx.io.Buffer().apply { write(capturedPngBytes) },
+                                        source = { kotlinx.io.Buffer().apply { write(capturedPngBytes) } },
                                         size = capturedPngBytes.size.toLong(),
                                     )
                                 )
@@ -289,8 +289,7 @@ fun BugReportScreen(
                                         DocumentAttachment(
                                             fileName = "watch-screenshot.png",
                                             mimeType = "image/png",
-                                            source = SystemFileSystem.source(screenshotFile)
-                                                .buffered(),
+                                            source = { SystemFileSystem.source(screenshotFile).buffered() },
                                             size = screenshotFile.size(),
                                         )
                                     )
