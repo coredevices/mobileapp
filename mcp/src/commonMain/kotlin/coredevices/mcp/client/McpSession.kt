@@ -56,6 +56,7 @@ open class McpSession(
                             integrationName = it.name,
                             tool = tool,
                             integrationDescription = it.description,
+                            summaryLength = it.toolSummaryLength,
                         )
                     }
                 } catch (e: Exception) {
@@ -132,6 +133,8 @@ data class McpSessionTool(
     val integrationName: String,
     val tool: McpTool,
     val integrationDescription: String? = null,
+    /** See [McpIntegration.toolSummaryLength]. */
+    val summaryLength: Int = Int.MAX_VALUE,
 )
 
 /** The name a cloud model calls this tool by: integration and tool joined, then [sanitizeToolName]d. */

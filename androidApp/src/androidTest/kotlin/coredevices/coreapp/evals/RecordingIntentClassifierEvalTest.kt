@@ -15,23 +15,17 @@ import coredevices.ring.api.NenyaClientImpl
 import coredevices.util.CommonBuildKonfig
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.okhttp.OkHttp
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import io.rebble.libpebblecommon.plugin.SourceDeclaration
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assume
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -117,6 +111,7 @@ val INTENT_EVAL_CASES = listOf(
     IntentEvalCase("Set a timer for fifteen minutes.", RecordingIntent.ToolQuestion),
     IntentEvalCase("Set an alarm for 7:50 a.m.", RecordingIntent.ToolQuestion),
     IntentEvalCase("Text Eric that we need raw shrimp.", RecordingIntent.ToolQuestion),
+    IntentEvalCase("Text Eric yes, like a pirate: R or ahoy matey", RecordingIntent.ToolQuestion),
 
     IntentEvalCase("What's the weather in New York right now?", RecordingIntent.SearchQuestion),
     IntentEvalCase("Who won the Warriors game last night?", RecordingIntent.SearchQuestion),
@@ -131,7 +126,7 @@ val INTENT_EVAL_CASES = listOf(
 /**
  * Runs [RecordingIntentClassifier] against the real nenya decision endpoint, one test per case.
  *
- * Requires the app installed and signed in on the device, as its Firebase auth is shared. Uses
+ * Requires the app installed and signed in on the device, as its Firebase auth and Koin are shared. Uses
  * nenya staging unless the `nenyaUrl` instrumentation argument names another deployment:
  * `-Pandroid.testInstrumentationRunnerArguments.nenyaUrl=http://10.0.2.2:8000`
  *
@@ -143,11 +138,7 @@ class RecordingIntentClassifierEvalTest(private val case: IntentEvalCase) {
 
     @Before
     fun setUp() {
-        stopKoin()
         Assume.assumeNotNull("Sign in to the app on the device first", Firebase.auth.currentUser)
-        startKoin {
-            modules(module { factory<HttpClientEngine> { OkHttp.create() } })
-        }
         val nenyaUrl = InstrumentationRegistry.getArguments().getString(NENYA_URL_ARG) ?: STAGING_NENYA_URL
         val nenyaClient = NenyaClientImpl(
             ApiConfig(
@@ -160,11 +151,6 @@ class RecordingIntentClassifierEvalTest(private val case: IntentEvalCase) {
             )
         )
         classifier = RecordingIntentClassifier(NenyaSystemOneAgent(nenyaClient))
-    }
-
-    @After
-    fun tearDown() {
-        stopKoin()
     }
 
     @Test
