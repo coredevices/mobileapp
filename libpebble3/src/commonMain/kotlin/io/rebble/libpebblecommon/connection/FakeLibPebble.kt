@@ -35,6 +35,7 @@ import io.rebble.libpebblecommon.database.entity.NotificationEntity
 import io.rebble.libpebblecommon.database.entity.NotificationRuleEntity
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.database.entity.PluginActionLogEntity
+import io.rebble.libpebblecommon.database.entity.Spo2ReadingEntity
 import io.rebble.libpebblecommon.database.entity.TimelineNotification
 import io.rebble.libpebblecommon.database.entity.TimelinePin
 import io.rebble.libpebblecommon.database.entity.TimelineReminder
@@ -434,6 +435,7 @@ public class FakeLibPebble : LibPebble {
             hrZone1Threshold = 130,
             hrZone2Threshold = 154,
             hrZone3Threshold = 172,
+            bloodOxygenEnabled = false,
         )) }
 
     override fun updateHealthSettings(healthSettings: HealthSettings) {}
@@ -631,8 +633,12 @@ public class FakeLibPebble : LibPebble {
     override suspend fun getLatestHeartRateReading(): LatestHeartRate? = null
     override suspend fun getRestingHeartRate(dayStartEpochSec: Long): Int? = null
     override suspend fun getHRZoneMinutes(start: Long, end: Long): Map<Int, Long> = emptyMap<Int, Long>()
-    override suspend fun getActivitySessions(start: Long, end: Long): List<OverlayDataEntity> = emptyList<OverlayDataEntity>()
-    override suspend fun getTypicalSteps(dayOfWeek: Int): List<Long> = emptyList<Long>()
+    override suspend fun getSpo2Readings(start: Long, end: Long): List<Spo2ReadingEntity> = emptyList()
+    override suspend fun getSpo2ReadingsAfter(afterTimestamp: Long): List<Spo2ReadingEntity> = emptyList()
+    override suspend fun getAverageSpo2(start: Long, end: Long): Double? = null
+    override suspend fun getLatestSpo2Reading(): LatestSpo2? = null
+    override suspend fun getActivitySessions(start: Long, end: Long): List<OverlayDataEntity> = emptyList()
+    override suspend fun getTypicalSteps(dayOfWeek: Int): List<Long> = emptyList()
     override suspend fun getTypicalSleepSeconds(): Long = 0L
     override suspend fun populateDebugHealthData() {}
 }
