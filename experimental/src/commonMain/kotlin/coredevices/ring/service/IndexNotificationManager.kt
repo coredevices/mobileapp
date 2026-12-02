@@ -98,6 +98,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 data class GenericNotification(
@@ -714,11 +715,15 @@ class IndexNotificationManager(
     }
 }
 
-internal suspend fun InflightIndexNotification.AgentComplete.completionTitle(debugDetailsEnabled: Boolean): String = when {
+internal suspend fun InflightIndexNotification.AgentComplete.completionTitle(
+    debugDetailsEnabled: Boolean,
+    resourceText: suspend (StringResource) -> String = { getString(it) },
+    actionText: suspend (SemanticResult) -> String = { it.actionText() },
+): String = when {
     debugDetailsEnabled -> userText
-    answer != null -> getString(Res.string.index_notif_answered)
-    else -> actionsTaken.lastOrNull()?.let { it.destinationLabel() ?: it.actionText() }
-        ?: getString(Res.string.index_notif_assistant_complete)
+    answer != null -> resourceText(Res.string.index_notif_answered)
+    else -> actionsTaken.lastOrNull()?.let { it.destinationLabel() ?: actionText(it) }
+        ?: resourceText(Res.string.index_notif_assistant_complete)
 }
 
 internal suspend fun legacyDestinationNotification(provider: IntegrationProvider): GenericNotification = GenericNotification(
