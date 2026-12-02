@@ -21,6 +21,7 @@ import coredevices.mcp.data.isConfirmationRequest
 import coredevices.ring.data.entity.room.indexfeed.CachedItem
 import coredevices.ring.data.entity.room.indexfeed.CachedList
 import coredevices.ring.service.indexfeed.DefaultListsBootstrap.Companion.LIST_NOTES_SELF_ID
+import coredevices.ring.ui.components.chat.destinationLabel
 import kotlin.time.Duration
 
 /** One tool call on a recording and what it produced, or an answer the agent gave, as the
@@ -107,8 +108,8 @@ fun recordingActions(
 }
 
 internal fun SemanticResult.actionLabel(toolName: String?, lists: List<CachedList>): String = when (this) {
-    is SemanticResult.TaskCreation -> destination?.let { "Sent to $it" } ?: title.ifBlank { "Reminder" }
-    is SemanticResult.ListItemCreation -> destination?.let { "Sent to $it" } ?: "Added to ${listTitle(lists)}"
+    is SemanticResult.TaskCreation -> destinationLabel() ?: title.ifBlank { "Reminder" }
+    is SemanticResult.ListItemCreation -> destinationLabel() ?: "Added to ${listTitle(lists)}"
     is SemanticResult.AlarmCreation -> "Alarm · ${fireTime.toString().take(5)}"
     is SemanticResult.TimerCreation -> requestedDuration?.let { "Timer · ${formatDuration(it)}" } ?: "Timer"
     is SemanticResult.CalendarEventCreation -> "Added to calendar"

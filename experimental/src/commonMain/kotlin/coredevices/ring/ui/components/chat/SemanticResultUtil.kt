@@ -78,6 +78,15 @@ fun SemanticResultActionTaken(
     Text(text = actionText, modifier = modifier)
 }
 
+internal fun SemanticResult.destinationLabel(): String? {
+    val destination = when (this) {
+        is SemanticResult.TaskCreation -> destination
+        is SemanticResult.ListItemCreation -> destination
+        else -> null
+    }
+    return destination?.takeIf { it.isNotBlank() }?.let { "Sent to $it" }
+}
+
 suspend fun SemanticResult.actionText(): String {
     return when (this) {
         is SemanticResult.MessageSent -> getString(Res.string.feed_action_messaged, this.recipientName)
