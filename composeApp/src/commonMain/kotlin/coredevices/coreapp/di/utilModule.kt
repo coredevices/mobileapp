@@ -1,6 +1,7 @@
 package coredevices.coreapp.di
 
 import AppUpdateTracker
+import CoreAppVersion
 import NextBugReportContext
 import com.russhwolf.settings.Settings
 import coredevices.CoreBackgroundSync
@@ -135,5 +136,5 @@ val utilModule = module {
     single<UsersDao> { UsersDaoImpl({ get() }, get(), get(), get(), get()) }
     singleOf(::HealthSyncTracker)
     single { PlatformHealthSync(get(), get(), get(), lazy { get() }, get()) }
-    single { EngDashOtaApiImpl() } bind EngDashOtaApi::class
+    single { EngDashOtaApiImpl(appVersion = get<CoreAppVersion>().version) } bind EngDashOtaApi::class
 }
