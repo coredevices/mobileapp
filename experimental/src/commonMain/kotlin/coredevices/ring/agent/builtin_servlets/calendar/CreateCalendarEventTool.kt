@@ -183,7 +183,9 @@ class CreateCalendarEventTool(
             )
         }
 
-        val calendarId = calendar.resolveTargetCalendar()?.id ?: return ToolCallResult(
+        // The agent only writes where the user pointed it; the calendar plugin alone falls back
+        // to the platform default.
+        val calendarId = calendar.configuredTargetCalendar()?.id ?: return ToolCallResult(
             JsonSnake.encodeToString(
                 CreateEventResult(
                     success = false,

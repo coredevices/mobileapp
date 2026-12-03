@@ -399,13 +399,21 @@ public interface Calendar {
     public val targetCalendar: StateFlow<Int?>
     public fun setTargetCalendar(calendarId: Int?)
 
-    /** The chosen calendar if it is still writable, else the platform default for new events. */
-    public suspend fun resolveTargetCalendar(): CalendarEntity? {
+    /** The chosen calendar if it is still writable, or null when none is configured. */
+    public suspend fun configuredTargetCalendar(): CalendarEntity? {
         targetCalendar.value?.let { id ->
             calendars().first().firstOrNull { it.id == id && it.writable }?.let { return it }
         }
-        return defaultCalendar()?.takeIf { it.writable }
+        return null
     }
+
+    /**
+     * The configured target, else the platform default for new events. For callers allowed to
+     * write somewhere when the user hasn't picked: the plugin action. The agent requires an
+     * explicit [configuredTargetCalendar].
+     */
+    public suspend fun resolveTargetCalendar(): CalendarEntity? =
+        configuredTargetCalendar() ?: defaultCalendar()?.takeIf { it.writable }
 }
 
 public fun Flow<List<PebbleDevice>>.forDevice(identifier: String): Flow<PebbleDevice> {
