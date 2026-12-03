@@ -2,6 +2,8 @@ package io.rebble.libpebblecommon.plugin
 
 import com.russhwolf.settings.MapSettings
 import io.rebble.libpebblecommon.LibPebbleAnalytics
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.entity.LockerAppPermission
 import io.rebble.libpebblecommon.permissions.APP
@@ -13,6 +15,7 @@ import io.rebble.libpebblecommon.permissions.permissions
 import io.rebble.libpebblecommon.permissions.subject
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -101,6 +104,7 @@ class PluginClientTest {
     private val calendarTime = object : TimeProvider {
         override fun now(): Instant = Instant.fromEpochSeconds(0)
     }
+    private val calendarStrings = LibPebbleStringsFlow(MutableStateFlow(LibPebbleStrings()))
     private val dao = FakePermissionDao()
     private val running = RunningApps(NoWatches)
     private val analytics = CountingAnalytics()
@@ -419,7 +423,7 @@ class PluginClientTest {
     @Test
     fun aCalendarActionWritesWhenTheAppHoldsWriteCalendar() = runTest {
         val calendar = RecordingCalendar(target = 2)
-        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar)
+        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar, calendarStrings)
         registry.registerPlugin(plugin)
         dao.insertOrReplace(grantedRow(PluginPermissions.WRITE_CALENDAR))
 
@@ -438,7 +442,7 @@ class PluginClientTest {
     @Test
     fun aCalendarActionIsRefusedWithoutWriteCalendar() = runTest {
         val calendar = RecordingCalendar(target = 2)
-        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar)
+        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar, calendarStrings)
         registry.registerPlugin(plugin)
         dao.insertOrReplace(deniedRow(PluginPermissions.WRITE_CALENDAR))
 

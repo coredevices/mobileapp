@@ -26,7 +26,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -133,20 +132,17 @@ class BuiltInServletPluginTest {
         assertEquals(now, context.timeBase)
         assertNull(context.userMessageText.await())
         assertFalse(context.userConfirmed)
-        assertTrue(context.directInvocation)
     }
 
     @Test
     fun `a successful call answers with a toast, or the raw result when there is none`() = runTest {
         val alarm = RecordingTool("set_alarm", ToolCallResult("Alarm created", SemanticResult.AlarmCreation(LocalTime(8, 0))))
         val list = RecordingTool("create_list_item", ToolCallResult("{}", SemanticResult.ListItemCreation("milk", listUsed = "Shopping")))
-        val calendar = RecordingTool("create_calendar_event", ToolCallResult("{}", SemanticResult.CalendarEventCreation("Lunch", now, now + 1.hours)))
         val plain = RecordingTool("do_thing", OK)
-        val plugin = plugin(alarm, list, calendar, plain)
+        val plugin = plugin(alarm, list, plain)
 
         assertEquals("Alarm set", plugin.invoke("set_alarm", JsonObject(emptyMap())).text)
         assertEquals("Added to Shopping", plugin.invoke("create_list_item", JsonObject(emptyMap())).text)
-        assertEquals("Added to calendar", plugin.invoke("create_calendar_event", JsonObject(emptyMap())).text)
         assertEquals("{\"success\": true}", plugin.invoke("do_thing", JsonObject(emptyMap())).text)
     }
 

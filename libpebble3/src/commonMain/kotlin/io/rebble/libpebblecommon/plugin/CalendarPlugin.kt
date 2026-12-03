@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.plugin
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.calendar.CalendarEvent
 import io.rebble.libpebblecommon.calendar.NewCalendarEvent
 import io.rebble.libpebblecommon.calendar.SystemCalendar
@@ -47,6 +48,7 @@ internal class CalendarPlugin(
     private val calendarDao: CalendarDao,
     private val timeProvider: TimeProvider,
     private val calendar: Calendar,
+    private val strings: LibPebbleStringsFlow,
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.CALENDAR
     override val name: String = "Calendar"
@@ -113,7 +115,7 @@ internal class CalendarPlugin(
         if (!systemCalendar.hasPermission()) {
             return ActionResult.error(
                 PluginErrors.PERMISSION_DENIED,
-                "Calendar access is off. Turn it on in the Pebble app's permissions or calendar settings.",
+                strings.value.calendarAccessOff,
             )
         }
         val request = try {
@@ -122,21 +124,21 @@ internal class CalendarPlugin(
             return ActionResult.error(PluginErrors.INVALID_ARGS, e.message ?: "Invalid arguments")
         }
         if (request.title.isBlank()) {
-            return ActionResult.error(PluginErrors.INVALID_ARGS, "title is required")
+            return ActionResult.error(PluginErrors.INVALID_ARGS, strings.value.calendarTitleRequired)
         }
         val start = runCatching { Instant.parse(request.start) }.getOrNull()
-            ?: return ActionResult.error(PluginErrors.INVALID_ARGS, "start must be an ISO 8601 time")
+            ?: return ActionResult.error(PluginErrors.INVALID_ARGS, strings.value.calendarInvalidStart)
         val end = request.end?.let { raw ->
             runCatching { Instant.parse(raw) }.getOrNull()
-                ?: return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be an ISO 8601 time")
+                ?: return ActionResult.error(PluginErrors.INVALID_ARGS, strings.value.calendarInvalidEnd)
         } ?: (start + DEFAULT_DURATION)
         if (end <= start) {
-            return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be after start")
+            return ActionResult.error(PluginErrors.INVALID_ARGS, strings.value.calendarEndBeforeStart)
         }
         val target = calendar.configuredTargetCalendar()
             ?: return ActionResult.error(
                 PluginErrors.UNKNOWN,
-                "No calendar has been chosen. Pick one in the app's Calendar settings.",
+                strings.value.calendarNoTarget,
             )
         val eventId = calendar.createEvent(
             target.id,
@@ -147,11 +149,11 @@ internal class CalendarPlugin(
                 location = request.location,
                 description = request.description,
             ),
-        ) ?: return ActionResult.error(PluginErrors.UNKNOWN, "Could not create the event")
+        ) ?: return ActionResult.error(PluginErrors.UNKNOWN, strings.value.calendarEventFailed)
         logger.d { "Added calendar event $eventId to calendar ${target.id}" }
         return ActionResult(
             ok = true,
-            text = "Added to calendar",
+            text = strings.value.calendarEventAdded,
             refreshed = listOf("$CATEGORY/$ITEM_EVENT"),
         )
     }

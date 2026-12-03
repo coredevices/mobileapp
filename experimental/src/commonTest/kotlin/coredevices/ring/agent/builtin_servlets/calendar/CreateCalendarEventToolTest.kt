@@ -33,10 +33,9 @@ class CreateCalendarEventToolTest {
         connected = flowOf(connected),
     )
 
-    private fun context(message: String?, directInvocation: Boolean) = SessionContext(
+    private fun context(message: String?) = SessionContext(
         timeBase = now,
         userMessageText = CompletableDeferred(message),
-        directInvocation = directInvocation,
     )
 
     private val createEventArgs = """{"title": "Lunch", "start_date_time_human": "tomorrow at 3pm"}"""
@@ -117,28 +116,12 @@ class CreateCalendarEventToolTest {
     }
 
     @Test
-    fun triggerGuardAppliesToAgentCallsButNotDirectInvocations() {
-        assertTrue(
-            CreateCalendarEventTool.triggerGuardAllows("add an event to my calendar", directInvocation = false)
-        )
-        assertFalse(CreateCalendarEventTool.triggerGuardAllows(null, directInvocation = false))
-        assertFalse(
-            CreateCalendarEventTool.triggerGuardAllows("schedule a meeting", directInvocation = false)
-        )
-        // A plugin action is an explicit call from the user, so the wording isn't needed.
-        assertTrue(CreateCalendarEventTool.triggerGuardAllows(null, directInvocation = true))
-        assertTrue(
-            CreateCalendarEventTool.triggerGuardAllows("schedule a meeting", directInvocation = true)
-        )
-    }
-
-    @Test
-    fun aPluginCallWithoutATranscriptCreatesTheEvent() = runTest {
+    fun anAgentCallWithACalendarRequestCreatesTheEvent() = runTest {
         val calendar = RecordingCalendar(target = 2)
 
         val result = tool(calendar).call(
             createEventArgs,
-            context(message = null, directInvocation = true),
+            context("add an event to my calendar"),
         )
 
         val (calendarId, event) = calendar.created.single()
@@ -154,7 +137,7 @@ class CreateCalendarEventToolTest {
 
         val result = tool(calendar).call(
             createEventArgs,
-            context(message = "schedule a meeting with Sam", directInvocation = false),
+            context("schedule a meeting with Sam"),
         )
 
         assertTrue(calendar.created.isEmpty())
@@ -167,7 +150,7 @@ class CreateCalendarEventToolTest {
 
         val result = tool(calendar, connected = false).call(
             createEventArgs,
-            context(message = null, directInvocation = true),
+            context("add an event to my calendar"),
         )
 
         assertTrue(calendar.created.isEmpty())
@@ -180,7 +163,7 @@ class CreateCalendarEventToolTest {
 
         val result = tool(calendar).call(
             createEventArgs,
-            context(message = null, directInvocation = true),
+            context("add an event to my calendar"),
         )
 
         assertTrue(calendar.created.isEmpty())
@@ -193,7 +176,7 @@ class CreateCalendarEventToolTest {
 
         val result = tool(calendar).call(
             createEventArgs,
-            context(message = null, directInvocation = true),
+            context("add an event to my calendar"),
         )
 
         assertTrue(calendar.created.isEmpty())
@@ -206,7 +189,7 @@ class CreateCalendarEventToolTest {
 
         val result = tool(calendar).call(
             createEventArgs,
-            context(message = null, directInvocation = true),
+            context("add an event to my calendar"),
         )
 
         assertTrue(calendar.created.isEmpty())

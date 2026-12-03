@@ -1468,6 +1468,14 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_calendar_recurs">Recurs</string>
     <string name="watch_calendar_calendar">Calendar</string>
     <string name="watch_calendar_untitled_event">Untitled event</string>
+    <string name="watch_calendar_event_added">Added to calendar</string>
+    <string name="watch_calendar_access_off">Calendar access is off. Turn it on in the Pebble app's permissions or calendar settings.</string>
+    <string name="watch_calendar_no_target">No calendar has been chosen. Pick one in the app's Calendar settings.</string>
+    <string name="watch_calendar_event_failed">Could not create the event</string>
+    <string name="watch_calendar_title_required">title is required</string>
+    <string name="watch_calendar_invalid_start">start must be an ISO 8601 time</string>
+    <string name="watch_calendar_invalid_end">end must be an ISO 8601 time</string>
+    <string name="watch_calendar_end_before_start">end must be after start</string>
     <string name="watch_attendance_none">None</string>
     <string name="watch_attendance_accepted">Accepted</string>
     <string name="watch_attendance_declined">Declined</string>

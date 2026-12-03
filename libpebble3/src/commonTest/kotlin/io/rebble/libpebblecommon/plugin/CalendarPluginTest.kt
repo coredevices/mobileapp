@@ -1,5 +1,7 @@
 package io.rebble.libpebblecommon.plugin
 
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.calendar.CalendarEvent
 import io.rebble.libpebblecommon.calendar.NewCalendarEvent
 import io.rebble.libpebblecommon.calendar.SystemCalendar
@@ -115,6 +117,7 @@ class CalendarPluginTest {
     private val timeProvider = object : TimeProvider {
         override fun now(): Instant = NOW
     }
+    private val strings = LibPebbleStringsFlow(MutableStateFlow(LibPebbleStrings()))
 
     private fun plugin(
         calendar: RecordingCalendar = RecordingCalendar(),
@@ -124,6 +127,7 @@ class CalendarPluginTest {
         calendarDao = FakeCalendarDao(),
         timeProvider = timeProvider,
         calendar = calendar,
+        strings = strings,
     )
 
     private fun eventArgs(start: String, end: String? = null): JsonObject = buildJsonObject {

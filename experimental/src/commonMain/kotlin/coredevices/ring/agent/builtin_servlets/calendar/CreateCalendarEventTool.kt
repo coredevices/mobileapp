@@ -70,13 +70,6 @@ class CreateCalendarEventTool(
         fun mentionsCalendarOrEvent(userMessage: String?): Boolean =
             userMessage != null && TRIGGER_WORDS.containsMatchIn(userMessage)
 
-        /**
-         * The guard only polices the agent's routing of a spoken request. A plugin action is an
-         * explicit call from the user, so it doesn't need the words.
-         */
-        fun triggerGuardAllows(userMessage: String?, directInvocation: Boolean): Boolean =
-            directInvocation || mentionsCalendarOrEvent(userMessage)
-
         /** Parses a human date/time string to an absolute instant, reusing the shared timer resolution. */
         private fun parse(human: String, tz: TimeZone, now: Instant): Instant? {
             val interpreted: InterpretedDateTime =
@@ -167,7 +160,7 @@ class CreateCalendarEventTool(
             logger.w(e) { "Failed to resolve user message text for trigger guard" }
             null
         }
-        if (!triggerGuardAllows(userMessage, context.directInvocation)) {
+        if (!mentionsCalendarOrEvent(userMessage)) {
             return ToolCallResult(
                 JsonSnake.encodeToString(
                     CreateEventResult(
@@ -183,8 +176,6 @@ class CreateCalendarEventTool(
             )
         }
 
-        // The agent only writes where the user pointed it; the calendar plugin alone falls back
-        // to the platform default.
         val calendarId = calendar.configuredTargetCalendar()?.id ?: return ToolCallResult(
             JsonSnake.encodeToString(
                 CreateEventResult(
