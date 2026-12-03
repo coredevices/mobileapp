@@ -94,7 +94,11 @@ class BuiltinServletRepository: KoinComponent, ServletRepository {
             JsServlet.name -> JsServlet
             ReminderServlet.NAME -> ReminderServlet(get(), get())
             ListServlet.NAME -> ListServlet(get())
-            CalendarServlet.NAME -> CalendarServlet
+            CalendarServlet.NAME -> CalendarServlet(
+                preferences = get(),
+                permissionRequester = get(),
+                calendar = get<LibPebble>(),
+            )
             MessagingServlet.name -> MessagingServlet.takeIf { platform.isAndroid }
             NotificationReplyServlet.NAME -> NotificationReplyServlet(
                 replyTool = ReplyToWatchNotificationTool(get<LibPebble>())

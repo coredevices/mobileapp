@@ -1,0 +1,55 @@
+package coredevices.ring.agent.builtin_servlets.calendar
+
+import PlatformUiContext
+import com.russhwolf.settings.MapSettings
+import coredevices.ring.database.PreferencesImpl
+import coredevices.util.AppResumed
+import coredevices.util.Permission
+import coredevices.util.PermissionRequester
+import coredevices.util.PermissionResult
+import coredevices.util.RequiredPermissions
+import io.rebble.libpebblecommon.calendar.NewCalendarEvent
+import io.rebble.libpebblecommon.connection.Calendar
+import io.rebble.libpebblecommon.database.entity.CalendarEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+internal class RecordingCalendar(
+    private val calendars: List<CalendarEntity> = emptyList(),
+    private val default: CalendarEntity? = null,
+    private val eventId: String? = "event-1",
+) : Calendar {
+    val created = mutableListOf<Pair<Int, NewCalendarEvent>>()
+
+    override fun calendars(): Flow<List<CalendarEntity>> = flowOf(calendars)
+    override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {}
+    override fun updateCalendarIcon(calendarId: Int, iconCode: String?) {}
+    override suspend fun defaultCalendar(): CalendarEntity? = default
+
+    override suspend fun createEvent(calendarId: Int, event: NewCalendarEvent): String? {
+        created += calendarId to event
+        return eventId
+    }
+}
+
+internal fun fakePermissionRequester(granted: Boolean = true): PermissionRequester =
+    object : PermissionRequester(
+        RequiredPermissions(flowOf(emptySet())),
+        AppResumed(),
+    ) {
+        override suspend fun requestPlatformPermission(
+            permission: Permission,
+            uiContext: PlatformUiContext,
+        ): PermissionResult = PermissionResult.Granted
+
+        override suspend fun hasPermission(permission: Permission): Boolean = granted
+        override fun openPermissionsScreen(uiContext: PlatformUiContext) {}
+    }
+
+internal fun fakePreferences(
+    connected: Boolean = true,
+    target: Int? = 2,
+): PreferencesImpl = PreferencesImpl(MapSettings()).apply {
+    setPhoneCalendarEnabled(connected)
+    setTargetCalendar(target)
+}

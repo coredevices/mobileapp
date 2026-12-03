@@ -1,27 +1,27 @@
 package coredevices.ring.agent.builtin_servlets.calendar
 
-import coredevices.ring.agent.pebble_plugin.BuiltInServletPlugin
+import coredevices.ring.agent.pebble_plugin.IndexServletPlugins
 import io.rebble.libpebblecommon.plugin.PluginPermission
 import io.rebble.libpebblecommon.plugin.PluginPermissions
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class CalendarServletTest {
+    private val servlet = CalendarServlet(
+        preferences = fakePreferences(),
+        permissionRequester = fakePermissionRequester(),
+        calendar = RecordingCalendar(),
+    )
 
     @Test
-    fun isAPluginWhoseOnlyActionCreatesAnEventBehindTheCalendarWritePermission() {
-        assertIs<BuiltInServletPlugin>(CalendarServlet)
-        assertTrue(CalendarServlet.sources.isEmpty())
-        assertEquals(
-            listOf(CreateCalendarEventTool.TOOL_NAME),
-            CalendarServlet.actions.map { it.name },
-        )
+    fun itsOnlyActionCreatesAnEventBehindTheCalendarWritePermission() {
+        assertEquals(listOf(CreateCalendarEventTool.TOOL_NAME), servlet.actions.map { it.name })
         assertEquals(
             listOf(PluginPermission(PluginPermissions.WRITE_CALENDAR)),
-            CalendarServlet.action(CreateCalendarEventTool.TOOL_NAME)!!.callerPermissions,
+            servlet.action(CreateCalendarEventTool.TOOL_NAME)!!.callerPermissions,
         )
+        assertTrue(servlet.sources.isEmpty())
     }
 
     @Test
@@ -30,7 +30,13 @@ class CalendarServletTest {
         // the plugin's capabilities.
         assertEquals(
             "Add an event to the calendar chosen in the app.",
-            CalendarServlet.action(CreateCalendarEventTool.TOOL_NAME)!!.description,
+            servlet.action(CreateCalendarEventTool.TOOL_NAME)!!.description,
         )
+    }
+
+    @Test
+    fun itIsInBothListsThatRegisterItAndKeepItOutOfTheAgent() {
+        assertTrue(CalendarServlet.NAME in IndexServletPlugins.SERVLETS)
+        assertTrue(CALENDAR_PLUGIN_UUID in IndexServletPlugins.UUIDS)
     }
 }

@@ -2,10 +2,16 @@
 
 package coredevices.ring.agent.builtin_servlets.calendar
 
+import coredevices.mcp.SessionContext
+import coredevices.mcp.data.SemanticResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -18,6 +24,25 @@ class CreateCalendarEventToolTest {
     private val tz = TimeZone.UTC
     // Fixed reference "now" so relative phrases resolve deterministically.
     private val now = Instant.parse("2026-06-17T12:00:00Z")
+
+    private fun tool(
+        calendar: RecordingCalendar = RecordingCalendar(),
+        connected: Boolean = true,
+        enabled: Boolean = true,
+        target: Int? = 2,
+    ) = CreateCalendarEventTool(
+        calendar = calendar,
+        preferences = fakePreferences(connected = enabled, target = target),
+        connected = flowOf(connected),
+    )
+
+    private fun context(message: String?, directInvocation: Boolean) = SessionContext(
+        timeBase = now,
+        userMessageText = CompletableDeferred(message),
+        directInvocation = directInvocation,
+    )
+
+    private val createEventArgs = """{"title": "Lunch", "start_date_time_human": "tomorrow at 3pm"}"""
 
     @Test
     fun defaultsEndToOneHourAfterStartWhenEndOmitted() {
@@ -108,5 +133,34 @@ class CreateCalendarEventToolTest {
         assertTrue(
             CreateCalendarEventTool.triggerGuardAllows("schedule a meeting", directInvocation = true)
         )
+    }
+
+    @Test
+    fun aPluginCallWithoutATranscriptCreatesTheEvent() = runTest {
+        val calendar = RecordingCalendar()
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context(message = null, directInvocation = true),
+        )
+
+        val (calendarId, event) = calendar.created.single()
+        assertEquals(2, calendarId)
+        assertEquals("Lunch", event.title)
+        assertEquals(1.hours, event.endTime - event.startTime)
+        assertIs<SemanticResult.CalendarEventCreation>(result.semanticResult)
+    }
+
+    @Test
+    fun anAgentCallWithoutTheWordCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar()
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context(message = "schedule a meeting with Sam", directInvocation = false),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
     }
 }
