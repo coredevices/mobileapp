@@ -74,6 +74,13 @@ class CreateCalendarEventTool : BuiltInMcpTool(
         fun mentionsCalendarOrEvent(userMessage: String?): Boolean =
             userMessage != null && TRIGGER_WORDS.containsMatchIn(userMessage)
 
+        /**
+         * The guard only polices the agent's routing of a spoken request. A plugin action is an
+         * explicit call from the user, so it doesn't need the words.
+         */
+        fun triggerGuardAllows(userMessage: String?, directInvocation: Boolean): Boolean =
+            directInvocation || mentionsCalendarOrEvent(userMessage)
+
         /** Parses a human date/time string to an absolute instant, reusing the shared timer resolution. */
         private fun parse(human: String, tz: TimeZone, now: Instant): Instant? {
             val interpreted: InterpretedDateTime =
@@ -166,7 +173,7 @@ class CreateCalendarEventTool : BuiltInMcpTool(
             logger.w(e) { "Failed to resolve user message text for trigger guard" }
             null
         }
-        if (!mentionsCalendarOrEvent(userMessage)) {
+        if (!triggerGuardAllows(userMessage, context.directInvocation)) {
             return ToolCallResult(
                 JsonSnake.encodeToString(
                     CreateEventResult(

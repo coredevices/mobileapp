@@ -17,6 +17,8 @@ import kotlin.time.Instant
  * create local objects can link them back to it. Null outside a recording (e.g. share sheet).
  * @property userConfirmed the user has approved this call, so a tool that normally asks for
  * confirmation first should run.
+ * @property directInvocation the call came straight from a plugin action rather than the agent
+ * routing a user message, so guards that check the message don't apply.
  */
 data class SessionContext(
     val timeBase: Instant?,
@@ -24,6 +26,7 @@ data class SessionContext(
     val recordingFirestoreId: String? = null,
     val toolCallId: String? = null,
     val userConfirmed: Boolean = false,
+    val directInvocation: Boolean = false,
 )
 
 /** A clock frozen at this instant, for resolving relative/ambiguous times against the recording time. */

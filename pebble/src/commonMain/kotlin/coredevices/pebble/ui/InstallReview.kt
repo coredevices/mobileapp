@@ -153,6 +153,7 @@ import coreapp.pebble.generated.resources.plugin_permission_label_read_watch_set
 import coreapp.pebble.generated.resources.plugin_permission_label_show_notifications
 import coreapp.pebble.generated.resources.plugin_permission_label_timeline
 import coreapp.pebble.generated.resources.plugin_permission_label_watch_microphone
+import coreapp.pebble.generated.resources.plugin_permission_label_write_calendar
 import coreapp.pebble.generated.resources.plugin_permission_label_write_files
 import coreapp.pebble.generated.resources.plugin_permission_label_write_files_scope
 import coreapp.pebble.generated.resources.plugin_permission_label_write_watch_settings
@@ -531,7 +532,7 @@ private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermis
     PluginPermissions.WATCH_MICROPHONE -> Icons.Filled.Mic
     PluginPermissions.HEALTH -> Icons.Filled.MonitorHeart
     PluginPermissions.NOTIFICATIONS -> Icons.Filled.Notifications
-    PluginPermissions.CALENDAR -> Icons.Filled.CalendarMonth
+    PluginPermissions.CALENDAR, PluginPermissions.WRITE_CALENDAR -> Icons.Filled.CalendarMonth
     PluginPermissions.CONTACTS -> Icons.Filled.Contacts
     PluginPermissions.TIMELINE -> Icons.Filled.ViewTimeline
     PluginPermissions.SHOW_NOTIFICATIONS -> Icons.Filled.NotificationsActive
@@ -563,6 +564,7 @@ private fun permissionLabelResource(key: String, defined: Map<String, PluginDefi
     PluginPermissions.NOTIFICATIONS -> packageOf(key)?.let { PermissionLabel(Res.string.plugin_permission_label_notifications_from, it) }
         ?: PermissionLabel(Res.string.plugin_permission_label_notifications)
     PluginPermissions.CALENDAR -> PermissionLabel(Res.string.plugin_permission_label_calendar)
+    PluginPermissions.WRITE_CALENDAR -> PermissionLabel(Res.string.plugin_permission_label_write_calendar)
     PluginPermissions.CONTACTS -> PermissionLabel(Res.string.plugin_permission_label_contacts)
     PluginPermissions.TIMELINE -> PermissionLabel(Res.string.plugin_permission_label_timeline)
     PluginPermissions.SHOW_NOTIFICATIONS -> PermissionLabel(Res.string.plugin_permission_label_show_notifications)

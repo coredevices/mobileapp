@@ -76,7 +76,11 @@ abstract class BuiltInServletPlugin(
     /** A plugin caller has no recording behind it: the call is "now", with no transcript. */
     protected open fun pluginSessionContext(): SessionContext =
         // Named, or this picks the `parent: Job?` overload and the deferred never completes.
-        SessionContext(timeBase = clock.now(), userMessageText = CompletableDeferred(value = null))
+        SessionContext(
+            timeBase = clock.now(),
+            userMessageText = CompletableDeferred(value = null),
+            directInvocation = true,
+        )
 
     protected open fun toActionResult(result: ToolCallResult): ActionResult = when (val semantic = result.semanticResult) {
         is SemanticResult.GenericFailure -> ActionResult.error(
@@ -97,6 +101,7 @@ abstract class BuiltInServletPlugin(
         is SemanticResult.TimerCreation -> "Timer set"
         is SemanticResult.TaskCreation -> "Reminder created"
         is SemanticResult.ListItemCreation -> listUsed?.let { "Added to $it" } ?: "Saved"
+        is SemanticResult.CalendarEventCreation -> "Added to calendar"
         is SemanticResult.MessageSent -> "Sent to $recipientName"
         is SemanticResult.ActionLogged -> title
         else -> null

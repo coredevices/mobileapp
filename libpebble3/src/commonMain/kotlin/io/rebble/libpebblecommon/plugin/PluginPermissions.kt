@@ -76,6 +76,8 @@ public object PluginPermissions {
     public const val HEALTH: String = "Health"
     public const val NOTIFICATIONS: String = "Notifications"
     public const val CALENDAR: String = "Calendar"
+    /** Adds events to the calendar chosen in the app; doesn't read the calendar. */
+    public const val WRITE_CALENDAR: String = "WriteCalendar"
     public const val CONTACTS: String = "Contacts"
     public const val TIMELINE: String = "Timeline"
     public const val SHOW_NOTIFICATIONS: String = "ShowNotifications"

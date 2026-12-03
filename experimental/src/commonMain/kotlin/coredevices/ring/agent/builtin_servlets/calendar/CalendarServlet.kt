@@ -1,23 +1,34 @@
 package coredevices.ring.agent.builtin_servlets.calendar
 
 import co.touchlab.kermit.Logger
-import coredevices.mcp.client.BuiltInMcpIntegration
+import coredevices.ring.agent.pebble_plugin.BuiltInServletPlugin
 import coredevices.ring.database.Preferences
 import coredevices.util.Permission
 import coredevices.util.PermissionRequester
+import io.rebble.libpebblecommon.plugin.PluginPermissions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.uuid.Uuid
 
-object CalendarServlet : BuiltInMcpIntegration(
-    name = "builtin_calendar",
+/** Index prefix 00000000-0000-0000-0002- */
+val CALENDAR_PLUGIN_UUID: Uuid = Uuid.parse("00000000-0000-0000-0002-000000000006")
+
+const val CALENDAR_SERVLET_NAME = "builtin_calendar"
+
+object CalendarServlet : BuiltInServletPlugin(
+    name = CALENDAR_SERVLET_NAME,
     tools = listOf(
         CreateCalendarEventTool(),
-    )
+    ),
+    pluginUuid = CALENDAR_PLUGIN_UUID,
+    pluginName = "Phone Calendar (Index)",
+    description = "Add events to the calendar chosen in the app.",
+    callerPermission = PluginPermissions.WRITE_CALENDAR,
 ), KoinComponent {
-    const val NAME = "builtin_calendar"
+    const val NAME = CALENDAR_SERVLET_NAME
     private val logger by lazy { Logger.withTag("CalendarServlet") }
     private val permissionRequester: PermissionRequester by inject()
     private val preferences: Preferences by inject()

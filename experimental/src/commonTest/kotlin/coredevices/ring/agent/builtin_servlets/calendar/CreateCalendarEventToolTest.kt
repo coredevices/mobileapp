@@ -93,4 +93,20 @@ class CreateCalendarEventToolTest {
         assertFalse(CreateCalendarEventTool.mentionsCalendarOrEvent(""))
         assertFalse(CreateCalendarEventTool.mentionsCalendarOrEvent("   "))
     }
+
+    @Test
+    fun triggerGuardAppliesToAgentCallsButNotDirectInvocations() {
+        assertTrue(
+            CreateCalendarEventTool.triggerGuardAllows("add an event to my calendar", directInvocation = false)
+        )
+        assertFalse(CreateCalendarEventTool.triggerGuardAllows(null, directInvocation = false))
+        assertFalse(
+            CreateCalendarEventTool.triggerGuardAllows("schedule a meeting", directInvocation = false)
+        )
+        // A plugin action is an explicit call from the user, so the wording isn't needed.
+        assertTrue(CreateCalendarEventTool.triggerGuardAllows(null, directInvocation = true))
+        assertTrue(
+            CreateCalendarEventTool.triggerGuardAllows("schedule a meeting", directInvocation = true)
+        )
+    }
 }
