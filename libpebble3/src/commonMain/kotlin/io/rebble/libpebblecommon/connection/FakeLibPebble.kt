@@ -137,6 +137,8 @@ public class FakeLibPebble : LibPebble {
     override suspend fun replyToDisplayedNotification(text: String, at: Instant): DisplayedNotificationReplyResult =
         DisplayedNotificationReplyResult.Unsupported
 
+    override fun canReplyToDisplayedNotification(at: Instant): Boolean = false
+
     override suspend fun sendPing(cookie: UInt) {
         // No-op
     }

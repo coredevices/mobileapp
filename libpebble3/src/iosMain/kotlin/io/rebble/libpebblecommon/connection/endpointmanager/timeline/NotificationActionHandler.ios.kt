@@ -33,6 +33,8 @@ internal class IosNotificationActionHandler : PlatformNotificationActionHandler,
 
     override suspend fun replyToDisplayedNotification(text: String, at: Instant): DisplayedNotificationReplyResult =
         DisplayedNotificationReplyResult.Unsupported
+
+    override fun canReplyToDisplayedNotification(at: Instant): Boolean = false
 }
 
 internal class IosNotificationListenerConnection : NotificationListenerConnection {

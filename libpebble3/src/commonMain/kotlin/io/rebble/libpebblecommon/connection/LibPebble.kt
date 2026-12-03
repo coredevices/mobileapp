@@ -303,6 +303,7 @@ public interface Plugins {
 
 public interface NotificationReplies {
     public suspend fun replyToDisplayedNotification(text: String, at: Instant): DisplayedNotificationReplyResult
+    public fun canReplyToDisplayedNotification(at: Instant): Boolean
 }
 
 public sealed interface DisplayedNotificationReplyResult {
