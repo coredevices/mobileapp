@@ -187,6 +187,7 @@
     <string name="locker_add_app_failed">Failed to add app</string>
     <string name="locker_add_to_watch">Add To Watch</string>
     <string name="locker_move_to_top">Move To Top</string>
+    <string name="locker_show_in_launcher">Show in watch launcher</string>
     <string name="locker_settings_page_broken">This app's settings page may not work any more</string>
     <string name="locker_screenshot">Screenshot</string>
     <string name="locker_property_companion">COMPANION</string>

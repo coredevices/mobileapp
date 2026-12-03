@@ -49,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -103,6 +104,7 @@ import coreapp.pebble.generated.resources.locker_hearts
 import coreapp.pebble.generated.resources.locker_load_failed
 import coreapp.pebble.generated.resources.locker_loading_app
 import coreapp.pebble.generated.resources.locker_move_to_top
+import coreapp.pebble.generated.resources.locker_show_in_launcher
 import coreapp.pebble.generated.resources.locker_no_connected_watch
 import coreapp.pebble.generated.resources.locker_no_settings
 import coreapp.pebble.generated.resources.locker_not_compatible_with
@@ -813,6 +815,26 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                             value = description,
                             multiRow = true,
                         )
+                    }
+                    if (entry.type == AppType.Watchapp && entry.commonAppType is CommonAppType.Locker) {
+                        val onWatch = entry.commonAppType.sync
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.locker_show_in_launcher),
+                                color = if (onWatch) Color.Unspecified else Color.Gray,
+                            )
+                            Switch(
+                                checked = !entry.commonAppType.hiddenInLauncher,
+                                enabled = onWatch,
+                                onCheckedChange = { show ->
+                                    scope.launch { libPebble.setAppHiddenInLauncher(entry.uuid, !show) }
+                                },
+                            )
+                        }
                     }
 
                     val developerTitle = stringResource(Res.string.locker_developer_title, entry.developerName)
