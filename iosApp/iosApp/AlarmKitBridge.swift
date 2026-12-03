@@ -81,7 +81,7 @@ enum AlarmKitBridge {
         let configuration = AlarmManager.AlarmConfiguration<ClockMetadata>.alarm(
             schedule: .fixed(fireAt),
             attributes: attributes,
-            secondaryIntent: OpenTimersAndAlarmsIntent(deepLink: deepLink)
+            secondaryIntent: OpenTimersAndAlarmsIntent(alarmId: id, deepLink: deepLink)
         )
         _ = try await manager.schedule(id: alarmId, configuration: configuration)
         await ForegroundAlarmPresenter.shared.remember(title: title, for: alarmId)
@@ -95,7 +95,8 @@ enum AlarmKitBridge {
     }
 }
 
-/// Backs the alert's Open button: brings the app to the foreground on the timers and alarms list.
+/// Backs the alert's Open button: stops the alarm and brings the app to the foreground on the
+/// timers and alarms list.
 @available(iOS 26.0, *)
 struct OpenTimersAndAlarmsIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Open timers and alarms"
@@ -104,16 +105,23 @@ struct OpenTimersAndAlarmsIntent: LiveActivityIntent {
     @Parameter(title: "Deep link")
     var deepLink: String
 
+    @Parameter(title: "Alarm id")
+    var alarmId: String?
+
     init() {
         deepLink = ""
     }
 
-    init(deepLink: String) {
+    init(alarmId: String, deepLink: String) {
+        self.alarmId = alarmId
         self.deepLink = deepLink
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        if let id = alarmId.flatMap(UUID.init(uuidString:)) {
+            try? AlarmManager.shared.stop(id: id)
+        }
         if let url = URL(string: deepLink) {
             _ = IOSDelegate.shared.handleOpenUrl(url: url)
         }
