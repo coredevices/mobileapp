@@ -108,6 +108,14 @@ internal class CalendarPlugin(
         if (action != CREATE_EVENT_ACTION) {
             return ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "$name has no action $action")
         }
+        // Never let a plugin action trigger the OS prompt: on iOS createEvent() asks EventKit for
+        // access. The app's permission screen or the calendar screen grants it.
+        if (!systemCalendar.hasPermission()) {
+            return ActionResult.error(
+                PluginErrors.PERMISSION_DENIED,
+                "Calendar access is off. Turn it on in the Pebble app's permissions or calendar settings.",
+            )
+        }
         val request = try {
             json.decodeFromJsonElement(CreateEventArgs.serializer(), args)
         } catch (e: Exception) {

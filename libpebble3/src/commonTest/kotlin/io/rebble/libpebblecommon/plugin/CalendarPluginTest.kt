@@ -60,7 +60,7 @@ private fun calendarEntity(id: Int, name: String = "Calendar") = CalendarEntity(
     enabled = true,
 )
 
-private class FakeSystemCalendar : SystemCalendar {
+private class FakeSystemCalendar(private val allowed: Boolean = true) : SystemCalendar {
     override suspend fun getCalendars(): List<CalendarEntity> = emptyList()
     override suspend fun getCalendarEvents(
         calendar: CalendarEntity,
@@ -69,7 +69,7 @@ private class FakeSystemCalendar : SystemCalendar {
     ): List<CalendarEvent> = emptyList()
     override suspend fun enableSyncForCalendar(calendar: CalendarEntity) {}
     override fun registerForCalendarChanges(): Flow<Unit>? = null
-    override fun hasPermission(): Boolean = true
+    override fun hasPermission(): Boolean = allowed
     override suspend fun createEvent(calendarId: String, event: NewCalendarEvent): String? = null
     override suspend fun defaultCalendarPlatformId(): String? = null
     override fun supportsPinActions(): Boolean = false
@@ -112,8 +112,11 @@ class CalendarPluginTest {
         override fun now(): Instant = NOW
     }
 
-    private fun plugin(calendar: RecordingCalendar = RecordingCalendar()) = CalendarPlugin(
-        systemCalendar = FakeSystemCalendar(),
+    private fun plugin(
+        calendar: RecordingCalendar = RecordingCalendar(),
+        allowed: Boolean = true,
+    ) = CalendarPlugin(
+        systemCalendar = FakeSystemCalendar(allowed),
         calendarDao = FakeCalendarDao(),
         timeProvider = timeProvider,
         calendar = calendar,
@@ -248,6 +251,20 @@ class CalendarPluginTest {
 
         assertFalse(result.ok)
         assertEquals(PluginErrors.PLUGIN_UNAVAILABLE, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aMissingCalendarPermissionIsRefusedWithoutTouchingTheCalendar() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+
+        val result = plugin(calendar, allowed = false).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.PERMISSION_DENIED, result.code)
         assertTrue(calendar.created.isEmpty())
     }
 }
