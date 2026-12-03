@@ -26,12 +26,10 @@ class CreateCalendarEventToolTest {
     private val now = Instant.parse("2026-06-17T12:00:00Z")
 
     private fun tool(
-        calendar: RecordingCalendar = RecordingCalendar(),
+        calendar: RecordingCalendar = RecordingCalendar(target = 2),
         connected: Boolean = true,
-        target: Int? = 2,
     ) = CreateCalendarEventTool(
         calendar = calendar,
-        preferences = fakePreferences(target = target),
         connected = flowOf(connected),
     )
 
@@ -136,7 +134,7 @@ class CreateCalendarEventToolTest {
 
     @Test
     fun aPluginCallWithoutATranscriptCreatesTheEvent() = runTest {
-        val calendar = RecordingCalendar()
+        val calendar = RecordingCalendar(target = 2)
 
         val result = tool(calendar).call(
             createEventArgs,
@@ -168,6 +166,19 @@ class CreateCalendarEventToolTest {
         val calendar = RecordingCalendar()
 
         val result = tool(calendar, connected = false).call(
+            createEventArgs,
+            context(message = null, directInvocation = true),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun anUnsetTargetCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar(target = null)
+
+        val result = tool(calendar).call(
             createEventArgs,
             context(message = null, directInvocation = true),
         )

@@ -2,7 +2,6 @@ package coredevices.ring.agent.pebble_plugin
 
 import co.touchlab.kermit.Logger
 import coredevices.ring.agent.BuiltinServletRepository
-import coredevices.ring.agent.builtin_servlets.calendar.CalendarServlet
 import coredevices.ring.agent.builtin_servlets.clock.CLOCK_PLUGIN_UUID
 import coredevices.ring.agent.builtin_servlets.clock.ClockServlet
 import coredevices.ring.agent.builtin_servlets.messaging.MESSAGING_PLUGIN_UUID
@@ -45,7 +44,6 @@ class IndexServletPlugins(
 
         /** Servlet ids of every [BuiltInServletPlugin]; resolving them through the repository keeps the platform gating. */
         val SERVLETS: List<String> = listOf(
-            CalendarServlet.NAME,
             ClockServlet.name,
             MessagingServlet.name,
             NoteServlet.NAME,
@@ -54,7 +52,6 @@ class IndexServletPlugins(
         )
 
         val UUIDS: Set<Uuid> = setOf(
-            CalendarServlet.PLUGIN_UUID,
             CLOCK_PLUGIN_UUID,
             MESSAGING_PLUGIN_UUID,
             NoteServlet.PLUGIN_UUID,

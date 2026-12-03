@@ -381,6 +381,12 @@ public class FakeLibPebble : LibPebble {
 
     override suspend fun defaultCalendar(): CalendarEntity? = null
 
+    override val targetCalendar: StateFlow<Int?> = MutableStateFlow(null)
+
+    override fun setTargetCalendar(calendarId: Int?) {
+        // No-op
+    }
+
     // OtherPebbleApps interface
     override fun otherPebbleCompanionAppsInstalled(): StateFlow<List<OtherPebbleApp>> =
         MutableStateFlow(emptyList())

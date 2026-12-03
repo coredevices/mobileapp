@@ -18,6 +18,7 @@ import io.rebble.libpebblecommon.calendar.PhoneCalendarSyncer
 import io.rebble.libpebblecommon.calls.MissedCallSyncer
 import io.rebble.libpebblecommon.connection.AnalyticsEvents
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.connection.Calendar
 import io.rebble.libpebblecommon.connection.ConnectionFailureHandler
 import io.rebble.libpebblecommon.connection.Contacts
 import io.rebble.libpebblecommon.connection.CreatePlatformIdentifier
@@ -489,6 +490,7 @@ internal fun initKoin(
                 singleOf(::BlobDbDaos)
                 singleOf(::ActionOverrides)
                 singleOf(::PhoneCalendarSyncer)
+                single<Calendar> { get<PhoneCalendarSyncer>() }
                 singleOf(::MissedCallSyncer)
                 singleOf(::PhoneStatePlugin)
                 singleOf(::CalendarPlugin)

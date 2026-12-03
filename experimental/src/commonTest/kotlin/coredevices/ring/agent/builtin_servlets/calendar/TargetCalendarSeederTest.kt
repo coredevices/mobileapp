@@ -20,72 +20,54 @@ class TargetCalendarSeederTest {
 
     @Test
     fun seedsPlatformDefaultWhenWritable() = runTest {
-        val preferences = fakePreferences(enabled = true)
         val calendars = listOf(calendar(1, "Work"), calendar(2, "Personal"))
-        TargetCalendarSeeder(
-            preferences,
-            RecordingCalendar(calendars, calendars[1]),
-            fakePermissionRequester(allows = true),
-        ).seedIfNeeded()
-        assertEquals(2, preferences.targetCalendar.value)
+        val calendar = RecordingCalendar(calendars, calendars[1])
+        TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())
+            .seedIfNeeded()
+        assertEquals(2, calendar.targetCalendar.value)
     }
 
     @Test
     fun fallsBackToFirstWritableCalendar() = runTest {
-        val preferences = fakePreferences(enabled = true)
         val calendars = listOf(
             calendar(1, "Holidays", writable = false),
             calendar(2, "Personal"),
         )
-        TargetCalendarSeeder(
-            preferences,
-            RecordingCalendar(calendars, calendars[0]),
-            fakePermissionRequester(allows = true),
-        ).seedIfNeeded()
-        assertEquals(2, preferences.targetCalendar.value)
+        val calendar = RecordingCalendar(calendars, calendars[0])
+        TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())
+            .seedIfNeeded()
+        assertEquals(2, calendar.targetCalendar.value)
     }
 
     @Test
     fun leavesExistingTargetAlone() = runTest {
-        val preferences = fakePreferences(enabled = true, target = 7)
         val calendars = listOf(calendar(1, "Work"))
-        TargetCalendarSeeder(
-            preferences,
-            RecordingCalendar(calendars, calendars[0]),
-            fakePermissionRequester(allows = true),
-        ).seedIfNeeded()
-        assertEquals(7, preferences.targetCalendar.value)
+        val calendar = RecordingCalendar(calendars, calendars[0], target = 7)
+        TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())
+            .seedIfNeeded()
+        assertEquals(7, calendar.targetCalendar.value)
     }
 
     @Test
     fun skipsWhenNotConnected() = runTest {
         val calendars = listOf(calendar(1, "Work"))
-        val disabled = fakePreferences(enabled = false)
-        TargetCalendarSeeder(
-            disabled,
-            RecordingCalendar(calendars, calendars[0]),
-            fakePermissionRequester(allows = true),
-        ).seedIfNeeded()
+        val disabled = RecordingCalendar(calendars, calendars[0])
+        TargetCalendarSeeder(fakePreferences(enabled = false), disabled, fakePermissionRequester())
+            .seedIfNeeded()
         assertNull(disabled.targetCalendar.value)
 
-        val noPermission = fakePreferences(enabled = true)
-        TargetCalendarSeeder(
-            noPermission,
-            RecordingCalendar(calendars, calendars[0]),
-            fakePermissionRequester(allows = false),
-        ).seedIfNeeded()
+        val noPermission = RecordingCalendar(calendars, calendars[0])
+        TargetCalendarSeeder(fakePreferences(), noPermission, fakePermissionRequester(allows = false))
+            .seedIfNeeded()
         assertNull(noPermission.targetCalendar.value)
     }
 
     @Test
     fun skipsWhenNothingIsWritable() = runTest {
-        val preferences = fakePreferences(enabled = true)
         val calendars = listOf(calendar(1, "Holidays", writable = false))
-        TargetCalendarSeeder(
-            preferences,
-            RecordingCalendar(calendars, calendars[0]),
-            fakePermissionRequester(allows = true),
-        ).seedIfNeeded()
-        assertNull(preferences.targetCalendar.value)
+        val calendar = RecordingCalendar(calendars, calendars[0])
+        TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())
+            .seedIfNeeded()
+        assertNull(calendar.targetCalendar.value)
     }
 }

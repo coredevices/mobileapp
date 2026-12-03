@@ -10,7 +10,6 @@ import coredevices.mcp.data.SemanticResult
 import coredevices.mcp.data.ToolCallResult
 import coredevices.ring.agent.builtin_servlets.clock.SetTimerTool
 import coredevices.ring.agent.toolschema.builtinToolDefinitions
-import coredevices.ring.database.Preferences
 import coredevices.toolschema.ToolDefinition
 import coredevices.toolschema.ToolParam
 import io.rebble.libpebblecommon.calendar.NewCalendarEvent
@@ -26,7 +25,6 @@ import kotlinx.serialization.Serializable
 
 class CreateCalendarEventTool(
     private val calendar: Calendar,
-    private val preferences: Preferences,
     private val connected: Flow<Boolean>,
 ) : BuiltInMcpTool(
     definition = builtinToolDefinitions.getValue(TOOL_NAME),
@@ -185,7 +183,7 @@ class CreateCalendarEventTool(
             )
         }
 
-        val calendarId = preferences.targetCalendar.value ?: return ToolCallResult(
+        val calendarId = calendar.targetCalendar.value ?: return ToolCallResult(
             JsonSnake.encodeToString(
                 CreateEventResult(
                     success = false,

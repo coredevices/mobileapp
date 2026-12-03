@@ -37,7 +37,6 @@ import coreapp.ring.generated.resources.settings_target_calendar_none
 import coreapp.ring.generated.resources.settings_target_calendar_title
 import coreapp.util.generated.resources.cancel
 import coreapp.util.generated.resources.ok
-import coredevices.ring.database.Preferences
 import coredevices.ui.M3Dialog
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
@@ -56,10 +55,9 @@ internal fun orderCalendarsForPicker(calendars: List<CalendarEntity>): List<Cale
 @Composable
 fun TargetCalendarDialog(onDismiss: () -> Unit) {
     val libPebble = koinInject<LibPebble>()
-    val preferences = koinInject<Preferences>()
     val calendars by remember { libPebble.calendars().map(::orderCalendarsForPicker) }
         .collectAsState(emptyList())
-    var selectedId by remember { mutableStateOf(preferences.targetCalendar.value) }
+    var selectedId by remember { mutableStateOf(libPebble.targetCalendar.value) }
 
     LaunchedEffect(calendars) {
         if (calendars.isEmpty()) return@LaunchedEffect
@@ -79,7 +77,7 @@ fun TargetCalendarDialog(onDismiss: () -> Unit) {
             TextButton(
                 enabled = selectedId != null,
                 onClick = {
-                    preferences.setTargetCalendar(selectedId)
+                    libPebble.setTargetCalendar(selectedId)
                     onDismiss()
                 }
             ) { Text(stringResource(UtilRes.string.ok)) }

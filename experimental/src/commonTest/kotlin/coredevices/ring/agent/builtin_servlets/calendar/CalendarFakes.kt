@@ -12,14 +12,23 @@ import io.rebble.libpebblecommon.calendar.NewCalendarEvent
 import io.rebble.libpebblecommon.connection.Calendar
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 
 internal class RecordingCalendar(
     private val calendars: List<CalendarEntity> = emptyList(),
     private val default: CalendarEntity? = null,
     private val eventId: String? = "event-1",
+    target: Int? = null,
 ) : Calendar {
     val created = mutableListOf<Pair<Int, NewCalendarEvent>>()
+    private val _targetCalendar = MutableStateFlow(target)
+    override val targetCalendar: StateFlow<Int?> = _targetCalendar
+
+    override fun setTargetCalendar(calendarId: Int?) {
+        _targetCalendar.value = calendarId
+    }
 
     override fun calendars(): Flow<List<CalendarEntity>> = flowOf(calendars)
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {}
@@ -47,10 +56,7 @@ internal fun fakePermissionRequester(allows: Boolean = true): PermissionRequeste
         override fun openPermissionsScreen(uiContext: PlatformUiContext) {}
     }
 
-internal fun fakePreferences(
-    enabled: Boolean = true,
-    target: Int? = null,
-): PreferencesImpl = PreferencesImpl(MapSettings()).apply {
-    setPhoneCalendarEnabled(enabled)
-    setTargetCalendar(target)
-}
+internal fun fakePreferences(enabled: Boolean = true): PreferencesImpl =
+    PreferencesImpl(MapSettings()).apply {
+        setPhoneCalendarEnabled(enabled)
+    }

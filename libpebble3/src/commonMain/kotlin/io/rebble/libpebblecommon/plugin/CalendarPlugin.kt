@@ -1,8 +1,11 @@
 package io.rebble.libpebblecommon.plugin
 
+import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.calendar.CalendarEvent
+import io.rebble.libpebblecommon.calendar.NewCalendarEvent
 import io.rebble.libpebblecommon.calendar.SystemCalendar
 import io.rebble.libpebblecommon.calendar.transformDescription
+import io.rebble.libpebblecommon.connection.Calendar
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.dao.CalendarDao
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
@@ -16,11 +19,20 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.sample
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -34,10 +46,23 @@ internal class CalendarPlugin(
     private val systemCalendar: SystemCalendar,
     private val calendarDao: CalendarDao,
     private val timeProvider: TimeProvider,
+    private val calendar: Calendar,
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.CALENDAR
     override val name: String = "Calendar"
     override val description: String = "Upcoming events from the phone's calendars, soonest first."
+
+    private val logger = Logger.withTag("CalendarPlugin")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override val actions: List<ActionDeclaration> = listOf(
+        ActionDeclaration(
+            name = CREATE_EVENT_ACTION,
+            description = "Add an event to the calendar chosen in the app.",
+            parameters = createEventParameters(),
+            callerPermissions = listOf(PluginPermission(PluginPermissions.WRITE_CALENDAR)),
+        ),
+    )
 
     override val sources: List<SourceDeclaration> = listOf(
         SourceDeclaration(
@@ -77,6 +102,44 @@ internal class CalendarPlugin(
         return combine(calendarDao.getFlow(), merge(tick(REFRESH_INTERVAL), changes)) { cals, _ ->
             toEnvelope(load(cals, limit ?: MAX_EVENTS), withDescription)
         }.distinctUntilChanged()
+    }
+
+    override suspend fun invoke(action: String, args: JsonObject): ActionResult {
+        if (action != CREATE_EVENT_ACTION) {
+            return ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "$name has no action $action")
+        }
+        val request = try {
+            json.decodeFromJsonElement(CreateEventArgs.serializer(), args)
+        } catch (e: Exception) {
+            return ActionResult.error(PluginErrors.INVALID_ARGS, e.message ?: "Invalid arguments")
+        }
+        val start = runCatching { Instant.parse(request.start) }.getOrNull()
+            ?: return ActionResult.error(PluginErrors.INVALID_ARGS, "start must be an ISO 8601 time")
+        val end = request.end?.let { raw ->
+            runCatching { Instant.parse(raw) }.getOrNull()
+                ?: return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be an ISO 8601 time")
+        } ?: (start + DEFAULT_DURATION)
+        if (end <= start) {
+            return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be after start")
+        }
+        val calendarId = calendar.targetCalendar.value ?: calendar.defaultCalendar()?.id
+            ?: return ActionResult.error(PluginErrors.UNKNOWN, "No calendar is available to add the event to")
+        val eventId = calendar.createEvent(
+            calendarId,
+            NewCalendarEvent(
+                title = request.title,
+                startTime = start,
+                endTime = end,
+                location = request.location,
+                description = request.description,
+            ),
+        ) ?: return ActionResult.error(PluginErrors.UNKNOWN, "Could not create the event")
+        logger.d { "Added calendar event $eventId to calendar $calendarId" }
+        return ActionResult(
+            ok = true,
+            text = "Added to calendar",
+            refreshed = listOf("$CATEGORY/$ITEM_EVENT"),
+        )
     }
 
     private suspend fun load(calendars: List<CalendarEntity>, limit: Int): List<EventInCalendar> {
@@ -175,6 +238,7 @@ internal class CalendarPlugin(
     companion object {
         const val CATEGORY: String = "calendar"
         const val ITEM_EVENT: String = "event"
+        const val CREATE_EVENT_ACTION: String = "create_calendar_event"
         const val PROPERTY_LOCATION: String = "location"
         const val PROPERTY_DESCRIPTION: String = "description"
         const val PROPERTY_STARTS_AT: String = "starts_at"
@@ -184,11 +248,49 @@ internal class CalendarPlugin(
 
         private const val ALL_DAY_LABEL = "All day"
         private const val MAX_EVENTS = 10
+        private val DEFAULT_DURATION = 1.hours
         private val WINDOW = 7.days
         private val REFRESH_INTERVAL = 1.minutes
         private val CHANGE_DEBOUNCE = 5.seconds
         private val TEXT_SHAPES =
             listOf(SourceShapeNames.SHORT_TEXT, SourceShapeNames.LONG_TEXT)
+    }
+}
+
+@Serializable
+private data class CreateEventArgs(
+    val title: String,
+    val start: String,
+    val end: String? = null,
+    val location: String? = null,
+    val description: String? = null,
+)
+
+private fun createEventParameters(): JsonObject = buildJsonObject {
+    put("type", "object")
+    putJsonObject("properties") {
+        putJsonObject("title") {
+            put("type", "string")
+            put("description", "The title of the event")
+        }
+        putJsonObject("start") {
+            put("type", "string")
+            put("description", "Start time as an ISO 8601 instant, e.g. 2026-07-05T14:30:00Z")
+        }
+        putJsonObject("end") {
+            put("type", "string")
+            put("description", "End time as an ISO 8601 instant; defaults to one hour after start")
+        }
+        putJsonObject("location") {
+            put("type", "string")
+        }
+        putJsonObject("description") {
+            put("type", "string")
+        }
+    }
+    putJsonArray("required") {
+        add("title")
+        add("start")
     }
 }
 

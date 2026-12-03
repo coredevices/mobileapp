@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calendar
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleConfigHolder
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.WatchConfigFlow
@@ -17,6 +18,9 @@ import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -40,11 +44,14 @@ internal class PhoneCalendarSyncer(
     private val watchConfig: WatchConfigFlow,
     private val vibePatternDao: VibePatternDao,
     private val strings: LibPebbleStringsFlow,
+    private val config: LibPebbleConfigHolder,
 ) : Calendar {
     private val logger = Logger.withTag("PhoneCalendarSyncer")
     private val syncTrigger = MutableSharedFlow<Unit>()
     private var changesFlow: Flow<Unit>? = null
     private val changesJobMutex = Mutex()
+    private val _targetCalendar = MutableStateFlow(config.config.value.calendarTargetId)
+    override val targetCalendar: StateFlow<Int?> = _targetCalendar.asStateFlow()
 
     fun init() {
         logger.v { "init()" }
@@ -261,6 +268,12 @@ internal class PhoneCalendarSyncer(
     override suspend fun defaultCalendar(): CalendarEntity? {
         val platformId = systemCalendar.defaultCalendarPlatformId() ?: return null
         return calendarDao.getAll().find { it.platformId == platformId }
+    }
+
+    override fun setTargetCalendar(calendarId: Int?) {
+        if (_targetCalendar.value == calendarId) return
+        config.update(config.config.value.copy(calendarTargetId = calendarId))
+        _targetCalendar.value = calendarId
     }
 
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {

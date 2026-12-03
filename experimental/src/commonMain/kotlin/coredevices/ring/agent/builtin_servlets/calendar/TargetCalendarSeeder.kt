@@ -21,7 +21,7 @@ class TargetCalendarSeeder(
     private val logger = Logger.withTag("TargetCalendarSeeder")
 
     suspend fun seedIfNeeded() {
-        if (preferences.targetCalendar.value != null) return
+        if (calendar.targetCalendar.value != null) return
         if (!preferences.phoneCalendarEnabled.value) return
         if (!permissionRequester.hasPermission(Permission.Calendar)) return
 
@@ -30,9 +30,9 @@ class TargetCalendarSeeder(
         } ?: return
         val default = calendar.defaultCalendar()?.takeIf { it.writable }
         val target = default ?: calendars.firstOrNull { it.writable } ?: return
-        if (preferences.targetCalendar.value != null) return
+        if (calendar.targetCalendar.value != null) return
         logger.i { "Seeding target calendar with '${target.name}'" }
-        preferences.setTargetCalendar(target.id)
+        calendar.setTargetCalendar(target.id)
     }
 
     private companion object {

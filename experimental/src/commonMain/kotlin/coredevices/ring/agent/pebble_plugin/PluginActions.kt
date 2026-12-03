@@ -17,8 +17,14 @@ val DESTINATION_ACTION_NAMES: Set<String> = setOf(
 /** What a plugin can offer the Index agent; each is granted or withheld per plugin by the user. */
 enum class PluginGrant { Actions, Sources }
 
-/** The plugin's actions that become agent tools. */
-fun PluginMetadata.agentActions(): List<ActionDeclaration> = actions.filter { it.name !in DESTINATION_ACTION_NAMES }
+/**
+ * The plugin's actions that become agent tools. The calendar plugin is left out: the agent's
+ * calendar tool lives in the calendar servlet, which reads spoken times, while the plugin's action
+ * takes instants and is for watch apps.
+ */
+fun PluginMetadata.agentActions(): List<ActionDeclaration> =
+    if (pluginUuid == BuiltInPlugins.CALENDAR) emptyList()
+    else actions.filter { it.name !in DESTINATION_ACTION_NAMES }
 
 /** The `category/item` paths the agent can read from this plugin. */
 fun PluginMetadata.agentSources(): List<String> =

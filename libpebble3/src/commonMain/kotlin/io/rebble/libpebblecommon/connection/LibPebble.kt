@@ -395,6 +395,9 @@ public interface Calendar {
     public suspend fun createEvent(calendarId: Int, event: NewCalendarEvent): String?
     /** The synced calendar matching the platform's default for new events, if known. */
     public suspend fun defaultCalendar(): CalendarEntity?
+    /** The calendar new events go to, or null until one is picked. */
+    public val targetCalendar: StateFlow<Int?>
+    public fun setTargetCalendar(calendarId: Int?)
 }
 
 public fun Flow<List<PebbleDevice>>.forDevice(identifier: String): Flow<PebbleDevice> {
