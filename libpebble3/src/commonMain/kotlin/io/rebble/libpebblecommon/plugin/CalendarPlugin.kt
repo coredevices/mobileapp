@@ -121,6 +121,9 @@ internal class CalendarPlugin(
         } catch (e: Exception) {
             return ActionResult.error(PluginErrors.INVALID_ARGS, e.message ?: "Invalid arguments")
         }
+        if (request.title.isBlank()) {
+            return ActionResult.error(PluginErrors.INVALID_ARGS, "title is required")
+        }
         val start = runCatching { Instant.parse(request.start) }.getOrNull()
             ?: return ActionResult.error(PluginErrors.INVALID_ARGS, "start must be an ISO 8601 time")
         val end = request.end?.let { raw ->

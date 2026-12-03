@@ -88,6 +88,7 @@ internal class FakeCalendarDao : CalendarDao {
 internal class RecordingCalendar(
     target: Int? = null,
     private val default: CalendarEntity? = null,
+    private val eventId: String? = "event-1",
 ) : Calendar {
     val created = mutableListOf<Pair<Int, NewCalendarEvent>>()
     private val _targetCalendar = MutableStateFlow(target)
@@ -104,7 +105,7 @@ internal class RecordingCalendar(
     override suspend fun defaultCalendar(): CalendarEntity? = default
     override suspend fun createEvent(calendarId: Int, event: NewCalendarEvent): String? {
         created += calendarId to event
-        return "event-1"
+        return eventId
     }
 }
 
@@ -268,6 +269,90 @@ class CalendarPluginTest {
 
         assertFalse(result.ok)
         assertEquals(PluginErrors.PERMISSION_DENIED, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun anUnparseableStartIsRejected() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "tomorrow afternoon"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.INVALID_ARGS, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun anUnparseableEndIsRejected() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z", end = "later"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.INVALID_ARGS, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aMissingTitleIsRejected() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+        val args = buildJsonObject {
+            put("start", "2026-07-05T14:30:00Z")
+        }
+
+        val result = plugin(calendar).invoke(CalendarPlugin.CREATE_EVENT_ACTION, args)
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.INVALID_ARGS, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aBlankTitleIsRejected() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+        val args = buildJsonObject {
+            put("title", "   ")
+            put("start", "2026-07-05T14:30:00Z")
+        }
+
+        val result = plugin(calendar).invoke(CalendarPlugin.CREATE_EVENT_ACTION, args)
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.INVALID_ARGS, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aWriteThatReturnsNoIdIsAnError() = runTest {
+        val calendar = RecordingCalendar(target = 2, eventId = null)
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
+    }
+
+    @Test
+    fun withNoCalendarAtAllItRefuses() = runTest {
+        val calendar = RecordingCalendar(target = null, default = null)
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
         assertTrue(calendar.created.isEmpty())
     }
 }

@@ -525,7 +525,7 @@ private fun exfiltratingExplanation(key: String) = when (permissionOf(key)) {
     else -> Res.string.plugin_permission_exfiltrating_limited
 }
 
-private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermission>): ImageVector = when (permissionOf(key)) {
+internal fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermission>): ImageVector = when (permissionOf(key)) {
     PluginPermissions.INTERNET, PluginPermissions.GLOBAL_INTERNET -> Icons.Filled.Public
     PluginPermissions.LOCAL_NETWORK -> Icons.Filled.Router
     PluginPermissions.LOCATION -> Icons.Filled.LocationOn
@@ -550,10 +550,10 @@ private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermis
     else -> if (permissionKind(key, defined) == PermissionKind.Exfiltrating) Icons.Filled.CloudUpload else Icons.Filled.Extension
 }
 
-private class PermissionLabel(val resource: StringResource, vararg val args: Any)
+internal class PermissionLabel(val resource: StringResource, vararg val args: Any)
 
 /** Null when [key] is unknown, which is then shown as is. */
-private fun permissionLabelResource(key: String, defined: Map<String, PluginDefinedPermission>): PermissionLabel? = when (permissionOf(key)) {
+internal fun permissionLabelResource(key: String, defined: Map<String, PluginDefinedPermission>): PermissionLabel? = when (permissionOf(key)) {
     PluginPermissions.INTERNET -> domainOf(key)?.let { PermissionLabel(Res.string.plugin_permission_label_internet_domain, it) }
         ?: PermissionLabel(Res.string.plugin_permission_label_internet)
     PluginPermissions.LOCAL_NETWORK -> PermissionLabel(Res.string.plugin_permission_label_local_network)

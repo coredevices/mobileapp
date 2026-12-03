@@ -119,4 +119,19 @@ class PluginActionsTest {
         assertEquals(listOf(things, music), all.forWatchPaired(watchPaired = false))
         assertEquals(all, all.forWatchPaired(watchPaired = true))
     }
+
+    @Test
+    fun `the calendar plugin keeps its sources but not its write action for the agent`() {
+        val calendar = FakePlugin(
+            actions = listOf(ActionDeclaration(name = "create_calendar_event")),
+            name = "Calendar",
+            pluginUuid = BuiltInPlugins.CALENDAR,
+            sources = listOf(SourceDeclaration(category = "calendar", items = listOf("event"))),
+        ).metadata
+
+        assertEquals(emptyList(), calendar.agentActions())
+        assertFalse(calendar.offers(PluginGrant.Actions))
+        assertTrue(calendar.offers(PluginGrant.Sources))
+        assertEquals(listOf("calendar/event"), calendar.agentSources())
+    }
 }

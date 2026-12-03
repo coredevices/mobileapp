@@ -18,9 +18,7 @@ import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -50,8 +48,8 @@ internal class PhoneCalendarSyncer(
     private val syncTrigger = MutableSharedFlow<Unit>()
     private var changesFlow: Flow<Unit>? = null
     private val changesJobMutex = Mutex()
-    private val _targetCalendar = MutableStateFlow(config.config.value.calendarTargetId)
-    override val targetCalendar: StateFlow<Int?> = _targetCalendar.asStateFlow()
+    private val targetStore = CalendarTargetStore(config)
+    override val targetCalendar: StateFlow<Int?> = targetStore.target
 
     fun init() {
         logger.v { "init()" }
@@ -270,11 +268,7 @@ internal class PhoneCalendarSyncer(
         return calendarDao.getAll().find { it.platformId == platformId }
     }
 
-    override fun setTargetCalendar(calendarId: Int?) {
-        if (_targetCalendar.value == calendarId) return
-        config.update(config.config.value.copy(calendarTargetId = calendarId))
-        _targetCalendar.value = calendarId
-    }
+    override fun setTargetCalendar(calendarId: Int?) = targetStore.set(calendarId)
 
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {
         libPebbleCoroutineScope.launch {
