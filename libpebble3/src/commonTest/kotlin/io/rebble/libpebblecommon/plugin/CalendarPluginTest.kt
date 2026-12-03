@@ -60,7 +60,7 @@ private fun calendarEntity(id: Int, name: String = "Calendar") = CalendarEntity(
     enabled = true,
 )
 
-private class FakeSystemCalendar(private val allowed: Boolean = true) : SystemCalendar {
+internal class FakeSystemCalendar(private val allowed: Boolean = true) : SystemCalendar {
     override suspend fun getCalendars(): List<CalendarEntity> = emptyList()
     override suspend fun getCalendarEvents(
         calendar: CalendarEntity,
@@ -75,7 +75,7 @@ private class FakeSystemCalendar(private val allowed: Boolean = true) : SystemCa
     override fun supportsPinActions(): Boolean = false
 }
 
-private class FakeCalendarDao : CalendarDao {
+internal class FakeCalendarDao : CalendarDao {
     override suspend fun insertOrReplace(calendar: CalendarEntity) {}
     override suspend fun getAll(): List<CalendarEntity> = emptyList()
     override suspend fun update(calendar: CalendarEntity) {}
@@ -85,7 +85,7 @@ private class FakeCalendarDao : CalendarDao {
     override fun getFlow(): Flow<List<CalendarEntity>> = flowOf(emptyList())
 }
 
-private class RecordingCalendar(
+internal class RecordingCalendar(
     target: Int? = null,
     private val default: CalendarEntity? = null,
 ) : Calendar {
@@ -97,7 +97,8 @@ private class RecordingCalendar(
         _targetCalendar.value = calendarId
     }
 
-    override fun calendars(): Flow<List<CalendarEntity>> = flowOf(emptyList())
+    override fun calendars(): Flow<List<CalendarEntity>> =
+        flowOf(listOfNotNull(_targetCalendar.value?.let(::calendarEntity)))
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {}
     override fun updateCalendarIcon(calendarId: Int, iconCode: String?) {}
     override suspend fun defaultCalendar(): CalendarEntity? = default

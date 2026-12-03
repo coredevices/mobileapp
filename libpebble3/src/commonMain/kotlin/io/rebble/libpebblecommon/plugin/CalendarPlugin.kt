@@ -130,10 +130,10 @@ internal class CalendarPlugin(
         if (end <= start) {
             return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be after start")
         }
-        val calendarId = calendar.targetCalendar.value ?: calendar.defaultCalendar()?.id
+        val target = calendar.resolveTargetCalendar()
             ?: return ActionResult.error(PluginErrors.UNKNOWN, "No calendar is available to add the event to")
         val eventId = calendar.createEvent(
-            calendarId,
+            target.id,
             NewCalendarEvent(
                 title = request.title,
                 startTime = start,
@@ -142,7 +142,7 @@ internal class CalendarPlugin(
                 description = request.description,
             ),
         ) ?: return ActionResult.error(PluginErrors.UNKNOWN, "Could not create the event")
-        logger.d { "Added calendar event $eventId to calendar $calendarId" }
+        logger.d { "Added calendar event $eventId to calendar ${target.id}" }
         return ActionResult(
             ok = true,
             text = "Added to calendar",

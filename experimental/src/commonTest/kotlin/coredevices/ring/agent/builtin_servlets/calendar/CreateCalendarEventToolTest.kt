@@ -186,4 +186,17 @@ class CreateCalendarEventToolTest {
         assertTrue(calendar.created.isEmpty())
         assertIs<SemanticResult.GenericFailure>(result.semanticResult)
     }
+
+    @Test
+    fun anAgentCallUsesTheDefaultCalendarWhenNoTargetIsSet() = runTest {
+        val calendar = RecordingCalendar(target = null, default = calendarEntity(9))
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context(message = null, directInvocation = true),
+        )
+
+        assertEquals(9, calendar.created.single().first)
+        assertIs<SemanticResult.CalendarEventCreation>(result.semanticResult)
+    }
 }

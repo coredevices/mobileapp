@@ -183,7 +183,7 @@ class CreateCalendarEventTool(
             )
         }
 
-        val calendarId = calendar.targetCalendar.value ?: return ToolCallResult(
+        val calendarId = calendar.resolveTargetCalendar()?.id ?: return ToolCallResult(
             JsonSnake.encodeToString(
                 CreateEventResult(
                     success = false,

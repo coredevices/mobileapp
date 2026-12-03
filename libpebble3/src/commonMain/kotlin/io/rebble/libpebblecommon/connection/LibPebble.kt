@@ -398,6 +398,14 @@ public interface Calendar {
     /** The calendar new events go to, or null until one is picked. */
     public val targetCalendar: StateFlow<Int?>
     public fun setTargetCalendar(calendarId: Int?)
+
+    /** The chosen calendar if it is still writable, else the platform default for new events. */
+    public suspend fun resolveTargetCalendar(): CalendarEntity? {
+        targetCalendar.value?.let { id ->
+            calendars().first().firstOrNull { it.id == id && it.writable }?.let { return it }
+        }
+        return defaultCalendar()?.takeIf { it.writable }
+    }
 }
 
 public fun Flow<List<PebbleDevice>>.forDevice(identifier: String): Flow<PebbleDevice> {

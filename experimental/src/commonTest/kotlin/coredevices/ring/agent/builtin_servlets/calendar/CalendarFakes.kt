@@ -16,6 +16,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 
+internal fun calendarEntity(id: Int, writable: Boolean = true) = CalendarEntity(
+    id = id,
+    platformId = id.toString(),
+    name = "Calendar $id",
+    ownerName = "owner",
+    ownerId = "owner",
+    color = 0,
+    enabled = true,
+    writable = writable,
+)
+
 internal class RecordingCalendar(
     private val calendars: List<CalendarEntity> = emptyList(),
     private val default: CalendarEntity? = null,
@@ -30,7 +41,8 @@ internal class RecordingCalendar(
         _targetCalendar.value = calendarId
     }
 
-    override fun calendars(): Flow<List<CalendarEntity>> = flowOf(calendars)
+    override fun calendars(): Flow<List<CalendarEntity>> =
+        flowOf(calendars.ifEmpty { listOfNotNull(_targetCalendar.value?.let(::calendarEntity)) })
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {}
     override fun updateCalendarIcon(calendarId: Int, iconCode: String?) {}
     override suspend fun defaultCalendar(): CalendarEntity? = default
