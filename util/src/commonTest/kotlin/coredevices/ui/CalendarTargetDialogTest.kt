@@ -1,4 +1,4 @@
-package coredevices.ring.ui.screens.settings
+package coredevices.ui
 
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import kotlin.test.Test

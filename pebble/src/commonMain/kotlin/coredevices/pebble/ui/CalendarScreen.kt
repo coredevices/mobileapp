@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coredevices.ui.CalendarTargetDialog
 import coredevices.pebble.rememberLibPebble
 import coredevices.util.Permission
 import coredevices.util.PermissionRequester
@@ -52,6 +58,10 @@ import coreapp.pebble.generated.resources.calendar_permission_missing
 import coreapp.pebble.generated.resources.calendar_approve
 import coreapp.pebble.generated.resources.calendar_no_calendars
 import coreapp.pebble.generated.resources.calendar_not_synced
+import coreapp.pebble.generated.resources.calendar_target_description
+import coreapp.pebble.generated.resources.calendar_target_no_write_access
+import coreapp.pebble.generated.resources.calendar_target_none
+import coreapp.pebble.generated.resources.calendar_target_title
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.getString
 
@@ -74,6 +84,17 @@ fun CalendarScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
         val calendarPermissionGrantedSafe = calendarPermissionGranted
         if (calendarPermissionGrantedSafe == null || uiContext == null) {
             return
+        }
+        val targetCalendarId by libPebble.targetCalendar.collectAsState()
+        var showTargetPicker by remember { mutableStateOf(false) }
+        if (showTargetPicker) {
+            CalendarTargetDialog(
+                title = stringResource(Res.string.calendar_target_title),
+                description = stringResource(Res.string.calendar_target_description),
+                noneLabel = stringResource(Res.string.calendar_target_none),
+                noWriteLabel = stringResource(Res.string.calendar_target_no_write_access),
+                onDismiss = { showTargetPicker = false },
+            )
         }
         Scaffold { innerPadding ->
             LazyColumn(modifier = Modifier.padding(8.dp)) {
@@ -136,6 +157,25 @@ fun CalendarScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                                 textAlign = TextAlign.Center,
                             )
                         }
+                    }
+                }
+                if (calendarPermissionGrantedSafe && calendars.isNotEmpty()) {
+                    item {
+                        val targetName = calendars.firstOrNull { it.id == targetCalendarId }?.name
+                        ListItem(
+                            headlineContent = { Text(stringResource(Res.string.calendar_target_title)) },
+                            supportingContent = {
+                                Text(targetName ?: stringResource(Res.string.calendar_target_none))
+                            },
+                            trailingContent = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                )
+                            },
+                            modifier = Modifier.clickable { showTargetPicker = true },
+                        )
+                        HorizontalDivider()
                     }
                 }
                 val groupedCalendars = calendars.groupBy { it.ownerName }

@@ -788,6 +788,10 @@ Data charges may apply, Wi-Fi is recommended.</string>
 
  Is sharing enabled in the Google Calendar app? See: Settings -&gt; General -&gt; Share Google Calendar data with other apps</string>
     <string name="calendar_not_synced">Not synced by Android - toggle checkbox to ask Android to sync</string>
+    <string name="calendar_target_title">Target calendar</string>
+    <string name="calendar_target_description">Choose the calendar new events go to.</string>
+    <string name="calendar_target_none">No calendar chosen</string>
+    <string name="calendar_target_no_write_access">No write access</string>
 
     <!-- Quick replies -->
     <string name="canned_replies_title">Quick replies</string>
