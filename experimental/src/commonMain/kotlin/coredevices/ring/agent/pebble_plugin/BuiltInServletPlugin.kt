@@ -73,7 +73,7 @@ abstract class BuiltInServletPlugin(
         return toActionResult(tool.call(McpJson.encodeToString(args), pluginSessionContext()))
     }
 
-    /** A plugin caller has no recording behind it: the call is "now", with no transcript. */
+    /** A plugin caller is an explicit, direct call: "now", with no transcript and no agent routing. */
     protected open fun pluginSessionContext(): SessionContext =
         // Named, or this picks the `parent: Job?` overload and the deferred never completes.
         SessionContext(

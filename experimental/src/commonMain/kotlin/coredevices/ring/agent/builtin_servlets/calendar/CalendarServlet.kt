@@ -14,14 +14,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlin.uuid.Uuid
 
-/** Index prefix 00000000-0000-0000-0002- */
-val CALENDAR_PLUGIN_UUID: Uuid = Uuid.parse("00000000-0000-0000-0002-000000000006")
-
-const val CALENDAR_SERVLET_NAME = "builtin_calendar"
-
 class CalendarServlet(
     private val preferences: Preferences,
-    private val permissionRequester: PermissionRequester,
+    private val connected: Flow<Boolean>,
     calendar: Calendar,
 ) : BuiltInServletPlugin(
     name = NAME,
@@ -29,7 +24,7 @@ class CalendarServlet(
         CreateCalendarEventTool(
             calendar = calendar,
             preferences = preferences,
-            connected = phoneCalendarConnected(preferences, permissionRequester),
+            connected = connected,
         ),
     ),
     pluginUuid = PLUGIN_UUID,
@@ -38,8 +33,8 @@ class CalendarServlet(
     callerPermission = PluginPermissions.WRITE_CALENDAR,
 ) {
     companion object {
-        const val NAME = CALENDAR_SERVLET_NAME
-        val PLUGIN_UUID: Uuid = CALENDAR_PLUGIN_UUID
+        const val NAME = "builtin_calendar"
+        val PLUGIN_UUID: Uuid = Uuid.parse("00000000-0000-0000-0002-000000000006")
 
         /** Shown in App Activity and the plugin's capabilities; the tool's own description steers the model. */
         private const val ACTION_DESCRIPTION = "Add an event to the calendar chosen in the app."
@@ -53,10 +48,9 @@ class CalendarServlet(
     override suspend fun getDisabledTools(): List<String> {
         // Phone Calendar is opt-in: the tool only exists once the user has connected the
         // integration in Accounts → Add integration AND calendar permission is granted. Gate on
-        // the same PermissionRequester the settings UI uses so the dot and tool availability stay
-        // in sync (notably on iOS, where EKAuthorizationStatus can lag a fresh in-session grant).
-        val connected = phoneCalendarConnected(preferences, permissionRequester).first()
-        return if (connected) {
+        // the same flow the settings UI uses so the dot and tool availability stay in sync
+        // (notably on iOS, where EKAuthorizationStatus can lag a fresh in-session grant).
+        return if (connected.first()) {
             emptyList()
         } else {
             logger.d {

@@ -32,7 +32,8 @@ internal class RecordingCalendar(
     }
 }
 
-internal fun fakePermissionRequester(granted: Boolean = true): PermissionRequester =
+/** [allows] answers [PermissionRequester.hasPermission]; `grantedPermissions` only fills via init(). */
+internal fun fakePermissionRequester(allows: Boolean = true): PermissionRequester =
     object : PermissionRequester(
         RequiredPermissions(flowOf(emptySet())),
         AppResumed(),
@@ -42,14 +43,14 @@ internal fun fakePermissionRequester(granted: Boolean = true): PermissionRequest
             uiContext: PlatformUiContext,
         ): PermissionResult = PermissionResult.Granted
 
-        override suspend fun hasPermission(permission: Permission): Boolean = granted
+        override suspend fun hasPermission(permission: Permission): Boolean = allows
         override fun openPermissionsScreen(uiContext: PlatformUiContext) {}
     }
 
 internal fun fakePreferences(
-    connected: Boolean = true,
-    target: Int? = 2,
+    enabled: Boolean = true,
+    target: Int? = null,
 ): PreferencesImpl = PreferencesImpl(MapSettings()).apply {
-    setPhoneCalendarEnabled(connected)
+    setPhoneCalendarEnabled(enabled)
     setTargetCalendar(target)
 }

@@ -28,11 +28,10 @@ class CreateCalendarEventToolTest {
     private fun tool(
         calendar: RecordingCalendar = RecordingCalendar(),
         connected: Boolean = true,
-        enabled: Boolean = true,
         target: Int? = 2,
     ) = CreateCalendarEventTool(
         calendar = calendar,
-        preferences = fakePreferences(connected = enabled, target = target),
+        preferences = fakePreferences(target = target),
         connected = flowOf(connected),
     )
 
@@ -158,6 +157,19 @@ class CreateCalendarEventToolTest {
         val result = tool(calendar).call(
             createEventArgs,
             context(message = "schedule a meeting with Sam", directInvocation = false),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun aDisconnectedCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar()
+
+        val result = tool(calendar, connected = false).call(
+            createEventArgs,
+            context(message = null, directInvocation = true),
         )
 
         assertTrue(calendar.created.isEmpty())

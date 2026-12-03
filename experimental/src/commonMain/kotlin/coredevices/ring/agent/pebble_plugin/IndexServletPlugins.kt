@@ -2,7 +2,6 @@ package coredevices.ring.agent.pebble_plugin
 
 import co.touchlab.kermit.Logger
 import coredevices.ring.agent.BuiltinServletRepository
-import coredevices.ring.agent.builtin_servlets.calendar.CALENDAR_PLUGIN_UUID
 import coredevices.ring.agent.builtin_servlets.calendar.CalendarServlet
 import coredevices.ring.agent.builtin_servlets.clock.CLOCK_PLUGIN_UUID
 import coredevices.ring.agent.builtin_servlets.clock.ClockServlet
@@ -55,7 +54,7 @@ class IndexServletPlugins(
         )
 
         val UUIDS: Set<Uuid> = setOf(
-            CALENDAR_PLUGIN_UUID,
+            CalendarServlet.PLUGIN_UUID,
             CLOCK_PLUGIN_UUID,
             MESSAGING_PLUGIN_UUID,
             NoteServlet.PLUGIN_UUID,

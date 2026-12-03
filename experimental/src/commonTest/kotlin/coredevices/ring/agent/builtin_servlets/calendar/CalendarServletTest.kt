@@ -3,15 +3,20 @@ package coredevices.ring.agent.builtin_servlets.calendar
 import coredevices.ring.agent.pebble_plugin.IndexServletPlugins
 import io.rebble.libpebblecommon.plugin.PluginPermission
 import io.rebble.libpebblecommon.plugin.PluginPermissions
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CalendarServletTest {
+    private val calendar = RecordingCalendar()
     private val servlet = CalendarServlet(
-        preferences = fakePreferences(),
-        permissionRequester = fakePermissionRequester(),
-        calendar = RecordingCalendar(),
+        preferences = fakePreferences(target = 2),
+        connected = flowOf(true),
+        calendar = calendar,
     )
 
     @Test
@@ -37,6 +42,21 @@ class CalendarServletTest {
     @Test
     fun itIsInBothListsThatRegisterItAndKeepItOutOfTheAgent() {
         assertTrue(CalendarServlet.NAME in IndexServletPlugins.SERVLETS)
-        assertTrue(CALENDAR_PLUGIN_UUID in IndexServletPlugins.UUIDS)
+        assertTrue(CalendarServlet.PLUGIN_UUID in IndexServletPlugins.UUIDS)
+    }
+
+    @Test
+    fun aPluginCallRunsTheActionThroughToTheCalendar() = runTest {
+        val result = servlet.invoke(
+            CreateCalendarEventTool.TOOL_NAME,
+            buildJsonObject {
+                put("title", "Lunch")
+                put("start_date_time_human", "tomorrow at 3pm")
+            },
+        )
+
+        assertTrue(result.ok)
+        assertEquals("Added to calendar", result.text)
+        assertEquals("Lunch", calendar.created.single().second.title)
     }
 }
