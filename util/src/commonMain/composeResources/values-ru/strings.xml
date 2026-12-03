@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back"></string>
+    <string name="settings"></string>
+    <string name="light"></string>
+    <string name="dark"></string>
+    <string name="black"></string>
+    <string name="system"></string>
+    <string name="cancel"></string>
+    <string name="ok"></string>
+    <string name="save"></string>
+    <string name="done"></string>
+    <string name="delete"></string>
+    <string name="remove"></string>
+    <string name="search"></string>
+    <string name="search_ellipsis"></string>
+    <string name="connect"></string>
+    <string name="disconnect"></string>
+    <string name="close"></string>
+    <string name="retry"></string>
+    <string name="continue_action"></string>
+    <string name="add"></string>
+    <string name="select"></string>
+    <string name="error"></string>
+    <string name="install"></string>
+    <string name="download"></string>
+    <string name="refresh"></string>
+    <string name="none"></string>
+    <string name="sign_in"></string>
+    <string name="sign_out"></string>
+    <string name="name"></string>
+    <string name="edit"></string>
+    <string name="yes"></string>
+    <string name="no"></string>
+    <string name="enable"></string>
+    <string name="disable"></string>
+    <string name="next"></string>
+    <string name="skip"></string>
+    <string name="loading"></string>
+    <string name="automatic"></string>
+    <string name="misc_report_a_bug"></string>
+    <!-- Model download dialog -->
+    <string name="misc_model_download_required"></string>
+    <string name="misc_model_downloading"></string>
+    <string name="misc_model_download_body"></string>
+    <string name="misc_model_download_slow"></string>
+    <!-- Secondary (work/private) Android profile warning -->
+    <string name="misc_secondary_profile_title"></string>
+    <string name="misc_secondary_profile_disable_sync"></string>
+    <string name="misc_secondary_profile_keep_sync"></string>
+    <!-- %1$s is misc_secondary_profile_body_bold, shown in bold -->
+    <string name="misc_secondary_profile_body"></string>
+    <string name="misc_secondary_profile_body_bold"></string>
+    <!-- Sign in -->
+    <string name="misc_sign_in_unknown_error"></string>
+    <string name="misc_sign_in_network_error"></string>
+    <string name="misc_sign_in_existing_title"></string>
+    <string name="misc_sign_in_existing_body"></string>
+    <string name="misc_sign_in_anyway"></string>
+    <!-- %1$s is a sign-in provider name, e.g. Google -->
+    <string name="misc_sign_in_unavailable"></string>
+    <string name="misc_sign_in_google"></string>
+    <string name="misc_sign_in_apple"></string>
+    <string name="misc_sign_in_github"></string>
+    <!-- Android app update notification -->
+    <string name="misc_app_update_title"></string>
+    <string name="misc_app_update_text"></string>
+    <string name="misc_app_update_channel_name"></string>
+    <string name="misc_app_update_channel_description"></string>
+    <string name="misc_webview_stopped_responding"></string>
+    <!-- Permission names and why the app needs them -->
+    <string name="permission_name_location"></string>
+    <string name="permission_name_background_location"></string>
+    <string name="permission_name_post_notifications"></string>
+    <string name="permission_name_bluetooth"></string>
+    <string name="permission_name_read_call_log"></string>
+    <string name="permission_name_calendar"></string>
+    <string name="permission_name_contacts"></string>
+    <string name="permission_name_read_phone_state"></string>
+    <string name="permission_name_read_notifications"></string>
+    <string name="permission_name_record_audio"></string>
+    <string name="permission_name_speech_recognizer"></string>
+    <string name="permission_name_external_storage"></string>
+    <string name="permission_name_set_alarms"></string>
+    <string name="permission_name_battery_optimization"></string>
+    <string name="permission_name_beeper"></string>
+    <string name="permission_name_reminders"></string>
+    <string name="permission_name_alarm_kit"></string>
+    <string name="permission_description_location"></string>
+    <string name="permission_description_background_location"></string>
+    <string name="permission_description_post_notifications"></string>
+    <string name="permission_description_bluetooth"></string>
+    <string name="permission_description_read_call_log"></string>
+    <string name="permission_description_calendar"></string>
+    <string name="permission_description_contacts"></string>
+    <string name="permission_description_read_phone_state"></string>
+    <string name="permission_description_read_notifications"></string>
+    <string name="permission_description_record_audio"></string>
+    <string name="permission_description_speech_recognizer"></string>
+    <string name="permission_description_external_storage"></string>
+    <string name="permission_description_set_alarms"></string>
+    <string name="permission_description_battery_optimization"></string>
+    <string name="permission_description_beeper"></string>
+    <string name="permission_description_reminders"></string>
+    <string name="permission_description_alarm_kit"></string>
+    <string name="relative_time_just_now"></string>
+    <plurals name="relative_time_minutes_ago">
+    </plurals>
+    <!-- Short form, e.g. "3h ago" -->
+    <plurals name="relative_time_hours_ago">
+    </plurals>
+    <!-- Short form, e.g. "2d ago" -->
+    <plurals name="relative_time_days_ago">
+    </plurals>
+</resources>

@@ -942,7 +942,6 @@ La condivisione è attiva nell'app Google Calendar? Vedi: Impostazioni -&gt; Gen
     <string name="settings_prefs_system_intensity">Intensità di sistema</string>
     <string name="settings_prefs_incoming_calls">Chiamate in arrivo</string>
     <string name="settings_prefs_alarms">Sveglie</string>
-    <string name="settings_prefs_vibe_delay">Ritarda finché la notifica non è visibile</string>
     <string name="settings_prefs_show_upcoming_events">Mostra eventi imminenti</string>
     <string name="settings_prefs_minutes_before_event">Minuti prima dell'evento</string>
     <string name="settings_prefs_unsupported_faces">Watchface non supportate</string>

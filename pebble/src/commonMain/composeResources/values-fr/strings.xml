@@ -943,7 +943,6 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
     <string name="settings_prefs_system_intensity">Intensité système</string>
     <string name="settings_prefs_incoming_calls">Appels entrants</string>
     <string name="settings_prefs_alarms">Alarmes</string>
-    <string name="settings_prefs_vibe_delay">Attendre que la notification soit visible</string>
     <string name="settings_prefs_show_upcoming_events">Afficher les événements à venir</string>
     <string name="settings_prefs_minutes_before_event">Minutes avant l'événement</string>
     <string name="settings_prefs_unsupported_faces">Cadrans non compatibles</string>
@@ -1144,4 +1143,5 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
         <item quantity="many">%1$d minutes</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <string name="settings_section_themes">Thèmes</string>
 </resources>

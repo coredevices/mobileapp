@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="misc_model_notif_downloading_title"></string>
+    <string name="misc_model_notif_downloading_text"></string>
+    <string name="misc_model_notif_downloaded_title"></string>
+    <string name="misc_model_notif_downloaded_text"></string>
+    <string name="misc_model_notif_failed_title"></string>
+    <string name="misc_model_notif_timed_out_text"></string>
+    <string name="misc_model_notif_failed_text"></string>
+    <string name="misc_model_notif_paused_title"></string>
+    <string name="misc_model_notif_error_title"></string>
+    <string name="misc_model_notif_cancelled_title"></string>
+    <string name="misc_model_notif_paused_text"></string>
+    <string name="misc_model_notif_stop_timeout_text"></string>
+    <string name="misc_model_notif_cancelled_text"></string>
+    <string name="misc_model_notif_channel_name"></string>
+    <string name="misc_model_notif_channel_description"></string>
+    <string name="bug_report_channel_name"></string>
+    <string name="bug_report_channel_description"></string>
+    <string name="pebble_service_channel_name"></string>
+    <string name="pebble_service_notification_text"></string>
+    <string name="bug_report_service_title"></string>
+    <string name="bug_report_service_creating"></string>
+</resources>

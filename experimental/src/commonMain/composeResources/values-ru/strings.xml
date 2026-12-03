@@ -1,0 +1,822 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter"></string>
+    <string name="search"></string>
+    <string name="add_bookmark"></string>
+    <string name="remove_bookmark"></string>
+    <string name="play"></string>
+    <string name="pause"></string>
+    <string name="open_on_map"></string>
+    <string name="more_options"></string>
+    <string name="attach_to_message"></string>
+    <string name="format_text"></string>
+    <string name="begin_recording_reply"></string>
+    <string name="sign_out"></string>
+    <string name="service_control"></string>
+    <string name="export_recording"></string>
+    <string name="delete"></string>
+    <string name="feed"></string>
+    <string name="notes"></string>
+    <string name="missing_info"></string>
+    <string name="manual_add_feed"></string>
+    <string name="monday"></string>
+    <string name="tuesday"></string>
+    <string name="wednesday"></string>
+    <string name="thursday"></string>
+    <string name="friday"></string>
+    <string name="saturday"></string>
+    <string name="sunday"></string>
+    <string name="yesterday"></string>
+    <string name="today"></string>
+    <string name="tomorrow"></string>
+    <string name="january"></string>
+    <string name="february"></string>
+    <string name="march"></string>
+    <string name="april"></string>
+    <string name="may"></string>
+    <string name="june"></string>
+    <string name="july"></string>
+    <string name="august"></string>
+    <string name="september"></string>
+    <string name="october"></string>
+    <string name="november"></string>
+    <string name="december"></string>
+    <string name="january_short"></string>
+    <string name="february_short"></string>
+    <string name="march_short"></string>
+    <string name="april_short"></string>
+    <string name="may_short"></string>
+    <string name="june_short"></string>
+    <string name="july_short"></string>
+    <string name="august_short"></string>
+    <string name="september_short"></string>
+    <string name="october_short"></string>
+    <string name="november_short"></string>
+    <string name="december_short"></string>
+    <string name="am"></string>
+    <string name="pm"></string>
+    <string name="assistant_message"></string>
+    <string name="reminder_added"></string>
+    <string name="timer_started"></string>
+    <string name="alarm_set"></string>
+    <string name="added_to_list"></string>
+    <string name="transcription_failed"></string>
+    <string name="assistant_not_run"></string>
+    <string name="logged_in_as"></string>
+    <string name="account"></string>
+    <string name="noted"></string>
+    <string name="noted_to_list"></string>
+    <string name="reminders_alarms"></string>
+    <string name="lists"></string>
+    <string name="no_reminders_alarms"></string>
+    <string name="time"></string>
+    <string name="date"></string>
+    <string name="repeat"></string>
+    <string name="one_time"></string>
+    <string name="notification"></string>
+    <string name="app"></string>
+    <string name="upcoming"></string>
+    <string name="all"></string>
+    <string name="feed_set_due_date"></string>
+    <string name="feed_clear"></string>
+    <!-- Fallback title for a list with no name -->
+    <string name="feed_list_untitled"></string>
+    <string name="feed_new_list"></string>
+    <!-- Content description for an overflow menu button -->
+    <string name="feed_more"></string>
+    <string name="feed_rename_list"></string>
+    <string name="feed_change_list_type"></string>
+    <string name="feed_delete_list"></string>
+    <string name="feed_no_matches"></string>
+    <string name="feed_nothing_here_yet"></string>
+    <string name="feed_add_item"></string>
+    <string name="feed_add_note"></string>
+    <!-- Used as %1$s in feed_delete_list_subitem_count when the list has no name -->
+    <string name="feed_this_list"></string>
+    <string name="feed_list_type"></string>
+    <string name="feed_list_type_select_default"></string>
+    <!-- Entry type: a plain note -->
+    <string name="feed_type_note"></string>
+    <!-- Entry type: a checklist item -->
+    <string name="feed_type_checkbox"></string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_keep_as"></string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_switch_to"></string>
+    <string name="feed_delete_list_title"></string>
+    <!-- %1$s is the list name -->
+    <plurals name="feed_delete_list_subitem_count">
+    </plurals>
+    <string name="feed_move_subitems"></string>
+    <string name="feed_move_subitems_subtitle"></string>
+    <!-- Name of the default notes list -->
+    <string name="feed_notes_to_self"></string>
+    <string name="feed_delete_all_subitems"></string>
+    <string name="feed_delete_all_subitems_subtitle"></string>
+    <string name="feed_emoji"></string>
+    <string name="feed_no_emoji"></string>
+    <string name="feed_search_emojis"></string>
+    <string name="feed_remove_checkbox"></string>
+    <string name="feed_add_checkbox"></string>
+    <string name="feed_convert_to_reminder"></string>
+    <string name="feed_open"></string>
+    <!-- Header for completed items; %1$d is the count -->
+    <string name="feed_done_count"></string>
+    <string name="feed_overdue"></string>
+    <!-- %1$s is a lowercase item type, e.g. reminder -->
+    <string name="feed_delete_kind"></string>
+    <!-- Section header for the recording an item came from -->
+    <string name="feed_source_header"></string>
+    <!-- %1$s is a date and time -->
+    <string name="feed_due_at"></string>
+    <!-- %1$s is the question the user asked -->
+    <string name="feed_answer_capture"></string>
+    <!-- %1$s is a contact name the message was sent to -->
+    <string name="feed_message_to"></string>
+    <!-- %1$s is a relative time, e.g. 5 min ago -->
+    <string name="feed_created"></string>
+    <string name="feed_title_placeholder"></string>
+    <!-- Label for the due date field -->
+    <string name="feed_due"></string>
+    <string name="feed_type_header"></string>
+    <string name="feed_lists_header"></string>
+    <string name="feed_notes_placeholder"></string>
+    <string name="feed_timestamp"></string>
+    <!-- Entry type: a reminder -->
+    <string name="feed_type_reminder"></string>
+    <string name="feed_early_alert"></string>
+    <!-- %1$s is a duration, e.g. 2h 30m -->
+    <string name="feed_lead_time_before"></string>
+    <string name="feed_duration_hours_minutes"></string>
+    <string name="feed_duration_hours"></string>
+    <string name="feed_duration_minutes"></string>
+    <string name="feed_duration_seconds"></string>
+    <!-- %1$s is an uppercase relative time, e.g. 5 MIN AGO -->
+    <string name="feed_recorded_ago"></string>
+    <!-- Fallback title for a recording -->
+    <string name="feed_index_recording"></string>
+    <string name="feed_all_notes"></string>
+    <string name="feed_no_matching_lists"></string>
+    <string name="feed_no_lists_yet"></string>
+    <!-- Title of the section/screen listing questions the user asked Index -->
+    <string name="feed_you_asked"></string>
+    <string name="feed_no_matching_questions"></string>
+    <string name="feed_no_questions_yet"></string>
+    <string name="feed_not_found"></string>
+    <string name="feed_item_gone"></string>
+    <!-- Sort order label -->
+    <string name="feed_sort_newest"></string>
+    <!-- Sort order label -->
+    <string name="feed_sort_oldest"></string>
+    <!-- Sort order label: alphabetical -->
+    <string name="feed_sort_a_to_z"></string>
+    <!-- Sort order label: reverse alphabetical -->
+    <string name="feed_sort_z_to_a"></string>
+    <!-- Sort order label -->
+    <string name="feed_sort_due_date"></string>
+    <string name="feed_no_recordings_yet"></string>
+    <string name="feed_index_feed_title"></string>
+    <string name="feed_processing"></string>
+    <string name="feed_transferring"></string>
+    <string name="feed_no_speech_detected"></string>
+    <string name="feed_retry_transcription"></string>
+    <!-- %1$s is a relative time, e.g. 5 min ago -->
+    <string name="feed_last_synced"></string>
+    <!-- Prompt to press the Index ring button to sync recordings -->
+    <string name="feed_click_ring_to_sync"></string>
+    <string name="feed_see_all"></string>
+    <string name="feed_new_note"></string>
+    <string name="feed_processed_offline"></string>
+    <string name="feed_transcription_error"></string>
+    <!-- Subtitle for a scheduled item (timer/alarm) with no due time -->
+    <string name="feed_scheduled"></string>
+    <!-- Shown on an empty list card -->
+    <string name="feed_no_list_items_yet"></string>
+    <plurals name="feed_match_count">
+    </plurals>
+    <string name="feed_reminders"></string>
+    <string name="feed_all_done"></string>
+    <!-- %1$s is the search query -->
+    <string name="feed_no_matches_for"></string>
+    <!-- Time until due, e.g. in 5m -->
+    <string name="feed_due_in_minutes"></string>
+    <!-- Time until due, e.g. in 3h -->
+    <string name="feed_due_in_hours"></string>
+    <!-- Time until due, e.g. in 2d -->
+    <string name="feed_due_in_days"></string>
+    <string name="feed_delete_recording"></string>
+    <string name="feed_error_loading_recording"></string>
+    <string name="feed_copied_to_clipboard"></string>
+    <string name="feed_delete_recording_title"></string>
+    <string name="feed_delete_recording_message"></string>
+    <plurals name="feed_delete_recording_linked_items">
+    </plurals>
+    <string name="feed_delete_recording_only"></string>
+    <plurals name="feed_delete_recording_keep_items">
+    </plurals>
+    <plurals name="feed_delete_recording_and_items">
+    </plurals>
+    <string name="feed_remove_everything"></string>
+    <string name="feed_transcribed_offline"></string>
+    <!-- Shown while the AI assistant is working -->
+    <string name="feed_thinking"></string>
+    <!-- Accessibility label; Click & Hold is the Index ring's long-press gesture -->
+    <string name="feed_send_as_click_hold"></string>
+    <string name="feed_send"></string>
+    <string name="feed_dismiss_keyboard"></string>
+    <string name="feed_hold_to_record"></string>
+    <string name="feed_type_or_hold_to_record"></string>
+    <!-- Status label while audio is being recorded -->
+    <string name="feed_recording_in_progress"></string>
+    <string name="feed_stop"></string>
+    <!-- %1$s is a contact name -->
+    <string name="feed_action_messaged"></string>
+    <string name="feed_action_completed"></string>
+    <string name="feed_action_failed"></string>
+    <string name="feed_action_gathered_info"></string>
+    <!-- %1$s is the event title, %2$s the date, %3$s the time -->
+    <string name="feed_action_added_to_calendar"></string>
+    <string name="feed_action_needs_confirmation"></string>
+    <string name="feed_action_denied"></string>
+    <string name="feed_hide_tool_calls"></string>
+    <string name="feed_show_tool_calls"></string>
+    <string name="feed_confirm_action"></string>
+    <!-- Label above the name of the tool the AI wants to run -->
+    <string name="feed_tool_action"></string>
+    <string name="feed_tool_parameters"></string>
+    <string name="feed_tool_description"></string>
+    <string name="feed_more_details"></string>
+    <string name="feed_action_destructive"></string>
+    <string name="feed_deny"></string>
+    <string name="feed_allow"></string>
+    <string name="feed_action_parameters"></string>
+    <string name="backup_vm_deleting_backup"></string>
+    <string name="backup_vm_collecting_audio"></string>
+    <string name="backup_vm_deleting_documents"></string>
+    <plurals name="backup_vm_deleting_audio">
+    </plurals>
+    <string name="backup_vm_backup_deleted"></string>
+    <string name="backup_vm_delete_failed"></string>
+    <string name="backup_vm_deleting_local_feed"></string>
+    <string name="backup_vm_local_feed_deleted"></string>
+    <string name="backup_vm_starting_backup"></string>
+    <string name="backup_vm_backing_up"></string>
+    <string name="backup_vm_backing_up_of_total"></string>
+    <string name="backup_vm_no_recordings"></string>
+    <string name="backup_vm_choose_save_location"></string>
+    <plurals name="backup_vm_saved_with_skipped">
+    </plurals>
+    <string name="backup_vm_backup_saved"></string>
+    <string name="backup_vm_save_failed"></string>
+    <string name="backup_vm_backup_failed"></string>
+    <string name="backup_vm_reading_backup"></string>
+    <plurals name="backup_vm_importing">
+    </plurals>
+    <string name="backup_vm_imported_progress"></string>
+    <string name="backup_vm_import_done"></string>
+    <string name="backup_vm_import_done_with_failures"></string>
+    <string name="backup_vm_import_failed"></string>
+    <string name="encryption_vm_key_generated_qr_saved"></string>
+    <string name="encryption_vm_key_generated"></string>
+    <string name="encryption_vm_failed"></string>
+    <string name="encryption_vm_key_restored"></string>
+    <string name="encryption_vm_checking_backup"></string>
+    <string name="encryption_vm_verify_backup_failed"></string>
+    <string name="encryption_vm_enabled"></string>
+    <string name="encryption_vm_no_local_key"></string>
+    <string name="encryption_vm_key_mismatch"></string>
+    <string name="encryption_vm_key_unusable"></string>
+    <string name="encryption_vm_disabled"></string>
+    <string name="encryption_vm_key_generation_failed"></string>
+    <string name="encryption_vm_invalid_key"></string>
+    <string name="encryption_vm_invalid_qr_key"></string>
+    <string name="encryption_vm_no_qr_found"></string>
+    <string name="encryption_vm_qr_import_failed"></string>
+    <string name="encryption_vm_qr_import_failed_reason"></string>
+    <string name="encryption_vm_imported_from_qr"></string>
+    <string name="encryption_vm_imported_from_text"></string>
+    <string name="encryption_vm_key_import_failed"></string>
+    <string name="listen_dialog_mic_permission_denied"></string>
+    <string name="listen_dialog_complete_failed"></string>
+    <!-- Title shown while the phone microphone is recording -->
+    <string name="listen_dialog_recording"></string>
+    <string name="listen_dialog_finish"></string>
+    <string name="listen_dialog_processing"></string>
+    <!-- Item type labels in the Index feed -->
+    <string name="object_kind_reminder"></string>
+    <string name="object_kind_scheduled"></string>
+    <string name="object_kind_checklist"></string>
+    <string name="object_kind_note"></string>
+    <string name="object_kind_answer"></string>
+    <string name="object_kind_message"></string>
+    <string name="object_kind_action_log"></string>
+    <string name="object_kind_calendar_event"></string>
+    <string name="object_kind_delegated"></string>
+    <string name="object_kind_list"></string>
+    <!-- Default name for a newly created list -->
+    <string name="index_new_list_name"></string>
+    <string name="recording_vm_deleted"></string>
+    <plurals name="recording_vm_deleted_with_items">
+    </plurals>
+    <string name="recording_vm_delete_failed"></string>
+    <string name="recording_vm_play_failed"></string>
+    <string name="recording_vm_export_failed"></string>
+    <string name="recording_vm_no_file_to_export"></string>
+    <string name="recording_vm_retrying"></string>
+    <string name="ring_diagnostics_unreachable"></string>
+    <string name="timers_alarms_title"></string>
+    <string name="timers_alarms_empty"></string>
+    <string name="timers_alarms_timers"></string>
+    <string name="timers_alarms_alarms"></string>
+    <!-- %1$s is a duration, e.g. "20 min" -->
+    <string name="timers_alarms_duration_timer"></string>
+    <string name="timers_alarms_timer"></string>
+    <!-- %1$s is the timer name, %2$s the time it ends -->
+    <string name="timers_alarms_timer_subtitle"></string>
+    <string name="webhook_sheet_title"></string>
+    <string name="webhook_sheet_copy_from"></string>
+    <string name="webhook_sheet_url"></string>
+    <string name="webhook_sheet_payload"></string>
+    <string name="webhook_sheet_payload_hint"></string>
+    <string name="webhook_sheet_what_to_send"></string>
+    <string name="webhook_sheet_send_json"></string>
+    <string name="webhook_sheet_send_json_hint"></string>
+    <string name="webhook_sheet_headers"></string>
+    <string name="webhook_sheet_header_value"></string>
+    <string name="webhook_sheet_remove_header"></string>
+    <string name="webhook_sheet_add_header"></string>
+    <string name="webhook_sheet_security"></string>
+    <string name="webhook_sheet_sign_requests"></string>
+    <string name="webhook_sheet_sign_requests_hint"></string>
+    <string name="webhook_sheet_signing_secret"></string>
+    <string name="webhook_sheet_paste_secret"></string>
+    <string name="webhook_sheet_hide_secret"></string>
+    <string name="webhook_sheet_show_secret"></string>
+    <string name="webhook_sheet_secret_required"></string>
+    <string name="webhook_sheet_secret_hint"></string>
+    <string name="webhook_sheet_send_test"></string>
+    <string name="webhook_sheet_sending"></string>
+    <string name="webhook_sheet_saving"></string>
+    <string name="webhook_sheet_remove"></string>
+    <string name="webhook_sheet_recent_runs"></string>
+    <string name="webhook_sheet_no_runs_click"></string>
+    <string name="webhook_sheet_no_runs_recording"></string>
+    <string name="webhook_sheet_mode_recording"></string>
+    <string name="webhook_sheet_mode_transcription"></string>
+    <string name="webhook_sheet_mode_both"></string>
+    <string name="webhook_vm_remove_failed"></string>
+    <string name="webhook_vm_save_failed"></string>
+    <string name="index_notif_transfer_failed"></string>
+    <string name="index_notif_agent_error"></string>
+    <string name="index_notif_transcribe_failed"></string>
+    <string name="index_notif_action_error"></string>
+    <string name="index_notif_reminder_set"></string>
+    <string name="index_notif_alarm_set"></string>
+    <string name="index_notif_calendar_added"></string>
+    <string name="index_notif_timer_set"></string>
+    <string name="index_notif_timer_set_no_duration"></string>
+    <string name="index_notif_answered"></string>
+    <string name="index_notif_assistant_complete"></string>
+    <string name="index_notif_email_to_me"></string>
+    <string name="index_notif_send_to"></string>
+    <string name="index_notif_no_audio_title"></string>
+    <string name="index_notif_no_audio_text"></string>
+    <string name="index_notif_pairing_title"></string>
+    <string name="index_notif_pairing_text"></string>
+    <string name="index_notif_evicted_title"></string>
+    <string name="index_notif_evicted_text"></string>
+    <string name="index_notif_recovering_title"></string>
+    <string name="index_notif_recovering_text"></string>
+    <string name="index_notif_legacy_title"></string>
+    <string name="index_notif_legacy_text"></string>
+    <string name="index_notif_speech_model_required_title"></string>
+    <string name="index_notif_speech_model_required_text"></string>
+    <string name="index_notif_speech_model_pending_title"></string>
+    <string name="index_notif_speech_model_pending_text"></string>
+    <string name="tool_call_reading_sources"></string>
+    <string name="tool_call_read_sources"></string>
+    <string name="tool_call_loading_mcp"></string>
+    <string name="tool_call_loaded_mcp"></string>
+    <!-- %1$s is a tool name, e.g. "search contacts" -->
+    <string name="tool_call_calling"></string>
+    <string name="tool_call_called"></string>
+    <string name="tool_call_calling_tool"></string>
+    <string name="tool_call_called_tool"></string>
+    <plurals name="tool_calls_calling">
+    </plurals>
+    <plurals name="tool_calls_called">
+    </plurals>
+    <string name="reminder_notif_at_place"></string>
+    <string name="reminder_notif_done"></string>
+    <string name="reminder_notif_upcoming"></string>
+    <string name="reminder_notif_title"></string>
+    <string name="local_clock_alarm"></string>
+    <string name="ring_repair_required_title"></string>
+    <string name="ring_repair_required_body"></string>
+    <string name="ring_sync_bug_prompt_title"></string>
+    <string name="ring_sync_bug_prompt_body"></string>
+    <string name="encryption_key_save_cancelled"></string>
+    <string name="encryption_key_gpm_not_set_up"></string>
+    <string name="encryption_key_gpm_save_failed"></string>
+    <string name="encryption_key_gpm_not_found"></string>
+    <string name="encryption_key_cancelled"></string>
+    <string name="encryption_key_gpm_read_failed"></string>
+    <string name="encryption_key_icloud_save_failed"></string>
+    <string name="encryption_key_icloud_not_found"></string>
+    <!-- Default destination prompt -->
+    <string name="settings_default_destination_title"></string>
+    <string name="settings_default_destination_not_now"></string>
+    <string name="settings_default_destination_set"></string>
+    <!-- %1$s: integration name, %2$s: what it receives, e.g. "notes and reminders" -->
+    <string name="settings_default_destination_message"></string>
+    <!-- Destination rows -->
+    <string name="settings_destination_not_connected"></string>
+    <string name="settings_destination_hold_to_reconfigure"></string>
+    <!-- Notion -->
+    <string name="settings_notion_linked"></string>
+    <string name="settings_notion_link_failed"></string>
+    <string name="settings_notion_page_title"></string>
+    <string name="settings_notion_page_description"></string>
+    <string name="settings_notion_page_none"></string>
+    <string name="settings_notion_page_load_failed"></string>
+    <!-- Target calendar -->
+    <string name="settings_target_calendar_title"></string>
+    <string name="settings_target_calendar_description"></string>
+    <string name="settings_target_calendar_none"></string>
+    <string name="settings_target_calendar_no_write_access"></string>
+    <!-- Diagnostics -->
+    <string name="settings_diagnostics_dialog_title"></string>
+    <string name="settings_diagnostics_start"></string>
+    <string name="settings_diagnostics_try_again"></string>
+    <string name="settings_diagnostics_file_bug_report"></string>
+    <!-- %1$s is shown in bold: settings_diagnostics_intro_bold -->
+    <string name="settings_diagnostics_intro"></string>
+    <string name="settings_diagnostics_intro_bold"></string>
+    <string name="settings_diagnostics_running"></string>
+    <string name="settings_diagnostics_error"></string>
+    <string name="settings_diagnostics_completed"></string>
+    <!-- Store plugin installer -->
+    <string name="settings_store_plugin_add_failed"></string>
+    <string name="settings_store_plugin_check_connection"></string>
+    <!-- Battery life -->
+    <string name="settings_battery_life_header"></string>
+    <string name="settings_battery_life_no_data_title"></string>
+    <string name="settings_battery_life_no_data_subtitle"></string>
+    <string name="settings_battery_life_almost_empty"></string>
+    <!-- %1$s: duration, e.g. "3 months" -->
+    <string name="settings_battery_life_about_left"></string>
+    <string name="settings_battery_life_stop_soon"></string>
+    <!-- %1$s: battery percentage, e.g. "80%"; %2$s: recording time, e.g. "11 sec" -->
+    <string name="settings_battery_life_remaining_summary"></string>
+    <string name="settings_battery_life_learning"></string>
+    <string name="settings_battery_life_learning_progress"></string>
+    <string name="settings_battery_life_seconds"></string>
+    <string name="settings_battery_life_minutes"></string>
+    <plurals name="settings_battery_life_years">
+    </plurals>
+    <plurals name="settings_battery_life_months">
+    </plurals>
+    <plurals name="settings_battery_life_weeks">
+    </plurals>
+    <plurals name="settings_battery_life_days">
+    </plurals>
+    <!-- Index agent actions -->
+    <string name="settings_actions_header"></string>
+    <string name="settings_actions_description"></string>
+    <!-- Lowercase, the %1$s link in settings_actions_sentence_note -->
+    <string name="settings_actions_capture_type_note"></string>
+    <!-- Lowercase, the %1$s link in settings_actions_sentence_reminder -->
+    <string name="settings_actions_capture_type_reminder"></string>
+    <string name="settings_actions_capture_type_note_title"></string>
+    <string name="settings_actions_capture_type_reminder_title"></string>
+    <!-- %1$s and %2$s are tappable links: the word "note", then the destination app (e.g. Notion) -->
+    <string name="settings_actions_sentence_note"></string>
+    <!-- %1$s and %2$s are tappable links: the word "reminder", then the destination app (e.g. Google Tasks) -->
+    <string name="settings_actions_sentence_reminder"></string>
+    <string name="settings_actions_capture_sheet_title"></string>
+    <string name="settings_actions_capture_sheet_subtitle"></string>
+    <string name="settings_actions_capture_note_subtitle"></string>
+    <string name="settings_actions_capture_reminder_subtitle"></string>
+    <plurals name="settings_actions_contacts_count">
+    </plurals>
+    <string name="settings_actions_notes"></string>
+    <string name="settings_actions_notes_example"></string>
+    <string name="settings_actions_reminders"></string>
+    <string name="settings_actions_reminders_example"></string>
+    <string name="settings_actions_lists"></string>
+    <string name="settings_actions_lists_example"></string>
+    <string name="settings_actions_calendar"></string>
+    <string name="settings_actions_calendar_example"></string>
+    <string name="settings_actions_timers_alarms"></string>
+    <string name="settings_actions_timers_alarms_example"></string>
+    <string name="settings_actions_beeper_messaging"></string>
+    <string name="settings_actions_beeper_messaging_example"></string>
+    <string name="settings_actions_notification_reply"></string>
+    <string name="settings_actions_notification_reply_example"></string>
+    <string name="settings_actions_bug_reports"></string>
+    <string name="settings_actions_bug_reports_example"></string>
+    <string name="settings_actions_mcp_server"></string>
+    <string name="settings_actions_grant_actions"></string>
+    <string name="settings_actions_grant_sources"></string>
+    <plurals name="settings_actions_plugin_actions_count">
+    </plurals>
+    <plurals name="settings_actions_plugin_sources_count">
+    </plurals>
+    <string name="settings_actions_add_plugin"></string>
+    <string name="settings_actions_add_plugin_browse"></string>
+    <string name="settings_actions_add_plugin_later"></string>
+    <string name="settings_actions_add_mcp_server"></string>
+    <string name="settings_actions_add_mcp_server_subtitle"></string>
+    <string name="settings_actions_where_notes_save"></string>
+    <string name="settings_actions_where_lists_save"></string>
+    <string name="settings_actions_where_reminders_save"></string>
+    <!-- Followed by the destination name, e.g. "Saves to Notion" -->
+    <string name="settings_actions_saves_to"></string>
+    <string name="settings_actions_configure_plugin"></string>
+    <!-- Plugin permission state -->
+    <string name="settings_actions_denied"></string>
+    <!-- Plugin permission state -->
+    <string name="settings_actions_allowed"></string>
+    <!-- %1$s is shown in bold: settings_gesture_dest_index_agent -->
+    <string name="settings_actions_no_agent"></string>
+    <string name="settings_actions_plugin"></string>
+    <string name="settings_actions_get_more"></string>
+    <string name="settings_actions_add_more_later"></string>
+    <!-- Ring button gestures -->
+    <string name="settings_gesture_click"></string>
+    <string name="settings_gesture_double_click"></string>
+    <string name="settings_gesture_triple_click"></string>
+    <string name="settings_gesture_hold"></string>
+    <string name="settings_gesture_click_hold"></string>
+    <string name="settings_gesture_dest_play_pause"></string>
+    <string name="settings_gesture_dest_next_track"></string>
+    <string name="settings_gesture_dest_previous_track"></string>
+    <string name="settings_gesture_dest_index_agent"></string>
+    <string name="settings_gesture_dest_local_agent"></string>
+    <string name="settings_gesture_dest_web_search"></string>
+    <string name="settings_gesture_dest_webhook_only"></string>
+    <string name="settings_gesture_dest_webhook"></string>
+    <string name="settings_gesture_dest_agent_command"></string>
+    <string name="settings_gesture_dest_agent_plugin"></string>
+    <string name="settings_gesture_dest_unavailable_agent"></string>
+    <!-- Gesture does nothing -->
+    <string name="settings_gesture_dest_nothing"></string>
+    <string name="settings_gesture_option_play_pause"></string>
+    <string name="settings_gesture_option_next_track"></string>
+    <string name="settings_gesture_option_webhook"></string>
+    <string name="settings_gesture_option_agent_command"></string>
+    <string name="settings_gesture_option_previous_track"></string>
+    <string name="settings_gesture_sub_index_agent"></string>
+    <string name="settings_gesture_sub_local_agent"></string>
+    <string name="settings_gesture_sub_web_search"></string>
+    <string name="settings_gesture_sub_webhook_only"></string>
+    <string name="settings_gesture_sub_webhook"></string>
+    <string name="settings_gesture_sub_agent_command"></string>
+    <!-- Lowercase label before a dashed line: the gesture "also" goes to a webhook -->
+    <string name="settings_gesture_also"></string>
+    <!-- Lowercase, follows settings_gesture_also -->
+    <string name="settings_gesture_send_to_webhook"></string>
+    <string name="settings_gesture_configure"></string>
+    <string name="settings_gesture_command"></string>
+    <string name="settings_gesture_command_placeholder"></string>
+    <string name="settings_gesture_command_help"></string>
+    <string name="settings_gesture_also_send_to_webhook"></string>
+    <string name="settings_gesture_webhook_settings"></string>
+    <string name="settings_gesture_other_agents"></string>
+    <string name="settings_gesture_other_agents_subtitle"></string>
+    <string name="settings_gesture_no_longer_installed"></string>
+    <string name="settings_gesture_webhook_not_configured"></string>
+    <!-- Index settings screen -->
+    <!-- %1$s: integration names -->
+    <string name="settings_index_needs_relinking"></string>
+    <string name="settings_index_relink_description"></string>
+    <string name="settings_index_legacy_notes"></string>
+    <string name="settings_index_legacy_reminders"></string>
+    <string name="settings_index_legacy_lists"></string>
+    <string name="settings_index_legacy_shortcut"></string>
+    <string name="settings_index_new_to_index"></string>
+    <string name="settings_index_new_to_index_description"></string>
+    <string name="settings_index_getting_started_guide"></string>
+    <string name="settings_index_faq"></string>
+    <string name="settings_index_paired_to_index"></string>
+    <string name="settings_index_no_ring_paired"></string>
+    <string name="settings_index_paired"></string>
+    <string name="settings_index_not_paired"></string>
+    <string name="settings_index_ring_button"></string>
+    <string name="settings_index_speech_recognition"></string>
+    <string name="settings_index_advanced"></string>
+    <string name="settings_index_timers_alarms"></string>
+    <string name="settings_index_timers_alarms_subtitle"></string>
+    <string name="settings_index_web"></string>
+    <string name="settings_index_web_subtitle"></string>
+    <string name="settings_index_backup"></string>
+    <string name="settings_index_backup_subtitle"></string>
+    <string name="settings_index_notification_shortcut"></string>
+    <string name="settings_index_email_me"></string>
+    <string name="settings_index_auto_dismiss"></string>
+    <string name="settings_index_auto_dismiss_subtitle"></string>
+    <string name="settings_index_validate_choices"></string>
+    <string name="settings_index_validate_choices_subtitle"></string>
+    <string name="settings_index_firmware_version"></string>
+    <string name="settings_index_firmware_not_seen"></string>
+    <string name="settings_index_diagnostics"></string>
+    <string name="settings_index_diagnostics_subtitle"></string>
+    <string name="settings_index_disable_bt_sync"></string>
+    <string name="settings_index_disable_bt_sync_subtitle"></string>
+    <string name="settings_index_force_close"></string>
+    <string name="settings_index_pending_intent_scan"></string>
+    <string name="settings_index_pending_intent_scan_subtitle"></string>
+    <string name="settings_index_android_only"></string>
+    <string name="settings_index_scan_by_address"></string>
+    <string name="settings_index_scan_by_address_subtitle"></string>
+    <string name="settings_index_debug_details"></string>
+    <string name="settings_index_version"></string>
+    <!-- Beeper contacts -->
+    <string name="settings_beeper_add_contact"></string>
+    <string name="settings_beeper_allowed_contacts"></string>
+    <string name="settings_beeper_permission_required"></string>
+    <string name="settings_beeper_grant_permission"></string>
+    <string name="settings_beeper_description"></string>
+    <string name="settings_beeper_message_anyone"></string>
+    <string name="settings_beeper_message_anyone_subtitle"></string>
+    <string name="settings_beeper_no_contacts"></string>
+    <string name="settings_beeper_nickname_value"></string>
+    <string name="settings_beeper_nickname"></string>
+    <string name="settings_beeper_dms_only"></string>
+    <!-- %1$s: messaging network, e.g. "WhatsApp" -->
+    <string name="settings_beeper_group"></string>
+    <string name="settings_beeper_last_message"></string>
+    <!-- Backup -->
+    <string name="settings_backup_enter_key_title"></string>
+    <string name="settings_backup_enter_key_description"></string>
+    <string name="settings_backup_encryption_key"></string>
+    <string name="settings_backup_import"></string>
+    <string name="settings_backup_delete_title"></string>
+    <string name="settings_backup_delete_warning"></string>
+    <!-- %1$s: the word the user must type, always "delete" -->
+    <string name="settings_backup_type_to_confirm"></string>
+    <string name="settings_backup_title"></string>
+    <string name="settings_backup_items"></string>
+    <plurals name="settings_backup_recordings_count">
+    </plurals>
+    <string name="settings_backup_recordings_count_unknown"></string>
+    <string name="settings_backup_id"></string>
+    <string name="settings_backup_enabled"></string>
+    <string name="settings_backup_enabled_subtitle"></string>
+    <string name="settings_backup_download"></string>
+    <string name="settings_backup_download_subtitle"></string>
+    <string name="settings_backup_delete_cloud"></string>
+    <string name="settings_backup_delete_cloud_subtitle"></string>
+    <string name="settings_backup_encryption"></string>
+    <string name="settings_backup_generate_key"></string>
+    <string name="settings_backup_key_exists"></string>
+    <string name="settings_backup_key_generated_before"></string>
+    <string name="settings_backup_create_key"></string>
+    <string name="settings_backup_restore_key"></string>
+    <string name="settings_backup_restore_key_subtitle"></string>
+    <string name="settings_backup_import_qr"></string>
+    <string name="settings_backup_import_qr_subtitle"></string>
+    <string name="settings_backup_enter_key"></string>
+    <string name="settings_backup_enter_key_subtitle"></string>
+    <string name="settings_backup_disable_encryption"></string>
+    <string name="settings_backup_enable_encryption"></string>
+    <string name="settings_backup_encryption_on"></string>
+    <string name="settings_backup_encryption_off"></string>
+    <!-- Encryption -->
+    <string name="settings_encryption_not_backed_up_title"></string>
+    <string name="settings_encryption_not_backed_up_message"></string>
+    <string name="settings_encryption_not_backed_up_warning"></string>
+    <string name="settings_encryption_confirm_saved"></string>
+    <string name="settings_encryption_key_backup_title"></string>
+    <string name="settings_encryption_key_backup_description"></string>
+    <string name="settings_encryption_copy_key"></string>
+    <string name="settings_encryption_setup_title"></string>
+    <string name="settings_encryption_setup_prompt"></string>
+    <string name="settings_encryption_setup_generating"></string>
+    <string name="settings_encryption_setup_saved"></string>
+    <string name="settings_encryption_setup_qr_saved"></string>
+    <string name="settings_encryption_setup_save_safe"></string>
+    <string name="settings_encryption_setup_restoring"></string>
+    <string name="settings_encryption_setup_paste"></string>
+    <string name="settings_encryption_import_qr"></string>
+    <string name="settings_encryption_generate_key"></string>
+    <string name="settings_encryption_restore"></string>
+    <!-- Speech -->
+    <string name="settings_speech_engine_platform"></string>
+    <string name="settings_speech_engine_remote_only"></string>
+    <string name="settings_speech_engine_remote_first"></string>
+    <string name="settings_speech_engine_local_first"></string>
+    <string name="settings_speech_engine_local_only"></string>
+    <string name="settings_speech_engine_platform_detail"></string>
+    <string name="settings_speech_engine_remote_only_detail"></string>
+    <string name="settings_speech_engine_download_detail"></string>
+    <string name="settings_speech_engine_local_only_detail"></string>
+    <string name="settings_speech_engine_unsupported"></string>
+    <string name="settings_speech_model_downloaded"></string>
+    <string name="settings_speech_model_download_size"></string>
+    <string name="settings_speech_language_not_selectable"></string>
+    <string name="settings_speech_engine"></string>
+    <string name="settings_speech_language"></string>
+    <string name="settings_speech_model"></string>
+    <string name="settings_speech_wispr"></string>
+    <string name="settings_speech_engine_sheet_subtitle"></string>
+    <string name="settings_speech_sign_in_required"></string>
+    <string name="settings_speech_model_sheet_subtitle"></string>
+    <string name="settings_speech_downloading"></string>
+    <string name="settings_speech_delete_model"></string>
+    <string name="settings_speech_language_sheet_subtitle"></string>
+    <string name="settings_speech_search_languages"></string>
+    <string name="settings_speech_download_required"></string>
+    <string name="settings_speech_download_lite"></string>
+    <string name="settings_speech_download_offline"></string>
+    <string name="settings_speech_download_message"></string>
+    <string name="settings_speech_download_lite_message"></string>
+    <!-- Add integration -->
+    <string name="settings_integration_add"></string>
+    <string name="settings_integration_calendar"></string>
+    <string name="settings_integration_reminders"></string>
+    <string name="settings_integration_notes"></string>
+    <string name="settings_integration_phone_calendar"></string>
+    <string name="settings_integration_calendar_blocked"></string>
+    <string name="settings_integration_calendar_not_granted"></string>
+    <string name="settings_integration_calendar_description"></string>
+    <string name="settings_integration_calendar_connected"></string>
+    <string name="settings_integration_sign_in_cancelled"></string>
+    <string name="settings_integration_unknown_error"></string>
+    <string name="settings_integration_gtasks_description"></string>
+    <string name="settings_integration_signed_in"></string>
+    <string name="settings_integration_sign_in_error"></string>
+    <string name="settings_integration_sign_in_error_multiline"></string>
+    <string name="settings_integration_notion_no_page"></string>
+    <string name="settings_integration_notion_description"></string>
+    <string name="settings_integration_obsidian_default_vault"></string>
+    <string name="settings_integration_obsidian_no_folder"></string>
+    <string name="settings_integration_obsidian_description"></string>
+    <string name="settings_integration_obsidian_picking"></string>
+    <string name="settings_integration_obsidian_pick_folder"></string>
+    <string name="settings_integration_obsidian_vault_folder"></string>
+    <string name="settings_integration_obsidian_change"></string>
+    <string name="settings_integration_obsidian_how_saved"></string>
+    <string name="settings_integration_obsidian_separate_file"></string>
+    <string name="settings_integration_obsidian_separate_file_description"></string>
+    <string name="settings_integration_obsidian_main_note"></string>
+    <string name="settings_integration_obsidian_main_note_description"></string>
+    <string name="settings_integration_obsidian_existing_note"></string>
+    <string name="settings_integration_obsidian_existing_note_description"></string>
+    <string name="settings_integration_obsidian_subfolder"></string>
+    <string name="settings_integration_obsidian_subfolder_help"></string>
+    <string name="settings_integration_obsidian_extra_tag"></string>
+    <string name="settings_integration_obsidian_extra_tag_placeholder"></string>
+    <string name="settings_integration_obsidian_extra_tag_help"></string>
+    <string name="settings_integration_obsidian_main_note_help"></string>
+    <string name="settings_integration_obsidian_note_path"></string>
+    <string name="settings_integration_obsidian_note_path_placeholder"></string>
+    <string name="settings_integration_obsidian_note_path_help"></string>
+    <string name="settings_integration_error"></string>
+    <string name="settings_integration_tasker_not_installed"></string>
+    <string name="settings_integration_tasker_description"></string>
+    <string name="settings_integration_tasker_receive"></string>
+    <!-- Tasker UI terms: Event, Received Share -->
+    <string name="settings_integration_tasker_step1"></string>
+    <!-- Keep %rs_text unchanged: it is a Tasker variable name -->
+    <string name="settings_integration_tasker_step2"></string>
+    <!-- Keep %rs_package_name and coredevices.coreapp unchanged -->
+    <string name="settings_integration_tasker_step3"></string>
+    <string name="settings_integration_tasker_connected"></string>
+    <!-- HTTP MCP server -->
+    <string name="settings_mcp_edit_title"></string>
+    <string name="settings_mcp_add_title"></string>
+    <string name="settings_mcp_name_invalid"></string>
+    <string name="settings_mcp_url"></string>
+    <string name="settings_mcp_fetching"></string>
+    <string name="settings_mcp_unreachable"></string>
+    <string name="settings_mcp_unknown_error"></string>
+    <string name="settings_mcp_server_title"></string>
+    <string name="settings_mcp_description"></string>
+    <string name="settings_mcp_description_placeholder"></string>
+    <string name="settings_mcp_description_help"></string>
+    <!-- MCP transport type -->
+    <string name="settings_mcp_streamable"></string>
+    <string name="settings_mcp_auth_optional"></string>
+    <string name="settings_mcp_auth_header"></string>
+    <string name="settings_mcp_prompts"></string>
+    <!-- Saved places -->
+    <!-- %1$s: latitude, %2$s: longitude, %3$s: radius in meters -->
+    <string name="settings_geofence_coords"></string>
+    <string name="settings_geofence_saved_places"></string>
+    <string name="settings_geofence_none"></string>
+    <string name="settings_geofence_delete_title"></string>
+    <string name="settings_geofence_delete_confirm"></string>
+    <plurals name="settings_geofence_reminder_count">
+    </plurals>
+    <!-- %1$s: place name, %2$s: e.g. "3 reminders" -->
+    <string name="settings_geofence_used_by"></string>
+    <string name="settings_geofence_delete_reminders"></string>
+    <string name="settings_geofence_remove_association"></string>
+    <string name="settings_geofence_add_title"></string>
+    <string name="settings_geofence_edit_title"></string>
+    <string name="settings_geofence_address"></string>
+    <string name="settings_geofence_address_placeholder"></string>
+    <string name="settings_geofence_address_not_found"></string>
+    <string name="settings_geofence_radius"></string>
+</resources>
