@@ -130,8 +130,11 @@ internal class CalendarPlugin(
         if (end <= start) {
             return ActionResult.error(PluginErrors.INVALID_ARGS, "end must be after start")
         }
-        val target = calendar.resolveTargetCalendar()
-            ?: return ActionResult.error(PluginErrors.UNKNOWN, "No calendar is available to add the event to")
+        val target = calendar.configuredTargetCalendar()
+            ?: return ActionResult.error(
+                PluginErrors.UNKNOWN,
+                "No calendar has been chosen. Pick one in the app's Index calendar settings.",
+            )
         val eventId = calendar.createEvent(
             target.id,
             NewCalendarEvent(

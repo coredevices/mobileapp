@@ -406,14 +406,6 @@ public interface Calendar {
         }
         return null
     }
-
-    /**
-     * The configured target, else the platform default for new events. For callers allowed to
-     * write somewhere when the user hasn't picked: the plugin action. The agent requires an
-     * explicit [configuredTargetCalendar].
-     */
-    public suspend fun resolveTargetCalendar(): CalendarEntity? =
-        configuredTargetCalendar() ?: defaultCalendar()?.takeIf { it.writable }
 }
 
 public fun Flow<List<PebbleDevice>>.forDevice(identifier: String): Flow<PebbleDevice> {

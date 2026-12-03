@@ -218,16 +218,18 @@ class CalendarPluginTest {
     }
 
     @Test
-    fun withNoTargetItUsesTheDefaultCalendar() = runTest {
+    fun withNoTargetItRefusesEvenWhenADefaultExists() = runTest {
         val default = calendarEntity(9, "Personal")
         val calendar = RecordingCalendar(target = null, default = default)
 
-        plugin(calendar).invoke(
+        val result = plugin(calendar).invoke(
             CalendarPlugin.CREATE_EVENT_ACTION,
             eventArgs(start = "2026-07-05T14:30:00Z"),
         )
 
-        assertEquals(9, calendar.created.single().first)
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
+        assertTrue(calendar.created.isEmpty())
     }
 
     @Test
