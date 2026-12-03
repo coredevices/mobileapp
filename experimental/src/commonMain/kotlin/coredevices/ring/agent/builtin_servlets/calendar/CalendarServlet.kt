@@ -1,10 +1,12 @@
 package coredevices.ring.agent.builtin_servlets.calendar
 
 import co.touchlab.kermit.Logger
+import coredevices.mcp.McpTool
 import coredevices.ring.agent.pebble_plugin.BuiltInServletPlugin
 import coredevices.ring.database.Preferences
 import coredevices.util.Permission
 import coredevices.util.PermissionRequester
+import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.PluginPermissions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -29,9 +31,16 @@ object CalendarServlet : BuiltInServletPlugin(
     callerPermission = PluginPermissions.WRITE_CALENDAR,
 ), KoinComponent {
     const val NAME = CALENDAR_SERVLET_NAME
+
+    /** Shown in App Activity and the plugin's capabilities; the tool's own description steers the model. */
+    private const val ACTION_DESCRIPTION = "Add an event to the calendar chosen in the app."
+
     private val logger by lazy { Logger.withTag("CalendarServlet") }
     private val permissionRequester: PermissionRequester by inject()
     private val preferences: Preferences by inject()
+
+    override fun declareAction(tool: McpTool): ActionDeclaration =
+        super.declareAction(tool).copy(description = ACTION_DESCRIPTION)
 
     override suspend fun getDisabledTools(): List<String> {
         // Phone Calendar is opt-in: the tool only exists once the user has connected the
