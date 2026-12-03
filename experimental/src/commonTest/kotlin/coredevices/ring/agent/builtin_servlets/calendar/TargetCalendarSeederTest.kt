@@ -40,7 +40,17 @@ class TargetCalendarSeederTest {
     }
 
     @Test
-    fun leavesExistingTargetAlone() = runTest {
+    fun leavesAValidTargetAlone() = runTest {
+        val calendars = listOf(calendar(7, "Work"))
+        val calendar = RecordingCalendar(calendars, calendars[0], target = 7)
+        TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())
+            .seedIfNeeded()
+        assertEquals(7, calendar.targetCalendar.value)
+    }
+
+    @Test
+    fun leavesAnExistingTargetAloneEvenIfStale() = runTest {
+        // Silently writing to another calendar would be worse; the picker shows it as unset.
         val calendars = listOf(calendar(1, "Work"))
         val calendar = RecordingCalendar(calendars, calendars[0], target = 7)
         TargetCalendarSeeder(fakePreferences(), calendar, fakePermissionRequester())

@@ -199,4 +199,17 @@ class CreateCalendarEventToolTest {
         assertTrue(calendar.created.isEmpty())
         assertIs<SemanticResult.GenericFailure>(result.semanticResult)
     }
+
+    @Test
+    fun anAgentCallWithAStaleTargetRefuses() = runTest {
+        val calendar = RecordingCalendar(target = 5, calendars = listOf(calendarEntity(3)))
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context(message = null, directInvocation = true),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
 }

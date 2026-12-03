@@ -136,7 +136,7 @@ internal class CalendarPlugin(
         val target = calendar.configuredTargetCalendar()
             ?: return ActionResult.error(
                 PluginErrors.UNKNOWN,
-                "No calendar has been chosen. Pick one in the app's Index calendar settings.",
+                "No calendar has been chosen. Pick one in the app's Calendar settings.",
             )
         val eventId = calendar.createEvent(
             target.id,

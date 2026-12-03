@@ -21,6 +21,8 @@ class TargetCalendarSeeder(
     private val logger = Logger.withTag("TargetCalendarSeeder")
 
     suspend fun seedIfNeeded() {
+        // Leave an existing choice alone, even if its calendar has gone: silently writing to a
+        // different one is worse. The picker shows it as unset and the writers refuse it.
         if (calendar.targetCalendar.value != null) return
         if (!preferences.phoneCalendarEnabled.value) return
         if (!permissionRequester.hasPermission(Permission.Calendar)) return

@@ -50,7 +50,7 @@ private fun entry(
     calendarName = calendarName,
 )
 
-private fun calendarEntity(id: Int, name: String = "Calendar") = CalendarEntity(
+private fun calendarEntity(id: Int, name: String = "Calendar", writable: Boolean = true) = CalendarEntity(
     id = id,
     platformId = id.toString(),
     name = name,
@@ -58,6 +58,7 @@ private fun calendarEntity(id: Int, name: String = "Calendar") = CalendarEntity(
     ownerId = "owner",
     color = 0,
     enabled = true,
+    writable = writable,
 )
 
 internal class FakeSystemCalendar(private val allowed: Boolean = true) : SystemCalendar {
@@ -89,6 +90,7 @@ internal class RecordingCalendar(
     target: Int? = null,
     private val default: CalendarEntity? = null,
     private val eventId: String? = "event-1",
+    private val calendars: List<CalendarEntity> = emptyList(),
 ) : Calendar {
     val created = mutableListOf<Pair<Int, NewCalendarEvent>>()
     private val _targetCalendar = MutableStateFlow(target)
@@ -99,7 +101,7 @@ internal class RecordingCalendar(
     }
 
     override fun calendars(): Flow<List<CalendarEntity>> =
-        flowOf(listOfNotNull(_targetCalendar.value?.let(::calendarEntity)))
+        flowOf(calendars.ifEmpty { listOfNotNull(_targetCalendar.value?.let(::calendarEntity)) })
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {}
     override fun updateCalendarIcon(calendarId: Int, iconCode: String?) {}
     override suspend fun defaultCalendar(): CalendarEntity? = default
@@ -345,6 +347,37 @@ class CalendarPluginTest {
     @Test
     fun withNoCalendarAtAllItRefuses() = runTest {
         val calendar = RecordingCalendar(target = null, default = null)
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aTargetThatNoLongerExistsIsRefused() = runTest {
+        val calendar = RecordingCalendar(target = 5, calendars = listOf(calendarEntity(3)))
+
+        val result = plugin(calendar).invoke(
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            eventArgs(start = "2026-07-05T14:30:00Z"),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
+    @Test
+    fun aReadOnlyTargetIsRefused() = runTest {
+        val calendar = RecordingCalendar(
+            target = 5,
+            calendars = listOf(calendarEntity(5, writable = false)),
+        )
 
         val result = plugin(calendar).invoke(
             CalendarPlugin.CREATE_EVENT_ACTION,
