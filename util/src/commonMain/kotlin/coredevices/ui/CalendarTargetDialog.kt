@@ -46,6 +46,10 @@ internal fun orderCalendarsForPicker(calendars: List<CalendarEntity>): List<Cale
         compareByDescending<CalendarEntity> { it.writable }.thenBy { it.name.lowercase() }
     )
 
+/** The stored target only while it is present and writable; null otherwise, never a substitute. */
+internal fun validTargetSelection(targetId: Int?, calendars: List<CalendarEntity>): Int? =
+    targetId?.takeIf { id -> calendars.any { it.id == id && it.writable } }
+
 /** Lets the user pick which phone calendar new events go to, from the calendar plugin's settings. */
 @Composable
 fun CalendarTargetDialog(
@@ -60,15 +64,13 @@ fun CalendarTargetDialog(
         .collectAsState(emptyList())
     var selectedId by remember { mutableStateOf(libPebble.targetCalendar.value) }
 
+    // Only a still-valid, writable stored target stays selected; never silently pick another one.
     LaunchedEffect(calendars) {
-        if (calendars.isEmpty()) return@LaunchedEffect
-        val writable = calendars.filter { it.writable }
-        if (writable.any { it.id == selectedId }) return@LaunchedEffect
-        val default = libPebble.defaultCalendar()?.takeIf { d -> writable.any { it.id == d.id } }
-        // The user may have tapped a row while defaultCalendar() was suspended.
-        if (writable.any { it.id == selectedId }) return@LaunchedEffect
-        selectedId = default?.id ?: writable.firstOrNull()?.id
+        if (calendars.isNotEmpty()) {
+            selectedId = validTargetSelection(selectedId, calendars)
+        }
     }
+    val canConfirm = selectedId != null && calendars.any { it.id == selectedId && it.writable }
 
     M3Dialog(
         onDismissRequest = onDismiss,
@@ -76,7 +78,7 @@ fun CalendarTargetDialog(
         buttons = {
             TextButton(onClick = onDismiss) { Text(stringResource(UtilRes.string.cancel)) }
             TextButton(
-                enabled = selectedId != null,
+                enabled = canConfirm,
                 onClick = {
                     libPebble.setTargetCalendar(selectedId)
                     onDismiss()
@@ -95,6 +97,14 @@ fun CalendarTargetDialog(
             if (calendars.isEmpty()) {
                 Text(noneLabel)
             } else {
+                if (selectedId == null) {
+                    Text(
+                        noneLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(calendars.size) { i ->
                         val calendar = calendars[i]

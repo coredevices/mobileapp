@@ -161,12 +161,15 @@ fun CalendarScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                 }
                 if (calendarPermissionGrantedSafe && calendars.isNotEmpty()) {
                     item {
-                        val targetName = calendars.firstOrNull { it.id == targetCalendarId }?.name
+                        val target = calendars.firstOrNull { it.id == targetCalendarId }
+                        val targetLabel = when {
+                            target == null -> stringResource(Res.string.calendar_target_none)
+                            !target.writable -> stringResource(Res.string.calendar_target_no_write_access)
+                            else -> target.name
+                        }
                         ListItem(
                             headlineContent = { Text(stringResource(Res.string.calendar_target_title)) },
-                            supportingContent = {
-                                Text(targetName ?: stringResource(Res.string.calendar_target_none))
-                            },
+                            supportingContent = { Text(targetLabel) },
                             trailingContent = {
                                 Icon(
                                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
