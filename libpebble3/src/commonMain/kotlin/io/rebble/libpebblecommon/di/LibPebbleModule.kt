@@ -489,8 +489,7 @@ internal fun initKoin(
                 factory<kotlin.time.Clock> { kotlin.time.Clock.System }
                 singleOf(::BlobDbDaos)
                 singleOf(::ActionOverrides)
-                singleOf(::PhoneCalendarSyncer)
-                single<Calendar> { get<PhoneCalendarSyncer>() }
+                singleOf(::PhoneCalendarSyncer) bind Calendar::class
                 singleOf(::MissedCallSyncer)
                 singleOf(::PhoneStatePlugin)
                 singleOf(::CalendarPlugin)
