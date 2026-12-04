@@ -116,9 +116,12 @@ actual class ReminderScheduler(
             (it as? UNNotificationCategory)?.identifier == REMINDER_CATEGORY_ID
         }
         if (alreadyRegistered) return
+        // Don't suspend inside an ObjC call's argument list: earlier args are converted to autoreleased
+        // ObjC objects first, and are freed while suspended.
+        val doneTitle = getString(Res.string.reminder_notif_done)
         val doneAction = UNNotificationAction.actionWithIdentifier(
             identifier = REMINDER_ACTION_DONE,
-            title = getString(Res.string.reminder_notif_done),
+            title = doneTitle,
             options = 0u, // background action: marks done without bringing the app to the foreground
         )
         val category = UNNotificationCategory.categoryWithIdentifier(
