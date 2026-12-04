@@ -8,6 +8,7 @@ import coredevices.pebble.ui.showDebugOptions
 import coredevices.ring.agent.builtin_servlets.bugreport.BugReportServlet
 import coredevices.ring.agent.builtin_servlets.bugreport.CreateBugReportTool
 import coredevices.ring.agent.builtin_servlets.calendar.CalendarServlet
+import coredevices.ring.agent.builtin_servlets.calendar.phoneCalendarConnected
 import coredevices.ring.agent.builtin_servlets.clock.ClockServlet
 import coredevices.ring.agent.builtin_servlets.clock.clockUnavailableReason
 import coredevices.ring.agent.builtin_servlets.js.JsServlet
@@ -18,6 +19,8 @@ import coredevices.ring.agent.builtin_servlets.notifications.ReplyToWatchNotific
 import coredevices.ring.agent.builtin_servlets.notes.NoteServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ListServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ReminderServlet
+import coredevices.ring.database.Preferences
+import coredevices.util.PermissionRequester
 import coredevices.util.Platform
 import coredevices.util.isAndroid
 import io.rebble.libpebblecommon.connection.LibPebble
@@ -94,7 +97,10 @@ class BuiltinServletRepository: KoinComponent, ServletRepository {
             JsServlet.name -> JsServlet
             ReminderServlet.NAME -> ReminderServlet(get(), get())
             ListServlet.NAME -> ListServlet(get())
-            CalendarServlet.NAME -> CalendarServlet
+            CalendarServlet.NAME -> CalendarServlet(
+                connected = phoneCalendarConnected(get<Preferences>(), get<PermissionRequester>()),
+                calendar = get<LibPebble>(),
+            )
             MessagingServlet.name -> MessagingServlet.takeIf { platform.isAndroid }
             NotificationReplyServlet.NAME -> NotificationReplyServlet(
                 replyTool = ReplyToWatchNotificationTool(get<LibPebble>())

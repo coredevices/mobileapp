@@ -281,6 +281,7 @@
     <string name="plugin_permission_label_notifications_from">Read your notifications from %1$s</string>
     <string name="plugin_permission_label_notifications">Read all your notifications</string>
     <string name="plugin_permission_label_calendar">Read your calendar</string>
+    <string name="plugin_permission_label_write_calendar">Add events to your calendar</string>
     <string name="plugin_permission_label_contacts">Read your contacts</string>
     <string name="plugin_permission_label_timeline">Add pins to your timeline</string>
     <string name="plugin_permission_label_show_notifications">Show notifications on your watch</string>
@@ -787,6 +788,10 @@ Data charges may apply, Wi-Fi is recommended.</string>
 
  Is sharing enabled in the Google Calendar app? See: Settings -&gt; General -&gt; Share Google Calendar data with other apps</string>
     <string name="calendar_not_synced">Not synced by Android - toggle checkbox to ask Android to sync</string>
+    <string name="calendar_target_title">Target calendar</string>
+    <string name="calendar_target_description">Choose the calendar new events go to.</string>
+    <string name="calendar_target_none">No calendar chosen</string>
+    <string name="calendar_target_no_write_access">No write access</string>
 
     <!-- Quick replies -->
     <string name="canned_replies_title">Quick replies</string>
@@ -1463,6 +1468,14 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_calendar_recurs">Recurs</string>
     <string name="watch_calendar_calendar">Calendar</string>
     <string name="watch_calendar_untitled_event">Untitled event</string>
+    <string name="watch_calendar_event_added">Added to calendar</string>
+    <string name="watch_calendar_access_off">Calendar access is off. Turn it on in the Pebble app's permissions or calendar settings.</string>
+    <string name="watch_calendar_no_target">No calendar has been chosen. Pick one in the app's Calendar settings.</string>
+    <string name="watch_calendar_event_failed">Could not create the event</string>
+    <string name="watch_calendar_title_required">title is required</string>
+    <string name="watch_calendar_invalid_start">start must be an ISO 8601 time</string>
+    <string name="watch_calendar_invalid_end">end must be an ISO 8601 time</string>
+    <string name="watch_calendar_end_before_start">end must be after start</string>
     <string name="watch_attendance_none">None</string>
     <string name="watch_attendance_accepted">Accepted</string>
     <string name="watch_attendance_declined">Declined</string>

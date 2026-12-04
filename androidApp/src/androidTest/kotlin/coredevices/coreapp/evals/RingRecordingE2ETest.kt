@@ -775,6 +775,4 @@ private class E2EPreferences : Preferences {
     override val defaultCaptureType: StateFlow<DefaultCaptureType> =
         MutableStateFlow(DefaultCaptureType.Note)
     override fun setDefaultCaptureType(type: DefaultCaptureType) {}
-    override val targetCalendar: StateFlow<Int?> = MutableStateFlow(null)
-    override fun setTargetCalendar(calendarId: Int?) {}
 }

@@ -10,23 +10,23 @@ import coredevices.mcp.data.SemanticResult
 import coredevices.mcp.data.ToolCallResult
 import coredevices.ring.agent.builtin_servlets.clock.SetTimerTool
 import coredevices.ring.agent.toolschema.builtinToolDefinitions
-import coredevices.ring.database.Preferences
 import coredevices.toolschema.ToolDefinition
 import coredevices.toolschema.ToolParam
-import coredevices.util.Permission
-import coredevices.util.PermissionRequester
 import io.rebble.libpebblecommon.calendar.NewCalendarEvent
-import io.rebble.libpebblecommon.connection.LibPebble
+import io.rebble.libpebblecommon.connection.Calendar
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-class CreateCalendarEventTool : BuiltInMcpTool(
+class CreateCalendarEventTool(
+    private val calendar: Calendar,
+    private val connected: Flow<Boolean>,
+) : BuiltInMcpTool(
     definition = builtinToolDefinitions.getValue(TOOL_NAME),
     extraContext = """
         'create_calendar_event' is ONLY for requests where the user literally says the word
@@ -47,11 +47,7 @@ class CreateCalendarEventTool : BuiltInMcpTool(
         The tool itself rejects calls where the user's message does not contain "calendar" or
         "event" — do not attempt it for other phrasings.
     """.trimIndent()
-), KoinComponent {
-    private val libPebble: LibPebble by inject()
-    private val permissionRequester: PermissionRequester by inject()
-    private val preferences: Preferences by inject()
-
+) {
     companion object {
         const val TOOL_NAME = "create_calendar_event"
         const val TOOL_DESCRIPTION = "Add an event to the user's phone calendar at a specific date and time. " +
@@ -147,9 +143,7 @@ class CreateCalendarEventTool : BuiltInMcpTool(
         // disconnected or calendar access is missing, but a stale or forced tool call could still
         // reach here — bail before touching the calendar (which on iOS would otherwise pop a
         // permission prompt from the background agent). Not LLM-recoverable.
-        if (!preferences.phoneCalendarEnabled.value ||
-            !permissionRequester.grantedPermissions.value.contains(Permission.Calendar)
-        ) {
+        if (!connected.first()) {
             return ToolCallResult(
                 JsonSnake.encodeToString(CreateEventResult(success = false, errorMessage = "The Phone Calendar integration is not connected")),
                 SemanticResult.GenericFailure("The Phone Calendar integration is not connected", llmRecoverable = false)
@@ -182,7 +176,7 @@ class CreateCalendarEventTool : BuiltInMcpTool(
             )
         }
 
-        val calendarId = preferences.targetCalendar.value ?: return ToolCallResult(
+        val calendarId = calendar.configuredTargetCalendar()?.id ?: return ToolCallResult(
             JsonSnake.encodeToString(
                 CreateEventResult(
                     success = false,
@@ -223,7 +217,7 @@ class CreateCalendarEventTool : BuiltInMcpTool(
         ) ?: return failure("Failed to parse start date time: '${args.start_date_time_human}'")
 
         return try {
-            val eventId = libPebble.createEvent(
+            val eventId = calendar.createEvent(
                 calendarId,
                 NewCalendarEvent(
                     title = args.title,

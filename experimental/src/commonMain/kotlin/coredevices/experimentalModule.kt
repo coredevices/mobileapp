@@ -33,7 +33,6 @@ import coredevices.ring.agent.ShortcutActionHandler
 import coredevices.ring.agent.confirmation.AgentUserConfirmation
 import coredevices.ring.agent.pebble_plugin.PluginGrant
 import coredevices.ring.agent.confirmation.RealAgentUserConfirmation
-import coredevices.ring.agent.builtin_servlets.calendar.TargetCalendarSeeder
 import coredevices.ring.agent.builtin_servlets.reminders.BuiltInReminderFeedItems
 import coredevices.ring.agent.builtin_servlets.reminders.BuiltInReminderIntegration
 import coredevices.pebble.ui.IndexTabBadge
@@ -323,14 +322,12 @@ val experimentalModule = module {
             rebootLogStore = get(),
             rssiStatistics = get(),
             platform = get(),
-            targetCalendarSeeder = get(),
             indexNotificationManager = get(),
             libPebble = get(),
             indexWebhookDeliveryQueue = get(),
             indexServletPlugins = get(),
         )
     }
-    single { TargetCalendarSeeder(get(), get<LibPebble>(), get()) }
     singleOf(::PrefsCollectionIndexStorage) bind CollectionIndexStorage::class
     factory { HackyPermissionRequesterProvider { get<PermissionRequester>() } }
     singleOf(::LLMLocationProvider)
