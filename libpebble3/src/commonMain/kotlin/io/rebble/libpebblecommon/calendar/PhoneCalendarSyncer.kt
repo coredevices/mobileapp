@@ -48,7 +48,7 @@ internal class PhoneCalendarSyncer(
     private val syncTrigger = MutableSharedFlow<Unit>()
     private var changesFlow: Flow<Unit>? = null
     private val changesJobMutex = Mutex()
-    private val targetStore = CalendarTargetStore(config)
+    private val targetStore = CalendarTargetStore(config, libPebbleCoroutineScope)
     override val targetCalendar: StateFlow<Int?> = targetStore.target
 
     fun init() {

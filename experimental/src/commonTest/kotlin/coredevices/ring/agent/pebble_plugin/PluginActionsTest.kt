@@ -3,6 +3,7 @@ package coredevices.ring.agent.pebble_plugin
 import coredevices.ring.agent.builtin_servlets.clock.CLOCK_PLUGIN_UUID
 import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.BuiltInPlugins
+import io.rebble.libpebblecommon.plugin.CREATE_CALENDAR_EVENT_ACTION
 import io.rebble.libpebblecommon.plugin.SourceDeclaration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -123,7 +124,7 @@ class PluginActionsTest {
     @Test
     fun `the calendar plugin keeps its sources but not its write action for the agent`() {
         val calendar = FakePlugin(
-            actions = listOf(ActionDeclaration(name = "create_calendar_event")),
+            actions = listOf(ActionDeclaration(name = CREATE_CALENDAR_EVENT_ACTION)),
             name = "Calendar",
             pluginUuid = BuiltInPlugins.CALENDAR,
             sources = listOf(SourceDeclaration(category = "calendar", items = listOf("event"))),
@@ -133,5 +134,22 @@ class PluginActionsTest {
         assertFalse(calendar.offers(PluginGrant.Actions))
         assertTrue(calendar.offers(PluginGrant.Sources))
         assertEquals(listOf("calendar/event"), calendar.agentSources())
+    }
+
+    @Test
+    fun `only the calendar action the servlet replaces is hidden from the agent`() {
+        val calendar = FakePlugin(
+            actions = listOf(
+                ActionDeclaration(name = CREATE_CALENDAR_EVENT_ACTION),
+                ActionDeclaration(name = "list_calendar_events"),
+            ),
+            name = "Calendar",
+            pluginUuid = BuiltInPlugins.CALENDAR,
+            sources = listOf(SourceDeclaration(category = "calendar", items = listOf("event"))),
+        ).metadata
+
+        assertEquals(listOf("list_calendar_events"), calendar.agentActions().map { it.name })
+        assertTrue(calendar.offers(PluginGrant.Actions))
+        assertTrue(calendar.offers(PluginGrant.Sources))
     }
 }

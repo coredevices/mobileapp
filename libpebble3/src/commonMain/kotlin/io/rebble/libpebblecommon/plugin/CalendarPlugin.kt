@@ -39,6 +39,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
+/** The calendar plugin's add-event action; the agent has its own servlet tool for this. */
+public const val CREATE_CALENDAR_EVENT_ACTION: String = "create_calendar_event"
+
 /**
  * Built-in calendar plugin. One instance per upcoming event across the user's enabled calendars,
  * soonest first, so a watchface binding `instanceId` "0" always has the next event.
@@ -254,7 +257,7 @@ internal class CalendarPlugin(
     companion object {
         const val CATEGORY: String = "calendar"
         const val ITEM_EVENT: String = "event"
-        const val CREATE_EVENT_ACTION: String = "create_calendar_event"
+        const val CREATE_EVENT_ACTION: String = CREATE_CALENDAR_EVENT_ACTION
         const val PROPERTY_LOCATION: String = "location"
         const val PROPERTY_DESCRIPTION: String = "description"
         const val PROPERTY_STARTS_AT: String = "starts_at"
