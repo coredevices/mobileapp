@@ -1,0 +1,900 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter">Фильтр</string>
+    <string name="search">Поиск</string>
+    <string name="add_bookmark">Добавить закладку</string>
+    <string name="remove_bookmark">Удалить закладку</string>
+    <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
+    <string name="open_on_map">Открыть на карте</string>
+    <string name="more_options">Ещё</string>
+    <string name="attach_to_message">Прикрепить медиа к сообщению</string>
+    <string name="format_text">Форматировать текст</string>
+    <string name="begin_recording_reply">Начать запись ответа</string>
+    <string name="sign_out">Выйти</string>
+    <string name="service_control">Управление сервисом</string>
+    <string name="export_recording">Экспорт записи</string>
+    <string name="delete">Удалить</string>
+    <string name="feed">Лента</string>
+    <string name="notes">Заметки</string>
+    <string name="missing_info">Недостаточно данных</string>
+    <string name="manual_add_feed">Добавить новый элемент</string>
+    <string name="monday">Понедельник</string>
+    <string name="tuesday">Вторник</string>
+    <string name="wednesday">Среда</string>
+    <string name="thursday">Четверг</string>
+    <string name="friday">Пятница</string>
+    <string name="saturday">Суббота</string>
+    <string name="sunday">Воскресенье</string>
+    <string name="yesterday">Вчера</string>
+    <string name="today">Сегодня</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="january">Январь</string>
+    <string name="february">Февраль</string>
+    <string name="march">Март</string>
+    <string name="april">Апрель</string>
+    <string name="may">Май</string>
+    <string name="june">Июнь</string>
+    <string name="july">Июль</string>
+    <string name="august">Август</string>
+    <string name="september">Сентябрь</string>
+    <string name="october">Октябрь</string>
+    <string name="november">Ноябрь</string>
+    <string name="december">Декабрь</string>
+    <string name="january_short">янв</string>
+    <string name="february_short">фев</string>
+    <string name="march_short">мар</string>
+    <string name="april_short">апр</string>
+    <string name="may_short">май</string>
+    <string name="june_short">июн</string>
+    <string name="july_short">июл</string>
+    <string name="august_short">авг</string>
+    <string name="september_short">сен</string>
+    <string name="october_short">окт</string>
+    <string name="november_short">ноя</string>
+    <string name="december_short">дек</string>
+    <string name="am">AM</string>
+    <string name="pm">PM</string>
+    <string name="assistant_message">Сообщение ассистента</string>
+    <string name="reminder_added">Напоминание добавлено</string>
+    <string name="timer_started">Таймер запущен</string>
+    <string name="alarm_set">Будильник установлен</string>
+    <string name="added_to_list">Добавлено в список «%1$s»</string>
+    <string name="transcription_failed">Не удалось расшифровать эту запись</string>
+    <string name="assistant_not_run">Произошла ошибка при обработке ИИ</string>
+    <string name="logged_in_as">Вы вошли как %1$s</string>
+    <string name="account">Аккаунт</string>
+    <string name="noted">Записано</string>
+    <string name="noted_to_list">Записано в список «%1$s»</string>
+    <string name="reminders_alarms">Напоминания и будильники</string>
+    <string name="lists">Списки</string>
+    <string name="no_reminders_alarms">Нет напоминаний и будильников</string>
+    <string name="time">Время</string>
+    <string name="date">Дата</string>
+    <string name="repeat">Повтор</string>
+    <string name="one_time">Однократно</string>
+    <string name="notification">Уведомление</string>
+    <string name="app">Приложение</string>
+    <string name="upcoming">Предстоящие</string>
+    <string name="all">Все</string>
+    <string name="feed_set_due_date">Установить срок…</string>
+    <string name="feed_clear">Очистить</string>
+    <!-- Fallback title for a list with no name -->
+    <string name="feed_list_untitled">Список</string>
+    <string name="feed_new_list">Новый список</string>
+    <!-- Content description for an overflow menu button -->
+    <string name="feed_more">Ещё</string>
+    <string name="feed_rename_list">Переименовать список</string>
+    <string name="feed_change_list_type">Изменить тип списка</string>
+    <string name="feed_delete_list">Удалить список</string>
+    <string name="feed_no_matches">Нет совпадений.</string>
+    <string name="feed_nothing_here_yet">Здесь пока ничего нет.</string>
+    <string name="feed_add_item">Добавить элемент</string>
+    <string name="feed_add_note">Добавить заметку</string>
+    <!-- Used as %1$s in feed_delete_list_subitem_count when the list has no name -->
+    <string name="feed_this_list">этот список</string>
+    <string name="feed_list_type">Тип списка</string>
+    <string name="feed_list_type_select_default">Выберите тип по умолчанию для новых записей:</string>
+    <!-- Entry type: a plain note -->
+    <string name="feed_type_note">Заметка</string>
+    <!-- Entry type: a checklist item -->
+    <string name="feed_type_checkbox">Флажок</string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_keep_as">Оставить как %1$s</string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_switch_to">Переключить на %1$s</string>
+    <string name="feed_delete_list_title">Удалить список?</string>
+    <!-- %1$s is the list name -->
+    <plurals name="feed_delete_list_subitem_count">
+        <item quantity="one">%1$s: %2$d СЌР»РµРјРµРЅС‚.</item>
+        <item quantity="few">%1$s: %2$d СЌР»РµРјРµРЅС‚Р°.</item>
+        <item quantity="many">%1$s: %2$d СЌР»РµРјРµРЅС‚РѕРІ.</item>
+        <item quantity="other">%1$s: %2$d СЌР»РµРјРµРЅС‚Р°.</item>
+    </plurals>
+    <string name="feed_move_subitems">Переместить подэлементы</string>
+    <string name="feed_move_subitems_subtitle">Добавьте их в другой список перед удалением этого.</string>
+    <!-- Name of the default notes list -->
+    <string name="feed_notes_to_self">Заметки для себя</string>
+    <string name="feed_delete_all_subitems">Удалить все подэлементы</string>
+    <string name="feed_delete_all_subitems_subtitle">Удалить все подэлементы в этом списке.</string>
+    <string name="feed_emoji">Эмодзи</string>
+    <string name="feed_no_emoji">Без эмодзи</string>
+    <string name="feed_search_emojis">Поиск эмодзи</string>
+    <string name="feed_remove_checkbox">Убрать флажок</string>
+    <string name="feed_add_checkbox">Добавить флажок</string>
+    <string name="feed_convert_to_reminder">Преобразовать в напоминание</string>
+    <string name="feed_open">Открыть</string>
+    <!-- Header for completed items; %1$d is the count -->
+    <string name="feed_done_count">Готово · %1$d</string>
+    <string name="feed_overdue">Просрочено</string>
+    <!-- %1$s is a lowercase item type, e.g. reminder -->
+    <string name="feed_delete_kind">Удалить %1$s</string>
+    <!-- Section header for the recording an item came from -->
+    <string name="feed_source_header">ИСТОЧНИК</string>
+    <!-- %1$s is a date and time -->
+    <string name="feed_due_at">Срок %1$s</string>
+    <!-- %1$s is the question the user asked -->
+    <string name="feed_answer_capture">Вопрос-ответ\nВ: &quot;%1$s&quot;</string>
+    <!-- %1$s is a contact name the message was sent to -->
+    <string name="feed_message_to">Кому: %1$s</string>
+    <!-- %1$s is a relative time, e.g. 5 min ago -->
+    <string name="feed_created">Создано %1$s</string>
+    <string name="feed_title_placeholder">Название</string>
+    <!-- Label for the due date field -->
+    <string name="feed_due">Срок</string>
+    <string name="feed_type_header">ТИП</string>
+    <string name="feed_lists_header">СПИСКИ</string>
+    <string name="feed_notes_placeholder">Заметки…</string>
+    <string name="feed_timestamp">Отметка времени</string>
+    <!-- Entry type: a reminder -->
+    <string name="feed_type_reminder">Напоминание</string>
+    <string name="feed_early_alert">Раннее оповещение</string>
+    <!-- %1$s is a duration, e.g. 2h 30m -->
+    <string name="feed_lead_time_before">За %1$s</string>
+    <string name="feed_duration_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="feed_duration_hours">%1$d ч</string>
+    <string name="feed_duration_minutes">%1$d мин</string>
+    <string name="feed_duration_seconds">%1$d с</string>
+    <!-- %1$s is an uppercase relative time, e.g. 5 MIN AGO -->
+    <string name="feed_recorded_ago">ЗАПИСАНО · %1$s</string>
+    <!-- Fallback title for a recording -->
+    <string name="feed_index_recording">Запись Index</string>
+    <string name="feed_all_notes">Все заметки</string>
+    <string name="feed_no_matching_lists">Нет подходящих списков.</string>
+    <string name="feed_no_lists_yet">Списков пока нет.</string>
+    <!-- Title of the section/screen listing questions the user asked Index -->
+    <string name="feed_you_asked">Вы спросили</string>
+    <string name="feed_no_matching_questions">Нет подходящих вопросов.</string>
+    <string name="feed_no_questions_yet">Вопросов пока нет. Спросите свой Index.</string>
+    <string name="feed_not_found">Не найдено</string>
+    <string name="feed_item_gone">Этот элемент удалён.</string>
+    <!-- Sort order label -->
+    <string name="feed_sort_newest">Сначала новые</string>
+    <!-- Sort order label -->
+    <string name="feed_sort_oldest">Сначала старые</string>
+    <!-- Sort order label: alphabetical -->
+    <string name="feed_sort_a_to_z">А–Я</string>
+    <!-- Sort order label: reverse alphabetical -->
+    <string name="feed_sort_z_to_a">Я–А</string>
+    <!-- Sort order label -->
+    <string name="feed_sort_due_date">Срок</string>
+    <string name="feed_no_recordings_yet">Записей пока нет.</string>
+    <string name="feed_index_feed_title">Лента Index</string>
+    <string name="feed_processing">Обработка…</string>
+    <string name="feed_transferring">Передача…</string>
+    <string name="feed_no_speech_detected">Речь не обнаружена</string>
+    <string name="feed_retry_transcription">Повторить расшифровку</string>
+    <!-- %1$s is a relative time, e.g. 5 min ago -->
+    <string name="feed_last_synced">Синхронизировано %1$s</string>
+    <!-- Prompt to press the Index ring button to sync recordings -->
+    <string name="feed_click_ring_to_sync">Нажмите кольцо для синхронизации</string>
+    <string name="feed_see_all">Показать все</string>
+    <string name="feed_new_note">Новая заметка</string>
+    <string name="feed_processed_offline">Обработано офлайн</string>
+    <string name="feed_transcription_error">Ошибка расшифровки</string>
+    <!-- Subtitle for a scheduled item (timer/alarm) with no due time -->
+    <string name="feed_scheduled">По расписанию</string>
+    <!-- Shown on an empty list card -->
+    <string name="feed_no_list_items_yet">Пока нет 🎶</string>
+    <plurals name="feed_match_count">
+        <item quantity="one">%1$d СЃРѕРІРїР°РґРµРЅРёРµ</item>
+        <item quantity="few">%1$d СЃРѕРІРїР°РґРµРЅРёСЏ</item>
+        <item quantity="many">%1$d СЃРѕРІРїР°РґРµРЅРёР№</item>
+        <item quantity="other">%1$d СЃРѕРІРїР°РґРµРЅРёСЏ</item>
+    </plurals>
+    <string name="feed_reminders">Напоминания</string>
+    <string name="feed_all_done">Всё выполнено!</string>
+    <!-- %1$s is the search query -->
+    <string name="feed_no_matches_for">Нет совпадений: &quot;%1$s&quot;</string>
+    <!-- Time until due, e.g. in 5m -->
+    <string name="feed_due_in_minutes">через %1$d мин</string>
+    <!-- Time until due, e.g. in 3h -->
+    <string name="feed_due_in_hours">через %1$d ч</string>
+    <!-- Time until due, e.g. in 2d -->
+    <string name="feed_due_in_days">через %1$d дн</string>
+    <string name="feed_delete_recording">Удалить запись</string>
+    <string name="feed_error_loading_recording">Ошибка загрузки записи</string>
+    <string name="feed_copied_to_clipboard">Скопировано в буфер обмена</string>
+    <string name="feed_delete_recording_title">Удалить запись?</string>
+    <string name="feed_delete_recording_message">Запись будет удалена безвозвратно.</string>
+    <plurals name="feed_delete_recording_linked_items">
+        <item quantity="one">Р­С‚Р° Р·Р°РїРёСЃСЊ СЃРѕР·РґР°Р»Р° %1$d СЌР»РµРјРµРЅС‚ РІ Р»РµРЅС‚Рµ.</item>
+        <item quantity="few">Р­С‚Р° Р·Р°РїРёСЃСЊ СЃРѕР·РґР°Р»Р° %1$d СЌР»РµРјРµРЅС‚Р° РІ Р»РµРЅС‚Рµ.</item>
+        <item quantity="many">Р­С‚Р° Р·Р°РїРёСЃСЊ СЃРѕР·РґР°Р»Р° %1$d СЌР»РµРјРµРЅС‚РѕРІ РІ Р»РµРЅС‚Рµ.</item>
+        <item quantity="other">Р­С‚Р° Р·Р°РїРёСЃСЊ СЃРѕР·РґР°Р»Р° %1$d СЌР»РµРјРµРЅС‚Р° РІ Р»РµРЅС‚Рµ.</item>
+    </plurals>
+    <string name="feed_delete_recording_only">Удалить только запись</string>
+    <plurals name="feed_delete_recording_keep_items">
+        <item quantity="one">РћСЃС‚Р°РІРёС‚СЊ СЌР»РµРјРµРЅС‚ РІ Р»РµРЅС‚Рµ</item>
+        <item quantity="few">РћСЃС‚Р°РІРёС‚СЊ СЌР»РµРјРµРЅС‚С‹ РІ Р»РµРЅС‚Рµ</item>
+        <item quantity="many">РћСЃС‚Р°РІРёС‚СЊ СЌР»РµРјРµРЅС‚С‹ РІ Р»РµРЅС‚Рµ</item>
+        <item quantity="other">РћСЃС‚Р°РІРёС‚СЊ СЌР»РµРјРµРЅС‚С‹ РІ Р»РµРЅС‚Рµ</item>
+    </plurals>
+    <plurals name="feed_delete_recording_and_items">
+        <item quantity="one">РЈРґР°Р»РёС‚СЊ Р·Р°РїРёСЃСЊ Рё СЌР»РµРјРµРЅС‚</item>
+        <item quantity="few">РЈРґР°Р»РёС‚СЊ Р·Р°РїРёСЃСЊ Рё СЌР»РµРјРµРЅС‚С‹</item>
+        <item quantity="many">РЈРґР°Р»РёС‚СЊ Р·Р°РїРёСЃСЊ Рё СЌР»РµРјРµРЅС‚С‹</item>
+        <item quantity="other">РЈРґР°Р»РёС‚СЊ Р·Р°РїРёСЃСЊ Рё СЌР»РµРјРµРЅС‚С‹</item>
+    </plurals>
+    <string name="feed_remove_everything">Удалить всё</string>
+    <string name="feed_transcribed_offline">Расшифровано офлайн</string>
+    <!-- Shown while the AI assistant is working -->
+    <string name="feed_thinking">Думает</string>
+    <!-- Accessibility label; Click & Hold is the Index ring's long-press gesture -->
+    <string name="feed_send_as_click_hold">Отправить как нажатие с удержанием</string>
+    <string name="feed_send">Отправить</string>
+    <string name="feed_dismiss_keyboard">Скрыть клавиатуру</string>
+    <string name="feed_hold_to_record">Удерживайте для записи</string>
+    <string name="feed_type_or_hold_to_record">Введите текст или удерживайте для записи…</string>
+    <!-- Status label while audio is being recorded -->
+    <string name="feed_recording_in_progress">Запись</string>
+    <string name="feed_stop">Стоп</string>
+    <!-- %1$s is a contact name -->
+    <string name="feed_action_messaged">Отправлено сообщение: %1$s</string>
+    <string name="feed_action_completed">Действие выполнено</string>
+    <string name="feed_action_failed">Действие не выполнено</string>
+    <string name="feed_action_gathered_info">Собрана информация</string>
+    <!-- %1$s is the event title, %2$s the date, %3$s the time -->
+    <string name="feed_action_added_to_calendar">Добавлено в календарь: %1$s, %2$s, %3$s</string>
+    <string name="feed_action_needs_confirmation">Требуется подтверждение</string>
+    <string name="feed_action_denied">Действие отклонено</string>
+    <string name="feed_hide_tool_calls">Скрыть вызовы инструментов</string>
+    <string name="feed_show_tool_calls">Показать вызовы инструментов</string>
+    <string name="feed_confirm_action">Подтвердить действие</string>
+    <!-- Label above the name of the tool the AI wants to run -->
+    <string name="feed_tool_action">Действие</string>
+    <string name="feed_tool_parameters">Параметры</string>
+    <string name="feed_tool_description">Описание</string>
+    <string name="feed_more_details">Подробнее</string>
+    <string name="feed_action_destructive">Это действие необратимо</string>
+    <string name="feed_deny">Запретить</string>
+    <string name="feed_allow">Разрешить</string>
+    <string name="feed_action_parameters">Параметры действия</string>
+    <string name="backup_vm_deleting_backup">Удаление резервной копии...</string>
+    <string name="backup_vm_collecting_audio">Сбор аудиофайлов...</string>
+    <string name="backup_vm_deleting_documents">Удаление документов...</string>
+    <plurals name="backup_vm_deleting_audio">
+        <item quantity="one">РЈРґР°Р»РµРЅРёРµ %1$d Р°СѓРґРёРѕС„Р°Р№Р»Р°...</item>
+        <item quantity="few">РЈРґР°Р»РµРЅРёРµ %1$d Р°СѓРґРёРѕС„Р°Р№Р»РѕРІ...</item>
+        <item quantity="many">РЈРґР°Р»РµРЅРёРµ %1$d Р°СѓРґРёРѕС„Р°Р№Р»РѕРІ...</item>
+        <item quantity="other">РЈРґР°Р»РµРЅРёРµ %1$d Р°СѓРґРёРѕС„Р°Р№Р»РѕРІ...</item>
+    </plurals>
+    <string name="backup_vm_backup_deleted">Резервная копия удалена</string>
+    <string name="backup_vm_delete_failed">Не удалось удалить: %1$s</string>
+    <string name="backup_vm_deleting_local_feed">Удаление локальной ленты...</string>
+    <string name="backup_vm_local_feed_deleted">Локальная лента удалена</string>
+    <string name="backup_vm_starting_backup">Запуск резервного копирования...</string>
+    <string name="backup_vm_backing_up">Резервное копирование %1$d...</string>
+    <string name="backup_vm_backing_up_of_total">Резервное копирование %1$d/%2$d...</string>
+    <string name="backup_vm_no_recordings">Нет записей для резервного копирования</string>
+    <string name="backup_vm_choose_save_location">Выберите место сохранения...</string>
+    <plurals name="backup_vm_saved_with_skipped">
+        <item quantity="one">РљРѕРїРёСЏ СЃРѕС…СЂР°РЅРµРЅР°, РїСЂРѕРїСѓС‰РµРЅР° %1$d Р·Р°РїРёСЃСЊ (РЅРµСЃРѕРІРїР°РґРµРЅРёРµ РєР»СЋС‡Р°). Р’РµСЂРЅРёС‚Рµ РёСЃС…РѕРґРЅС‹Р№ РєР»СЋС‡ Рё РїРѕРІС‚РѕСЂРёС‚Рµ.</item>
+        <item quantity="few">РљРѕРїРёСЏ СЃРѕС…СЂР°РЅРµРЅР°, РїСЂРѕРїСѓС‰РµРЅРѕ %1$d Р·Р°РїРёСЃРё (РЅРµСЃРѕРІРїР°РґРµРЅРёРµ РєР»СЋС‡Р°). Р’РµСЂРЅРёС‚Рµ РёСЃС…РѕРґРЅС‹Р№ РєР»СЋС‡ Рё РїРѕРІС‚РѕСЂРёС‚Рµ.</item>
+        <item quantity="many">РљРѕРїРёСЏ СЃРѕС…СЂР°РЅРµРЅР°, РїСЂРѕРїСѓС‰РµРЅРѕ %1$d Р·Р°РїРёСЃРµР№ (РЅРµСЃРѕРІРїР°РґРµРЅРёРµ РєР»СЋС‡Р°). Р’РµСЂРЅРёС‚Рµ РёСЃС…РѕРґРЅС‹Р№ РєР»СЋС‡ Рё РїРѕРІС‚РѕСЂРёС‚Рµ.</item>
+        <item quantity="other">РљРѕРїРёСЏ СЃРѕС…СЂР°РЅРµРЅР°, РїСЂРѕРїСѓС‰РµРЅРѕ %1$d Р·Р°РїРёСЃРё (РЅРµСЃРѕРІРїР°РґРµРЅРёРµ РєР»СЋС‡Р°). Р’РµСЂРЅРёС‚Рµ РёСЃС…РѕРґРЅС‹Р№ РєР»СЋС‡ Рё РїРѕРІС‚РѕСЂРёС‚Рµ.</item>
+    </plurals>
+    <string name="backup_vm_backup_saved">Резервная копия сохранена</string>
+    <string name="backup_vm_save_failed">Резервная копия создана, но сохранить не удалось: %1$s</string>
+    <string name="backup_vm_backup_failed">Не удалось создать резервную копию: %1$s</string>
+    <string name="backup_vm_reading_backup">Чтение резервной копии...</string>
+    <plurals name="backup_vm_importing">
+        <item quantity="one">РРјРїРѕСЂС‚ %1$d Р·Р°РїРёСЃРё...</item>
+        <item quantity="few">РРјРїРѕСЂС‚ %1$d Р·Р°РїРёСЃРµР№...</item>
+        <item quantity="many">РРјРїРѕСЂС‚ %1$d Р·Р°РїРёСЃРµР№...</item>
+        <item quantity="other">РРјРїРѕСЂС‚ %1$d Р·Р°РїРёСЃРµР№...</item>
+    </plurals>
+    <string name="backup_vm_imported_progress">Импортировано %1$d/%2$d...</string>
+    <string name="backup_vm_import_done">Готово — импортировано: %1$d, уже было: %2$d, аудиофайлов: %3$d</string>
+    <string name="backup_vm_import_done_with_failures">Готово — импортировано: %1$d, уже было: %2$d, аудиофайлов: %3$d, ошибок: %4$d</string>
+    <string name="backup_vm_import_failed">Не удалось импортировать: %1$s</string>
+    <string name="encryption_vm_key_generated_qr_saved">Ключ шифрования создан — QR-код сохранён в фотографиях</string>
+    <string name="encryption_vm_key_generated">Ключ шифрования создан и сохранён</string>
+    <string name="encryption_vm_failed">Ошибка: %1$s</string>
+    <string name="encryption_vm_key_restored">Ключ восстановлен из менеджера паролей</string>
+    <string name="encryption_vm_checking_backup">Проверка резервной копии ключа...</string>
+    <string name="encryption_vm_verify_backup_failed">Не удалось проверить резервную копию ключа: %1$s</string>
+    <string name="encryption_vm_enabled">Шифрование включено — новые загрузки будут зашифрованы</string>
+    <string name="encryption_vm_no_local_key">Нельзя включить шифрование: на этом устройстве нет ключа</string>
+    <string name="encryption_vm_key_mismatch">Нельзя включить шифрование: ключ на этом устройстве не совпадает с ключом аккаунта</string>
+    <string name="encryption_vm_key_unusable">Нельзя включить шифрование: ключ непригоден (%1$s)</string>
+    <string name="encryption_vm_disabled">Шифрование отключено — новые загрузки будут без шифрования</string>
+    <string name="encryption_vm_key_generation_failed">Не удалось создать ключ</string>
+    <string name="encryption_vm_invalid_key">Этот ключ не подходит для этого аккаунта</string>
+    <string name="encryption_vm_invalid_qr_key">Этот QR-код не содержит действительного ключа для этого аккаунта</string>
+    <string name="encryption_vm_no_qr_found">На этой фотографии не найден QR-код</string>
+    <string name="encryption_vm_qr_import_failed">Не удалось импортировать QR-код</string>
+    <string name="encryption_vm_qr_import_failed_reason">Не удалось импортировать QR-код: %1$s</string>
+    <string name="encryption_vm_imported_from_qr">Ключ импортирован из QR-кода</string>
+    <string name="encryption_vm_imported_from_text">Ключ импортирован из текста</string>
+    <string name="encryption_vm_key_import_failed">Не удалось импортировать ключ: %1$s</string>
+    <string name="listen_dialog_mic_permission_denied">Нет доступа к микрофону</string>
+    <string name="listen_dialog_complete_failed">Не удалось завершить запись: %1$s</string>
+    <!-- Title shown while the phone microphone is recording -->
+    <string name="listen_dialog_recording">Запись</string>
+    <string name="listen_dialog_finish">Завершить</string>
+    <string name="listen_dialog_processing">Обработка</string>
+    <!-- Item type labels in the Index feed -->
+    <string name="object_kind_reminder">Напоминание</string>
+    <string name="object_kind_scheduled">По расписанию</string>
+    <string name="object_kind_checklist">Чек-лист</string>
+    <string name="object_kind_note">Заметка</string>
+    <string name="object_kind_answer">Ответ</string>
+    <string name="object_kind_message">Сообщение</string>
+    <string name="object_kind_action_log">Действие</string>
+    <string name="object_kind_calendar_event">Событие</string>
+    <string name="object_kind_delegated">Отправлено</string>
+    <string name="object_kind_list">Список</string>
+    <!-- Default name for a newly created list -->
+    <string name="index_new_list_name">Новый список</string>
+    <string name="recording_vm_deleted">Запись удалена</string>
+    <plurals name="recording_vm_deleted_with_items">
+        <item quantity="one">РЈРґР°Р»РµРЅР° Р·Р°РїРёСЃСЊ Рё %1$d СЌР»РµРјРµРЅС‚</item>
+        <item quantity="few">РЈРґР°Р»РµРЅР° Р·Р°РїРёСЃСЊ Рё %1$d СЌР»РµРјРµРЅС‚Р°</item>
+        <item quantity="many">РЈРґР°Р»РµРЅР° Р·Р°РїРёСЃСЊ Рё %1$d СЌР»РµРјРµРЅС‚РѕРІ</item>
+        <item quantity="other">РЈРґР°Р»РµРЅР° Р·Р°РїРёСЃСЊ Рё %1$d СЌР»РµРјРµРЅС‚Р°</item>
+    </plurals>
+    <string name="recording_vm_delete_failed">Не удалось удалить: %1$s</string>
+    <string name="recording_vm_play_failed">Не удалось воспроизвести запись — аудио недоступно</string>
+    <string name="recording_vm_export_failed">Не удалось экспортировать запись</string>
+    <string name="recording_vm_no_file_to_export">Нет файла записи для экспорта</string>
+    <string name="recording_vm_retrying">Повторная попытка...</string>
+    <string name="ring_diagnostics_unreachable">Не удалось связаться с вашим Index 01</string>
+    <string name="timers_alarms_title">Таймеры и будильники</string>
+    <string name="timers_alarms_empty">Таймеров и будильников нет. Попросите Index установить их.</string>
+    <string name="timers_alarms_timers">Таймеры</string>
+    <string name="timers_alarms_alarms">Будильники</string>
+    <!-- %1$s is a duration, e.g. "20 min" -->
+    <string name="timers_alarms_duration_timer">Таймер на %1$s</string>
+    <string name="timers_alarms_timer">Таймер</string>
+    <!-- %1$s is the timer name, %2$s the time it ends -->
+    <string name="timers_alarms_timer_subtitle">%1$s · Завершится в %2$s</string>
+    <string name="webhook_sheet_title">Вебхук · %1$s</string>
+    <string name="webhook_sheet_copy_from">Скопировать из %1$s</string>
+    <string name="webhook_sheet_url">URL вебхука</string>
+    <string name="webhook_sheet_payload">Полезная нагрузка (необязательно)</string>
+    <string name="webhook_sheet_payload_hint">Отправляется как JSON со счётчиком нажатий. Корректный JSON вставляется как есть, остальное — как текст</string>
+    <string name="webhook_sheet_what_to_send">Что отправлять</string>
+    <string name="webhook_sheet_send_json">Отправлять как JSON</string>
+    <string name="webhook_sheet_send_json_hint">application/json вместо multipart/form-data. Аудио в base64</string>
+    <string name="webhook_sheet_headers">Заголовки</string>
+    <string name="webhook_sheet_header_value">Значение</string>
+    <string name="webhook_sheet_remove_header">Удалить заголовок</string>
+    <string name="webhook_sheet_add_header">Добавить заголовок</string>
+    <string name="webhook_sheet_security">Безопасность</string>
+    <string name="webhook_sheet_sign_requests">Подписывать запросы</string>
+    <string name="webhook_sheet_sign_requests_hint">Добавлять подпись HMAC-SHA256</string>
+    <string name="webhook_sheet_signing_secret">Секрет для подписи</string>
+    <string name="webhook_sheet_paste_secret">Вставьте секрет</string>
+    <string name="webhook_sheet_hide_secret">Скрыть секрет для подписи</string>
+    <string name="webhook_sheet_show_secret">Показать секрет для подписи</string>
+    <string name="webhook_sheet_secret_required">Требуется секрет для подписи</string>
+    <string name="webhook_sheet_secret_hint">Используйте уникальный случайный секрет длиной не менее 32 байт</string>
+    <string name="webhook_sheet_send_test">Отправить тестовое событие</string>
+    <string name="webhook_sheet_sending">Отправка...</string>
+    <string name="webhook_sheet_saving">Сохранение…</string>
+    <string name="webhook_sheet_remove">Удалить вебхук</string>
+    <string name="webhook_sheet_recent_runs">Последние запуски</string>
+    <string name="webhook_sheet_no_runs_click">Запусков пока нет. Они появятся здесь после первого нажатия.</string>
+    <string name="webhook_sheet_no_runs_recording">Запусков пока нет. Они появятся здесь после первой записи.</string>
+    <string name="webhook_sheet_mode_recording">Запись</string>
+    <string name="webhook_sheet_mode_transcription">Расшифровка</string>
+    <string name="webhook_sheet_mode_both">Оба</string>
+    <string name="webhook_vm_remove_failed">Не удалось удалить вебхук</string>
+    <string name="webhook_vm_save_failed">Не удалось сохранить вебхук</string>
+    <string name="index_notif_transfer_failed">Не удалось передать</string>
+    <string name="index_notif_agent_error">Ошибка обработки агентом</string>
+    <string name="index_notif_transcribe_failed">Не удалось расшифровать запись Index</string>
+    <string name="index_notif_action_error">Ошибка выполнения действия</string>
+    <string name="index_notif_reminder_set">Напоминание установлено на %1$s, %2$s</string>
+    <string name="index_notif_alarm_set">Будильник установлен на %1$s</string>
+    <string name="index_notif_calendar_added">Добавлено в календарь на %1$s, %2$s</string>
+    <string name="index_notif_timer_set">Таймер на %1$s установлен, окончание в %2$s</string>
+    <string name="index_notif_timer_set_no_duration">Таймер установлен, окончание в %1$s</string>
+    <string name="index_notif_answered">Ответ получен</string>
+    <string name="index_notif_assistant_complete">Ассистент завершил работу</string>
+    <string name="index_notif_email_to_me">Письмо себе</string>
+    <string name="index_notif_send_to">Отправить: %1$s</string>
+    <string name="index_notif_no_audio_title">Аудио не обнаружено</string>
+    <string name="index_notif_no_audio_text">В записи Index 01 не обнаружена речь.</string>
+    <string name="index_notif_pairing_title">Проблема с сопряжением Index 01</string>
+    <string name="index_notif_pairing_text">Для корректной работы Index 01 нужно сопрячь заново. Нажмите, чтобы узнать подробнее.</string>
+    <string name="index_notif_evicted_title">Часть записей Index 01 потеряна</string>
+    <string name="index_notif_evicted_text">Хранилище Index 01 заполнилось до синхронизации с телефоном, поэтому самые старые записи были перезаписаны.</string>
+    <string name="index_notif_recovering_title">Восстановление Index 01</string>
+    <string name="index_notif_recovering_text">В работе Index 01 возникла проблема, идёт восстановление.</string>
+    <string name="index_notif_legacy_title">%1$s нужно привязать заново</string>
+    <string name="index_notif_legacy_text">Встроенная интеграция с %1$s скоро будет удалена. Нажмите, чтобы привязать её заново как плагин в настройках Index.</string>
+    <string name="index_notif_speech_model_required_title">Нужно загрузить речевую модель</string>
+    <string name="index_notif_speech_model_required_text">Пока речевая модель не загружена, записи нельзя расшифровать на этом телефоне. Нажмите, чтобы загрузить её.</string>
+    <string name="index_notif_speech_model_pending_title">Речевая модель всё ещё загружается</string>
+    <string name="index_notif_speech_model_pending_text">Записи нельзя расшифровать, пока не завершится загрузка. Проверьте, что подключение не лимитное, или переключитесь на облачное распознавание речи до её завершения.</string>
+    <string name="tool_call_reading_sources">Чтение источников данных</string>
+    <string name="tool_call_read_sources">Прочитать источники данных</string>
+    <string name="tool_call_loading_mcp">Загрузка плагина MCP</string>
+    <string name="tool_call_loaded_mcp">Плагин MCP загружен</string>
+    <!-- %1$s is a tool name, e.g. "search contacts" -->
+    <string name="tool_call_calling">Вызов %1$s</string>
+    <string name="tool_call_called">Вызван %1$s</string>
+    <string name="tool_call_calling_tool">Вызов инструмента</string>
+    <string name="tool_call_called_tool">Инструмент вызван</string>
+    <plurals name="tool_calls_calling">
+        <item quantity="one">Р’С‹Р·РѕРІ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚Р°</item>
+        <item quantity="few">Р’С‹Р·РѕРІ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚РѕРІ</item>
+        <item quantity="many">Р’С‹Р·РѕРІ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚РѕРІ</item>
+        <item quantity="other">Р’С‹Р·РѕРІ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚РѕРІ</item>
+    </plurals>
+    <plurals name="tool_calls_called">
+        <item quantity="one">Р’С‹Р·РІР°РЅ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚</item>
+        <item quantity="few">Р’С‹Р·РІР°РЅРѕ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚Р°</item>
+        <item quantity="many">Р’С‹Р·РІР°РЅРѕ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚РѕРІ</item>
+        <item quantity="other">Р’С‹Р·РІР°РЅРѕ %1$d РёРЅСЃС‚СЂСѓРјРµРЅС‚Р°</item>
+    </plurals>
+    <string name="reminder_notif_at_place">Напоминание: %1$s</string>
+    <string name="reminder_notif_done">Готово</string>
+    <string name="reminder_notif_upcoming">Предстоящее напоминание</string>
+    <string name="reminder_notif_title">Напоминание</string>
+    <string name="local_clock_alarm">Будильник</string>
+    <string name="ring_repair_required_title">Требуется повторное сопряжение</string>
+    <string name="ring_repair_required_body">Чтобы продолжить пользоваться устройством Index 01, выполните сопряжение заново.</string>
+    <string name="ring_sync_bug_prompt_title">В Index произошла ошибка</string>
+    <string name="ring_sync_bug_prompt_body">При недавней записи с вашего Index 01 произошла ошибка передачи данных.\nПриносим извинения! Помогите нам стать лучше — отправьте отчёт об ошибке.</string>
+    <string name="encryption_key_save_cancelled">Сохранение отменено. Сохранить ключ можно позже в меню резервного копирования.</string>
+    <string name="encryption_key_gpm_not_set_up">Google Password Manager не настроен. Чтобы настроить его, перейдите в Настройки &gt; Пароли и аккаунты.</string>
+    <string name="encryption_key_gpm_save_failed">Не удалось сохранить в Password Manager: %1$s</string>
+    <string name="encryption_key_gpm_not_found">В Google Password Manager не найден ключ шифрования. Сначала создайте новый ключ.</string>
+    <string name="encryption_key_cancelled">Отменено пользователем.</string>
+    <string name="encryption_key_gpm_read_failed">Не удалось прочитать из Password Manager: %1$s</string>
+    <string name="encryption_key_icloud_save_failed">Не удалось сохранить в связку ключей iCloud. Убедитесь, что она включена: Настройки &gt; Apple ID &gt; iCloud &gt; Пароли и связка ключей.</string>
+    <string name="encryption_key_icloud_not_found">В связке ключей iCloud не найден ключ шифрования. Убедитесь, что она включена и синхронизируется, или создайте новый ключ.</string>
+    <!-- Default destination prompt -->
+    <string name="settings_default_destination_title">Задать назначение по умолчанию?</string>
+    <string name="settings_default_destination_not_now">Не сейчас</string>
+    <string name="settings_default_destination_set">Задать по умолчанию</string>
+    <!-- %1$s: integration name, %2$s: what it receives, e.g. "notes and reminders" -->
+    <string name="settings_default_destination_message">Сделать %1$s назначением по умолчанию для %2$s?</string>
+    <!-- Destination rows -->
+    <string name="settings_destination_not_connected">Не подключено</string>
+    <string name="settings_destination_hold_to_reconfigure">Удерживайте, чтобы настроить заново</string>
+    <!-- Notion -->
+    <string name="settings_notion_linked">Notion подключён</string>
+    <string name="settings_notion_link_failed">Не удалось подключить Notion</string>
+    <string name="settings_notion_page_title">Страница Notion</string>
+    <string name="settings_notion_page_description">Выберите страницу, на которую будет помещён список напоминаний из ваших заметок.</string>
+    <string name="settings_notion_page_none">Страницы не найдены. Дайте Index доступ к странице в Notion и повторите попытку.</string>
+    <string name="settings_notion_page_load_failed">Не удалось загрузить страницы</string>
+    <!-- Target calendar -->
+    <string name="settings_target_calendar_title">Целевой календарь</string>
+    <string name="settings_target_calendar_description">Выберите календарь, в который Index добавляет события.</string>
+    <string name="settings_target_calendar_none">Календари не найдены.</string>
+    <string name="settings_target_calendar_no_write_access">Нет доступа на запись</string>
+    <!-- Diagnostics -->
+    <string name="settings_diagnostics_dialog_title">Диагностика Index 01</string>
+    <string name="settings_diagnostics_start">Начать</string>
+    <string name="settings_diagnostics_try_again">Повторить</string>
+    <string name="settings_diagnostics_file_bug_report">Отправить отчёт об ошибке</string>
+    <!-- %1$s is shown in bold: settings_diagnostics_intro_bold -->
+    <string name="settings_diagnostics_intro">Проверяет подключение Bluetooth между телефоном и Index 01. %1$s затем нажмите Начать.</string>
+    <string name="settings_diagnostics_intro_bold">Положите устройство прямо рядом с телефоном,</string>
+    <string name="settings_diagnostics_running">Держите Index 01 рядом с телефоном и нажмите кнопку...</string>
+    <string name="settings_diagnostics_error">Произошла ошибка: %1$s\nПовторите попытку и убедитесь, что нажали кнопку, чтобы разбудить устройство</string>
+    <string name="settings_diagnostics_completed">Диагностика завершена. Если поддержка просила вас запустить её, отправьте отчёт об ошибке, чтобы передать результаты.</string>
+    <!-- Store plugin installer -->
+    <string name="settings_store_plugin_add_failed">Не удалось добавить %1$s</string>
+    <string name="settings_store_plugin_check_connection">Проверьте подключение и повторите попытку.</string>
+    <!-- Battery life -->
+    <string name="settings_battery_life_header">Оценка времени работы Index 01</string>
+    <string name="settings_battery_life_no_data_title">Пока недостаточно данных</string>
+    <string name="settings_battery_life_no_data_subtitle">Пользуйтесь Index — и мы рассчитаем, насколько хватит его батареи.</string>
+    <string name="settings_battery_life_almost_empty">Батарея почти разряжена</string>
+    <!-- %1$s: duration, e.g. "3 months" -->
+    <string name="settings_battery_life_about_left">Осталось около %1$s</string>
+    <string name="settings_battery_life_stop_soon">Ваш Index скоро перестанет работать.</string>
+    <!-- %1$s: battery percentage, e.g. "80%"; %2$s: recording time, e.g. "11 sec" -->
+    <string name="settings_battery_life_remaining_summary">%1$s заряда · в среднем %2$s записи в день</string>
+    <string name="settings_battery_life_learning">Изучаем ваш режим использования</string>
+    <string name="settings_battery_life_learning_progress">День %1$d из %2$d — продолжайте пользоваться Index, и здесь появится прогноз.</string>
+    <string name="settings_battery_life_seconds">%1$d с</string>
+    <string name="settings_battery_life_minutes">%1$d мин</string>
+    <plurals name="settings_battery_life_years">
+        <item quantity="one">%1$d РіРѕРґ</item>
+        <item quantity="few">%1$d РіРѕРґР°</item>
+        <item quantity="many">%1$d Р»РµС‚</item>
+        <item quantity="other">%1$d РіРѕРґР°</item>
+    </plurals>
+    <plurals name="settings_battery_life_months">
+        <item quantity="one">%1$d РјРµСЃСЏС†</item>
+        <item quantity="few">%1$d РјРµСЃСЏС†Р°</item>
+        <item quantity="many">%1$d РјРµСЃСЏС†РµРІ</item>
+        <item quantity="other">%1$d РјРµСЃСЏС†Р°</item>
+    </plurals>
+    <plurals name="settings_battery_life_weeks">
+        <item quantity="one">%1$d РЅРµРґРµР»СЏ</item>
+        <item quantity="few">%1$d РЅРµРґРµР»Рё</item>
+        <item quantity="many">%1$d РЅРµРґРµР»СЊ</item>
+        <item quantity="other">%1$d РЅРµРґРµР»Рё</item>
+    </plurals>
+    <plurals name="settings_battery_life_days">
+        <item quantity="one">%1$d РґРµРЅСЊ</item>
+        <item quantity="few">%1$d РґРЅСЏ</item>
+        <item quantity="many">%1$d РґРЅРµР№</item>
+        <item quantity="other">%1$d РґРЅСЏ</item>
+    </plurals>
+    <!-- Index agent actions -->
+    <string name="settings_actions_header">Агент Index</string>
+    <string name="settings_actions_description">Выберите, что агент Index может читать и делать.</string>
+    <!-- Lowercase, the %1$s link in settings_actions_sentence_note -->
+    <string name="settings_actions_capture_type_note">заметка</string>
+    <!-- Lowercase, the %1$s link in settings_actions_sentence_reminder -->
+    <string name="settings_actions_capture_type_reminder">напоминание</string>
+    <string name="settings_actions_capture_type_note_title">Заметка</string>
+    <string name="settings_actions_capture_type_reminder_title">Напоминание</string>
+    <!-- %1$s and %2$s are tappable links: the word "note", then the destination app (e.g. Notion) -->
+    <string name="settings_actions_sentence_note">Любой неясный запрос сохраняется как %1$s в %2$s</string>
+    <!-- %1$s and %2$s are tappable links: the word "reminder", then the destination app (e.g. Google Tasks) -->
+    <string name="settings_actions_sentence_reminder">Любой неясный запрос сохраняется как %1$s в %2$s</string>
+    <string name="settings_actions_capture_sheet_title">Неясный запрос сохраняется как</string>
+    <string name="settings_actions_capture_sheet_subtitle">Используется, когда Index не понимает, что вы имели в виду.</string>
+    <string name="settings_actions_capture_note_subtitle">Мысль, которую стоит сохранить, без действий</string>
+    <string name="settings_actions_capture_reminder_subtitle">То, что вы собираетесь сделать</string>
+    <plurals name="settings_actions_contacts_count">
+        <item quantity="one">%1$d РєРѕРЅС‚Р°РєС‚</item>
+        <item quantity="few">%1$d РєРѕРЅС‚Р°РєС‚Р°</item>
+        <item quantity="many">%1$d РєРѕРЅС‚Р°РєС‚РѕРІ</item>
+        <item quantity="other">%1$d РєРѕРЅС‚Р°РєС‚Р°</item>
+    </plurals>
+    <string name="settings_actions_notes">Заметки</string>
+    <string name="settings_actions_notes_example">«Запомни, я припарковался на 3-м уровне»</string>
+    <string name="settings_actions_reminders">Напоминания</string>
+    <string name="settings_actions_reminders_example">«Напомни мне позвонить маме в 17:00»</string>
+    <string name="settings_actions_lists">Списки</string>
+    <string name="settings_actions_lists_example">«Добавь молоко в список покупок»</string>
+    <string name="settings_actions_calendar">Календарь</string>
+    <string name="settings_actions_calendar_example">«Создай событие — обед с Сарой в пятницу в полдень» → создание события в календаре телефона</string>
+    <string name="settings_actions_timers_alarms">Таймеры и будильники</string>
+    <string name="settings_actions_timers_alarms_example">«Поставь будильник на 7:30» → будильник на этом телефоне</string>
+    <string name="settings_actions_beeper_messaging">Сообщения Beeper</string>
+    <string name="settings_actions_beeper_messaging_example">«Скажи Джейку, что я опаздываю» → сообщение одобренному контакту</string>
+    <string name="settings_actions_notification_reply">Ответ на уведомления</string>
+    <string name="settings_actions_notification_reply_example">«Ответь: уже еду» → ответ на уведомление на ваших часах Pebble</string>
+    <string name="settings_actions_bug_reports">Отчёты об ошибках</string>
+    <string name="settings_actions_bug_reports_example">«Создай отчёт об ошибке Index, свет не включился» → отправляет отчёт об ошибке</string>
+    <string name="settings_actions_mcp_server">Сервер MCP</string>
+    <string name="settings_actions_grant_actions">Использовать действия</string>
+    <string name="settings_actions_grant_sources">Использовать источники данных</string>
+    <plurals name="settings_actions_plugin_actions_count">
+        <item quantity="one">%1$d РґРµР№СЃС‚РІРёРµ</item>
+        <item quantity="few">%1$d РґРµР№СЃС‚РІРёСЏ</item>
+        <item quantity="many">%1$d РґРµР№СЃС‚РІРёР№</item>
+        <item quantity="other">%1$d РґРµР№СЃС‚РІРёСЏ</item>
+    </plurals>
+    <plurals name="settings_actions_plugin_sources_count">
+        <item quantity="one">%1$d РёСЃС‚РѕС‡РЅРёРє РґР°РЅРЅС‹С…</item>
+        <item quantity="few">%1$d РёСЃС‚РѕС‡РЅРёРєР° РґР°РЅРЅС‹С…</item>
+        <item quantity="many">%1$d РёСЃС‚РѕС‡РЅРёРєРѕРІ РґР°РЅРЅС‹С…</item>
+        <item quantity="other">%1$d РёСЃС‚РѕС‡РЅРёРєР° РґР°РЅРЅС‹С…</item>
+    </plurals>
+    <string name="settings_actions_add_plugin">Добавить интеграцию с плагином</string>
+    <string name="settings_actions_add_plugin_browse">Просмотреть плагины в магазине</string>
+    <string name="settings_actions_add_plugin_later">Плагины можно добавить позже в настройках</string>
+    <string name="settings_actions_add_mcp_server">Добавить сервер MCP</string>
+    <string name="settings_actions_add_mcp_server_subtitle">Подключить удалённый сервер по HTTP</string>
+    <string name="settings_actions_where_notes_save">Куда сохраняются заметки</string>
+    <string name="settings_actions_where_lists_save">Куда сохраняются пункты списков</string>
+    <string name="settings_actions_where_reminders_save">Куда сохраняются напоминания</string>
+    <!-- Followed by the destination name, e.g. "Saves to Notion" -->
+    <string name="settings_actions_saves_to">Сохраняется в</string>
+    <string name="settings_actions_configure_plugin">Настроить плагин</string>
+    <!-- Plugin permission state -->
+    <string name="settings_actions_denied">Запрещено</string>
+    <!-- Plugin permission state -->
+    <string name="settings_actions_allowed">Разрешено</string>
+    <!-- %1$s is shown in bold: settings_gesture_dest_index_agent -->
+    <string name="settings_actions_no_agent">Сейчас ничто не направляется агенту Index, поэтому действия отключены. Назначьте жест на %1$s выше, чтобы снова их включить.</string>
+    <string name="settings_actions_plugin">Плагин</string>
+    <string name="settings_actions_get_more">Найти ещё</string>
+    <string name="settings_actions_add_more_later">Ещё можно добавить позже в настройках</string>
+    <!-- Ring button gestures -->
+    <string name="settings_gesture_click">Нажатие</string>
+    <string name="settings_gesture_double_click">Двойное нажатие</string>
+    <string name="settings_gesture_triple_click">Тройное нажатие</string>
+    <string name="settings_gesture_hold">Удерживать и говорить</string>
+    <string name="settings_gesture_click_hold">Двойное нажатие с удержанием</string>
+    <string name="settings_gesture_dest_play_pause">Воспроизведение/пауза</string>
+    <string name="settings_gesture_dest_next_track">Следующий трек</string>
+    <string name="settings_gesture_dest_previous_track">Предыдущий трек</string>
+    <string name="settings_gesture_dest_index_agent">Агент Index</string>
+    <string name="settings_gesture_dest_local_agent">Локальный агент</string>
+    <string name="settings_gesture_dest_web_search">Поиск в интернете</string>
+    <string name="settings_gesture_dest_webhook_only">Только вебхук</string>
+    <string name="settings_gesture_dest_webhook">Webhook</string>
+    <string name="settings_gesture_dest_agent_command">Команда агенту</string>
+    <string name="settings_gesture_dest_agent_plugin">Плагин агента</string>
+    <string name="settings_gesture_dest_unavailable_agent">Недоступный агент</string>
+    <!-- Gesture does nothing -->
+    <string name="settings_gesture_dest_nothing">Ничего</string>
+    <string name="settings_gesture_option_play_pause">Воспроизвести или приостановить музыку</string>
+    <string name="settings_gesture_option_next_track">Перейти к следующему треку</string>
+    <string name="settings_gesture_option_webhook">Отправить в webhook</string>
+    <string name="settings_gesture_option_agent_command">Выполнить команду агента Index</string>
+    <string name="settings_gesture_option_previous_track">Вернуться к предыдущему треку</string>
+    <string name="settings_gesture_sub_index_agent">Выполняет действия за вас в облаке, а без сети — на этом телефоне</string>
+    <string name="settings_gesture_sub_local_agent">Работает только на этом телефоне. Экспериментально, поддерживает меньше действий</string>
+    <string name="settings_gesture_sub_web_search">Ответ появится в вашей ленте</string>
+    <string name="settings_gesture_sub_webhook_only">Запись на ваш эндпоинт, сохраняется в ленте</string>
+    <string name="settings_gesture_sub_webhook">Число нажатий и ваши данные на ваш эндпоинт</string>
+    <string name="settings_gesture_sub_agent_command">Отправляет команду, например «Открой входную дверь»</string>
+    <!-- Lowercase label before a dashed line: the gesture "also" goes to a webhook -->
+    <string name="settings_gesture_also">также</string>
+    <!-- Lowercase, follows settings_gesture_also -->
+    <string name="settings_gesture_send_to_webhook">отправить в webhook</string>
+    <string name="settings_gesture_configure">Настроить</string>
+    <string name="settings_gesture_command">Команда</string>
+    <string name="settings_gesture_command_placeholder">Открой входную дверь</string>
+    <string name="settings_gesture_command_help">Выполняется так, будто вы сказали это Index, с использованием ваших плагинов и действий. Например: «Открой входную дверь», «Выключи свет в гостиной» или «Поставь таймер на 25 минут»</string>
+    <string name="settings_gesture_also_send_to_webhook">Также отправлять в webhook</string>
+    <string name="settings_gesture_webhook_settings">Настройки webhook</string>
+    <string name="settings_gesture_other_agents">Другие агенты</string>
+    <string name="settings_gesture_other_agents_subtitle">То, что вы скажете, сразу отправляется выбранному агенту</string>
+    <string name="settings_gesture_no_longer_installed">Больше не установлено</string>
+    <string name="settings_gesture_webhook_not_configured">Ещё не настроено. Нажмите, чтобы настроить</string>
+    <!-- %1$s: integration names -->
+    <string name="settings_index_needs_relinking">%1$s требует повторного подключения</string>
+    <string name="settings_index_relink_description">Встроенные интеграции заменяются плагинами и будут удалены в одной из следующих версий. Подключите каждую заново как плагин, чтобы продолжать отправлять в неё данные.</string>
+    <string name="settings_index_legacy_notes">Заметки</string>
+    <string name="settings_index_legacy_reminders">Напоминания</string>
+    <string name="settings_index_legacy_lists">Списки</string>
+    <string name="settings_index_legacy_shortcut">Ярлык уведомления</string>
+    <string name="settings_index_new_to_index">Впервые пользуетесь Index 01?</string>
+    <string name="settings_index_new_to_index_description">Это гаджет нового типа! Немного чтения — и всё станет понятно.</string>
+    <string name="settings_index_getting_started_guide">Руководство по началу работы</string>
+    <string name="settings_index_faq">FAQ</string>
+    <string name="settings_index_paired_to_index">Сопряжено с Index 01</string>
+    <string name="settings_index_no_ring_paired">Кольцо не сопряжено</string>
+    <string name="settings_index_paired">Сопряжено</string>
+    <string name="settings_index_not_paired">Не сопряжено</string>
+    <string name="settings_index_ring_button">Кнопка кольца</string>
+    <string name="settings_index_speech_recognition">Распознавание речи</string>
+    <string name="settings_index_advanced">Дополнительно</string>
+    <string name="settings_index_timers_alarms">Таймеры и будильники</string>
+    <string name="settings_index_timers_alarms_subtitle">Просмотр и отмена таймеров и будильников, установленных на Index</string>
+    <string name="settings_index_web">Index в браузере (экспериментально)</string>
+    <string name="settings_index_web_subtitle">Просмотр заметок и напоминаний Index в браузере по адресу index.rePebble.com</string>
+    <string name="settings_index_backup">Резервная копия</string>
+    <string name="settings_index_backup_subtitle">Синхронизация, управление и удаление резервной копии в облаке</string>
+    <string name="settings_index_notification_shortcut">Ярлык уведомления</string>
+    <string name="settings_index_email_me">Отправить мне e-mail</string>
+    <string name="settings_index_auto_dismiss">Автоскрытие уведомлений</string>
+    <string name="settings_index_auto_dismiss_subtitle">Скрывать уведомления о действиях с записью через 5 минут</string>
+    <string name="settings_index_validate_choices">Проверка выбора агента</string>
+    <string name="settings_index_validate_choices_subtitle">При подключении к сети запрашивает подтверждение перед действиями, которые вы могли не иметь в виду</string>
+    <string name="settings_index_firmware_version">Версия прошивки кольца</string>
+    <string name="settings_index_firmware_not_seen">Устройство ещё не обнаружено</string>
+    <string name="settings_index_diagnostics">Диагностика</string>
+    <string name="settings_index_diagnostics_subtitle">Записать диагностическую информацию с Index 01. Нужно, только если поддержка попросит.</string>
+    <string name="settings_index_disable_bt_sync">Отключить синхронизацию по Bluetooth</string>
+    <string name="settings_index_disable_bt_sync_subtitle">Включите, если Pebble также установлен в другом профиле этого телефона. Index не может синхронизироваться, когда к кольцу одновременно подключены два профиля.</string>
+    <string name="settings_index_force_close">Чтобы применить, принудительно закройте приложение</string>
+    <string name="settings_index_pending_intent_scan">Использовать сканирование PendingIntent</string>
+    <string name="settings_index_pending_intent_scan_subtitle">Повышает надёжность фоновой работы и экономит батарею</string>
+    <string name="settings_index_android_only">Доступно только на Android</string>
+    <string name="settings_index_scan_by_address">Сканирование по адресу сопряжения</string>
+    <string name="settings_index_scan_by_address_subtitle">Снижает задержку и расход батареи</string>
+    <string name="settings_index_debug_details">Включить подробные отладочные сведения</string>
+    <string name="settings_index_version">Версия: %1$s</string>
+    <!-- Beeper contacts -->
+    <string name="settings_beeper_add_contact">Добавить контакт</string>
+    <string name="settings_beeper_allowed_contacts">Разрешённые контакты</string>
+    <string name="settings_beeper_permission_required">Для доступа к контактам требуется разрешение Beeper.</string>
+    <string name="settings_beeper_grant_permission">Выдать разрешение</string>
+    <string name="settings_beeper_description">Контакты, которым разрешено писать Index. Попробуйте сказать «Сообщение Алисе — как дела?»</string>
+    <string name="settings_beeper_message_anyone">Писать всем</string>
+    <string name="settings_beeper_message_anyone_subtitle">Index спрашивает подтверждение, прежде чем написать тому, кого нет в этом списке</string>
+    <string name="settings_beeper_no_contacts">Контакты ещё не добавлены.</string>
+    <string name="settings_beeper_nickname_value">Псевдоним: %1$s</string>
+    <string name="settings_beeper_nickname">Псевдоним</string>
+    <string name="settings_beeper_dms_only">Только личные сообщения</string>
+    <!-- %1$s: messaging network, e.g. "WhatsApp" -->
+    <string name="settings_beeper_group">%1$s (группа)</string>
+    <string name="settings_beeper_last_message">Последнее сообщение: %1$s</string>
+    <!-- Backup -->
+    <string name="settings_backup_enter_key_title">Введите ключ шифрования</string>
+    <string name="settings_backup_enter_key_description">Введите или вставьте ключ шифрования с другого устройства.</string>
+    <string name="settings_backup_encryption_key">Ключ шифрования</string>
+    <string name="settings_backup_import">Импорт</string>
+    <string name="settings_backup_delete_title">Удалить резервную копию</string>
+    <string name="settings_backup_delete_warning">Все данные резервной копии в облаке будут безвозвратно удалены. Это действие нельзя отменить.</string>
+    <!-- %1$s: the word the user must type, always "delete" -->
+    <string name="settings_backup_type_to_confirm">Введите «%1$s» для подтверждения:</string>
+    <string name="settings_backup_title">Резервная копия</string>
+    <string name="settings_backup_items">Элементы резервной копии</string>
+    <plurals name="settings_backup_recordings_count">
+        <item quantity="one">%1$d Р·Р°РїРёСЃСЊ РЅР° РІСЃРµС… СѓСЃС‚СЂРѕР№СЃС‚РІР°С…</item>
+        <item quantity="few">%1$d Р·Р°РїРёСЃРё РЅР° РІСЃРµС… СѓСЃС‚СЂРѕР№СЃС‚РІР°С…</item>
+        <item quantity="many">%1$d Р·Р°РїРёСЃРµР№ РЅР° РІСЃРµС… СѓСЃС‚СЂРѕР№СЃС‚РІР°С…</item>
+        <item quantity="other">%1$d Р·Р°РїРёСЃРё РЅР° РІСЃРµС… СѓСЃС‚СЂРѕР№СЃС‚РІР°С…</item>
+    </plurals>
+    <string name="settings_backup_recordings_count_unknown">— записей на всех устройствах</string>
+    <string name="settings_backup_id">ID: %1$s</string>
+    <string name="settings_backup_enabled">Резервное копирование включено</string>
+    <string name="settings_backup_enabled_subtitle">Автоматически синхронизировать записи с облаком</string>
+    <string name="settings_backup_download">Скачать полную резервную копию</string>
+    <string name="settings_backup_download_subtitle">Скачать все записи и данные в виде zip-файла</string>
+    <string name="settings_backup_delete_cloud">Удалить резервную копию в облаке</string>
+    <string name="settings_backup_delete_cloud_subtitle">Безвозвратно удалить все данные в облаке</string>
+    <string name="settings_backup_encryption">Шифрование</string>
+    <string name="settings_backup_generate_key">Создать ключ шифрования</string>
+    <string name="settings_backup_key_exists">Ключ уже есть</string>
+    <string name="settings_backup_key_generated_before">Ключ уже создавался, но его нет на этом устройстве — восстановите его</string>
+    <string name="settings_backup_create_key">Создать ключ шифрования</string>
+    <string name="settings_backup_restore_key">Восстановить ключ из менеджера паролей</string>
+    <string name="settings_backup_restore_key_subtitle">Взять ключ из Google Password Manager или связки ключей iCloud</string>
+    <string name="settings_backup_import_qr">Импортировать ключ из QR-кода</string>
+    <string name="settings_backup_import_qr_subtitle">Выбрать QR-код ключа из ваших фото</string>
+    <string name="settings_backup_enter_key">Ввести ключ вручную</string>
+    <string name="settings_backup_enter_key_subtitle">Введите или вставьте ключ шифрования в виде текста</string>
+    <string name="settings_backup_disable_encryption">Отключить шифрование</string>
+    <string name="settings_backup_enable_encryption">Включить шифрование</string>
+    <string name="settings_backup_encryption_on">Все новые загрузки шифруются</string>
+    <string name="settings_backup_encryption_off">Шифровать все записи перед загрузкой в облако</string>
+    <!-- Encryption -->
+    <string name="settings_encryption_not_backed_up_title">Ключ шифрования не сохранён в резервной копии</string>
+    <string name="settings_encryption_not_backed_up_message">Вы пытаетесь включить шифрование резервной копии, но ключ ещё не сохранён в связке ключей. Убедитесь, что вы сохранили ключ в виде QR-кода или скопировали его и сохранили в другом месте.</string>
+    <string name="settings_encryption_not_backed_up_warning">Если вы потеряете этот ключ, вы не сможете синхронизировать или восстановить что-либо из резервных копий и начнёте с нуля.</string>
+    <string name="settings_encryption_confirm_saved">Подтверждаю, мой ключ сохранён в другом месте</string>
+    <string name="settings_encryption_key_backup_title">Резервная копия ключа шифрования</string>
+    <string name="settings_encryption_key_backup_description">Надёжно сохраните этот ключ. Он понадобится для расшифровки резервных копий.</string>
+    <string name="settings_encryption_copy_key">Скопировать ключ</string>
+    <string name="settings_encryption_setup_title">Настройка шифрования резервных копий</string>
+    <string name="settings_encryption_setup_prompt">Создайте ключ шифрования, чтобы только вы могли читать свои резервные копии. Сохраните его копию, чтобы восстановить данные на другом устройстве.</string>
+    <string name="settings_encryption_setup_generating">Создаём ключ и сохраняем его в менеджере паролей…</string>
+    <string name="settings_encryption_setup_saved">Сохранено в менеджере паролей.</string>
+    <string name="settings_encryption_setup_qr_saved">QR-код ключа также сохранён в ваших фото.</string>
+    <string name="settings_encryption_setup_save_safe">Сохраните этот ключ в надёжном месте — он понадобится для восстановления резервных копий, и его нельзя восстановить.</string>
+    <string name="settings_encryption_setup_restoring">Ищем ключ в менеджере паролей…</string>
+    <string name="settings_encryption_setup_paste">Ключ был создан на другом устройстве и отсутствует в этом менеджере паролей. Вставьте ключ или импортируйте QR-код, сохранённый в ваших фото.</string>
+    <string name="settings_encryption_import_qr">Импортировать QR-код из фото</string>
+    <string name="settings_encryption_generate_key">Создать ключ</string>
+    <string name="settings_encryption_restore">Восстановить</string>
+    <!-- Speech -->
+    <string name="settings_speech_engine_platform">Распознавание речи iOS</string>
+    <string name="settings_speech_engine_remote_only">Только облако</string>
+    <string name="settings_speech_engine_remote_first">Облако с локальным резервом (рекомендуется)</string>
+    <string name="settings_speech_engine_local_first">Локально с резервом в облаке</string>
+    <string name="settings_speech_engine_local_only">Только локально</string>
+    <string name="settings_speech_engine_platform_detail">Приватно, остаётся на этом телефоне</string>
+    <string name="settings_speech_engine_remote_only_detail">Лучшая производительность, нужно подключение</string>
+    <string name="settings_speech_engine_download_detail">Требуется загрузка 400 МБ</string>
+    <string name="settings_speech_engine_local_only_detail">Полная приватность, требуется загрузка 400 МБ</string>
+    <string name="settings_speech_engine_unsupported">Это устройство не поддерживает локальное распознавание речи</string>
+    <string name="settings_speech_model_downloaded">Загружено</string>
+    <string name="settings_speech_model_download_size">Загрузка %1$d МБ</string>
+    <string name="settings_speech_language_not_selectable">Недоступно для этой речевой модели</string>
+    <string name="settings_speech_engine">Речевой движок</string>
+    <string name="settings_speech_language">Язык речи</string>
+    <string name="settings_speech_model">Речевая модель</string>
+    <string name="settings_speech_wispr">Облачное распознавание речи от Wispr Flow</string>
+    <string name="settings_speech_engine_sheet_subtitle">Выберите, что превращает записи в текст</string>
+    <string name="settings_speech_sign_in_required">Войдите, чтобы использовать облачное распознавание речи</string>
+    <string name="settings_speech_model_sheet_subtitle">Выберите модель, которая расшифровывает на этом телефоне</string>
+    <string name="settings_speech_downloading">Загрузка…</string>
+    <string name="settings_speech_delete_model">Удалить %1$s</string>
+    <string name="settings_speech_language_sheet_subtitle">Язык, на котором вы говорите при записи</string>
+    <string name="settings_speech_search_languages">Поиск языков</string>
+    <string name="settings_speech_download_required">Требуется загрузка</string>
+    <string name="settings_speech_download_lite">Скачать облегчённую модель: %1$d МБ</string>
+    <string name="settings_speech_download_offline">Скачать офлайн-модель: %1$d МБ</string>
+    <string name="settings_speech_download_message">Чтобы использовать офлайн-распознавание речи, сначала нужно скачать модель. Возможна плата за трафик, рекомендуется Wi-Fi.</string>
+    <string name="settings_speech_download_lite_message">Вашему устройству может не хватить ресурсов для больших моделей, будет использована модель с пониженной точностью.</string>
+    <!-- Add integration -->
+    <string name="settings_integration_add">Добавить интеграцию</string>
+    <string name="settings_integration_calendar">Календарь</string>
+    <string name="settings_integration_reminders">Напоминания</string>
+    <string name="settings_integration_notes">Заметки</string>
+    <string name="settings_integration_phone_calendar">Календарь телефона</string>
+    <string name="settings_integration_calendar_blocked">Доступ к календарю заблокирован. Разрешите приложению доступ к календарю в системных настройках и повторите попытку.</string>
+    <string name="settings_integration_calendar_not_granted">Доступ к календарю не предоставлен. Index может добавлять события в календарь только с этим разрешением.</string>
+    <string name="settings_integration_calendar_description">Подключите календарь телефона, чтобы Index мог добавлять события по вашей просьбе. Это даёт приложению доступ к календарю.</string>
+    <string name="settings_integration_calendar_connected">Календарь телефона подключён.</string>
+    <string name="settings_integration_sign_in_cancelled">Вход отменён.</string>
+    <string name="settings_integration_unknown_error">Неизвестная ошибка</string>
+    <string name="settings_integration_gtasks_description">Войдите через Google, чтобы синхронизировать напоминания с Google Tasks.</string>
+    <string name="settings_integration_signed_in">Вход выполнен.</string>
+    <string name="settings_integration_sign_in_error">Ошибка входа: %1$s</string>
+    <string name="settings_integration_sign_in_error_multiline">Ошибка входа:\n%1$s</string>
+    <string name="settings_integration_notion_no_page">Не найдена страница для заметок. Предоставьте доступ к одной странице в Notion для ваших заметок.</string>
+    <string name="settings_integration_notion_description">Войдите, чтобы отправлять заметки в Notion.</string>
+    <string name="settings_integration_obsidian_default_vault">Хранилище Obsidian</string>
+    <string name="settings_integration_obsidian_no_folder">Папка не выбрана.</string>
+    <string name="settings_integration_obsidian_description">Выберите папку хранилища Obsidian. Заметки будут записываться туда как файлы Markdown.</string>
+    <string name="settings_integration_obsidian_picking">Выбор…</string>
+    <string name="settings_integration_obsidian_pick_folder">Выбрать папку хранилища</string>
+    <string name="settings_integration_obsidian_vault_folder">ПАПКА ХРАНИЛИЩА</string>
+    <string name="settings_integration_obsidian_change">Изменить</string>
+    <string name="settings_integration_obsidian_how_saved">Как сохранять каждую заметку?</string>
+    <string name="settings_integration_obsidian_separate_file">Отдельный файл для каждой заметки</string>
+    <string name="settings_integration_obsidian_separate_file_description">Сохраняется в отдельный файл с отметкой времени</string>
+    <string name="settings_integration_obsidian_main_note">Добавлять в одну основную заметку</string>
+    <string name="settings_integration_obsidian_main_note_description">Всё добавляется в Pebble Index.md</string>
+    <string name="settings_integration_obsidian_existing_note">Добавлять в существующую заметку</string>
+    <string name="settings_integration_obsidian_existing_note_description">Добавлять в выбранную вами заметку</string>
+    <string name="settings_integration_obsidian_subfolder">Подпапка</string>
+    <string name="settings_integration_obsidian_subfolder_help">Папка внутри вашего хранилища. Создаётся, если её нет.</string>
+    <string name="settings_integration_obsidian_extra_tag">Дополнительный тег (необязательно)</string>
+    <string name="settings_integration_obsidian_extra_tag_placeholder">fleeting</string>
+    <string name="settings_integration_obsidian_extra_tag_help">Добавляется в frontmatter каждой новой заметки вместе с #index.</string>
+    <string name="settings_integration_obsidian_main_note_help">Создаёт Pebble Index.md в вашем хранилище, если его ещё нет.</string>
+    <string name="settings_integration_obsidian_note_path">Заметка для добавления</string>
+    <string name="settings_integration_obsidian_note_path_placeholder">Inbox/Index notes</string>
+    <string name="settings_integration_obsidian_note_path_help">Путь внутри хранилища, можно с подпапками. Создаётся, если его нет.</string>
+    <string name="settings_integration_error">Ошибка: %1$s</string>
+    <string name="settings_integration_tasker_not_installed">Tasker не установлен. Установите Tasker и повторите попытку.</string>
+    <string name="settings_integration_tasker_description">Отправляет ваши заметки и напоминания в Tasker в виде общего intent (text/plain), чтобы их можно было направить в любое приложение или действие.</string>
+    <string name="settings_integration_tasker_receive">Чтобы их получать, в Tasker:</string>
+    <!-- Tasker UI terms: Event, Received Share -->
+    <string name="settings_integration_tasker_step1">1.  Добавьте профиль, выберите Event → Received Share.</string>
+    <!-- Keep %rs_text unchanged: it is a Tasker variable name -->
+    <string name="settings_integration_tasker_step2">2.  Прикрепите задачу — ваш текст придёт в переменную %rs_text.</string>
+    <!-- Keep %rs_package_name and coredevices.coreapp unchanged -->
+    <string name="settings_integration_tasker_step3">3.  Необязательно: ограничьте его этим приложением с помощью %rs_package_name = coredevices.coreapp.</string>
+    <string name="settings_integration_tasker_connected">Tasker подключён. Выберите его для заметок или напоминаний в настройках Index.</string>
+    <!-- HTTP MCP server -->
+    <string name="settings_mcp_edit_title">Изменить сервер HTTP MCP</string>
+    <string name="settings_mcp_add_title">Добавить сервер HTTP MCP</string>
+    <string name="settings_mcp_name_invalid">Имя может содержать только буквы, цифры и символы - и _, до 32 символов</string>
+    <string name="settings_mcp_url">URL</string>
+    <string name="settings_mcp_fetching">Получение сведений о сервере...</string>
+    <string name="settings_mcp_unreachable">Не удалось подключиться к серверу: %1$s</string>
+    <string name="settings_mcp_unknown_error">неизвестная ошибка</string>
+    <string name="settings_mcp_server_title">Сервер: %1$s</string>
+    <string name="settings_mcp_description">Описание</string>
+    <string name="settings_mcp_description_placeholder">например, управляет светом, термостатом и интернетом для детей дома</string>
+    <string name="settings_mcp_description_help">Подсказывает ассистенту, для чего нужен этот сервер</string>
+    <!-- MCP transport type -->
+    <string name="settings_mcp_streamable">Streamable</string>
+    <string name="settings_mcp_auth_optional">Авторизация (необязательно)</string>
+    <string name="settings_mcp_auth_header">Заголовок авторизации</string>
+    <string name="settings_mcp_prompts">Промпты (выбрано %1$d из %2$d)</string>
+    <!-- %1$s: latitude, %2$s: longitude, %3$s: radius in meters -->
+    <string name="settings_geofence_coords">%1$s, %2$s (радиус %3$s м)</string>
+    <string name="settings_geofence_saved_places">Сохранённые места</string>
+    <string name="settings_geofence_none">Сохранённых мест пока нет, добавьте ниже.</string>
+    <string name="settings_geofence_delete_title">Удалить сохранённое место</string>
+    <string name="settings_geofence_delete_confirm">Удалить «%1$s»?</string>
+    <plurals name="settings_geofence_reminder_count">
+        <item quantity="one">%1$d РЅР°РїРѕРјРёРЅР°РЅРёРµ</item>
+        <item quantity="few">%1$d РЅР°РїРѕРјРёРЅР°РЅРёСЏ</item>
+        <item quantity="many">%1$d РЅР°РїРѕРјРёРЅР°РЅРёР№</item>
+        <item quantity="other">%1$d РЅР°РїРѕРјРёРЅР°РЅРёСЏ</item>
+    </plurals>
+    <!-- %1$s: place name, %2$s: e.g. "3 reminders" -->
+    <string name="settings_geofence_used_by">«%1$s» используется в %2$s. Вы можете удалить эти напоминания или убрать их привязку к месту.</string>
+    <string name="settings_geofence_delete_reminders">Удалить напоминания</string>
+    <string name="settings_geofence_remove_association">Убрать привязку</string>
+    <string name="settings_geofence_add_title">Добавить сохранённое место</string>
+    <string name="settings_geofence_edit_title">Изменить сохранённое место</string>
+    <string name="settings_geofence_address">Адрес</string>
+    <string name="settings_geofence_address_placeholder">Поиск адреса</string>
+    <string name="settings_geofence_address_not_found">Не удалось найти этот адрес.</string>
+    <string name="settings_geofence_radius">Радиус: %1$d м</string>
+</resources>

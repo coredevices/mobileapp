@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+    <string name="settings">Настройки</string>
+    <string name="light">Светлая</string>
+    <string name="dark">Тёмная</string>
+    <string name="black">Чёрная</string>
+    <string name="system">Системная</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">ОК</string>
+    <string name="save">Сохранить</string>
+    <string name="done">Готово</string>
+    <string name="delete">Удалить</string>
+    <string name="remove">Убрать</string>
+    <string name="search">Поиск</string>
+    <string name="search_ellipsis">Поиск…</string>
+    <string name="connect">Подключить</string>
+    <string name="disconnect">Отключить</string>
+    <string name="close">Закрыть</string>
+    <string name="retry">Повторить</string>
+    <string name="continue_action">Продолжить</string>
+    <string name="add">Добавить</string>
+    <string name="select">Выбрать</string>
+    <string name="error">Ошибка</string>
+    <string name="install">Установить</string>
+    <string name="download">Скачать</string>
+    <string name="refresh">Обновить</string>
+    <string name="none">Нет</string>
+    <string name="sign_in">Войти</string>
+    <string name="sign_out">Выйти</string>
+    <string name="name">Имя</string>
+    <string name="edit">Изменить</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
+    <string name="enable">Включить</string>
+    <string name="disable">Отключить</string>
+    <string name="next">Далее</string>
+    <string name="skip">Пропустить</string>
+    <string name="loading">Загрузка…</string>
+    <string name="automatic">Автоматически</string>
+    <string name="misc_report_a_bug">Сообщить об ошибке</string>
+    <!-- Model download dialog -->
+    <string name="misc_model_download_required">Требуется загрузка</string>
+    <string name="misc_model_downloading">Загрузка моделей</string>
+    <string name="misc_model_download_body">Для этой функции требуется загрузить дополнительные модели машинного обучения. Избегайте загрузки через лимитированное подключение.</string>
+    <string name="misc_model_download_slow">На медленном подключении это может занять несколько минут...</string>
+    <!-- Secondary (work/private) Android profile warning -->
+    <string name="misc_secondary_profile_title">Дополнительный профиль</string>
+    <string name="misc_secondary_profile_disable_sync">Отключить синхронизацию</string>
+    <string name="misc_secondary_profile_keep_sync">Оставить синхронизацию</string>
+    <!-- %1$s is misc_secondary_profile_body_bold, shown in bold -->
+    <string name="misc_secondary_profile_body">Это приложение работает в дополнительном профиле на этом телефоне, например в рабочем профиле, Secure Folder или Private Space. Если приложение уже настроено в другом профиле, %1$s\n\nОтключить синхронизацию Bluetooth для этого профиля, чтобы избежать конфликтов?</string>
+    <string name="misc_secondary_profile_body_bold">это нарушит связь с вашим Index 01.</string>
+    <!-- Sign in -->
+    <string name="misc_sign_in_unknown_error">Неизвестная ошибка</string>
+    <string name="misc_sign_in_network_error">Ошибка сети при входе</string>
+    <string name="misc_sign_in_existing_title">Войти в существующий аккаунт?</string>
+    <string name="misc_sign_in_existing_body">Этот аккаунт уже существует. При входе произойдёт переключение на него, а приложения и настройки, сохранённые как гость на этом устройстве, не перенесутся.</string>
+    <string name="misc_sign_in_anyway">Всё равно войти</string>
+    <!-- %1$s is a sign-in provider name, e.g. Google -->
+    <string name="misc_sign_in_unavailable">Вход через %1$s отключён в этой сборке</string>
+    <string name="misc_sign_in_google">Войти через Google</string>
+    <string name="misc_sign_in_apple">Войти через Apple</string>
+    <string name="misc_sign_in_github">Войти через GitHub</string>
+    <!-- Android app update notification -->
+    <string name="misc_app_update_title">Доступно обновление приложения Pebble</string>
+    <string name="misc_app_update_text">Обновите приложение Pebble!</string>
+    <string name="misc_app_update_channel_name">Обновления приложения</string>
+    <string name="misc_app_update_channel_description">Обновления приложения Pebble</string>
+    <string name="misc_webview_stopped_responding">Страница перестала отвечать</string>
+    <!-- Permission names and why the app needs them -->
+    <string name="permission_name_location">Геолокация</string>
+    <string name="permission_name_background_location">Геолокация в фоне</string>
+    <string name="permission_name_post_notifications">Показ уведомлений</string>
+    <string name="permission_name_bluetooth">Bluetooth</string>
+    <string name="permission_name_read_call_log">Пропущенные звонки</string>
+    <string name="permission_name_calendar">Календарь</string>
+    <string name="permission_name_contacts">Контакты</string>
+    <string name="permission_name_read_phone_state">Звонки</string>
+    <string name="permission_name_read_notifications">Чтение уведомлений</string>
+    <string name="permission_name_record_audio">Запись звука</string>
+    <string name="permission_name_speech_recognizer">Распознавание речи</string>
+    <string name="permission_name_external_storage">Внешнее хранилище</string>
+    <string name="permission_name_set_alarms">Установка будильников</string>
+    <string name="permission_name_battery_optimization">Исключение из оптимизации батареи</string>
+    <string name="permission_name_beeper">Доступ к Beeper</string>
+    <string name="permission_name_reminders">Доступ к напоминаниям</string>
+    <string name="permission_name_alarm_kit">Таймеры и будильники</string>
+    <string name="permission_description_location">Для работы циферблатов, использующих геолокацию, например для погоды</string>
+    <string name="permission_description_background_location">Для работы циферблатов, использующих геолокацию, например для погоды, пока приложение Pebble работает в фоне</string>
+    <string name="permission_description_post_notifications">Уведомлять о новых обновлениях ПО для Pebble и показывать состояние подключения</string>
+    <string name="permission_description_bluetooth">Для подключения к Pebble</string>
+    <string name="permission_description_read_call_log">Для доступа к журналу вызовов, чтобы показывать пропущенные звонки на часах</string>
+    <string name="permission_description_calendar">Чтобы показывать события календаря на часах и отвечать на приглашения</string>
+    <string name="permission_description_contacts">Чтобы показывать, кто звонит, и фильтровать уведомления по контактам</string>
+    <string name="permission_description_read_phone_state">Чтобы показывать звонки на часах</string>
+    <string name="permission_description_read_notifications">Чтобы показывать уведомления на часах</string>
+    <string name="permission_description_record_audio">Для записи заметок вручную на этом устройстве</string>
+    <string name="permission_description_speech_recognizer">Для расшифровки записей на этом устройстве</string>
+    <string name="permission_description_external_storage">Для хранения записей</string>
+    <string name="permission_description_set_alarms">Чтобы уведомлять о срабатывании напоминания</string>
+    <string name="permission_description_battery_optimization">Для обработки записей в фоне</string>
+    <string name="permission_description_beeper">Для отправки сообщений через Beeper</string>
+    <string name="permission_description_reminders">Для создания напоминаний</string>
+    <string name="permission_description_alarm_kit">Для установки таймеров и будильников</string>
+    <string name="relative_time_just_now">только что</string>
+    <plurals name="relative_time_minutes_ago">
+        <item quantity="one">%1$d РјРёРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="few">%1$d РјРёРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="many">%1$d РјРёРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="other">%1$d РјРёРЅ РЅР°Р·Р°Рґ</item>
+    </plurals>
+    <!-- Short form, e.g. "3h ago" -->
+    <plurals name="relative_time_hours_ago">
+        <item quantity="one">%1$d С‡ РЅР°Р·Р°Рґ</item>
+        <item quantity="few">%1$d С‡ РЅР°Р·Р°Рґ</item>
+        <item quantity="many">%1$d С‡ РЅР°Р·Р°Рґ</item>
+        <item quantity="other">%1$d С‡ РЅР°Р·Р°Рґ</item>
+    </plurals>
+    <!-- Short form, e.g. "2d ago" -->
+    <plurals name="relative_time_days_ago">
+        <item quantity="one">%1$d РґРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="few">%1$d РґРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="many">%1$d РґРЅ РЅР°Р·Р°Рґ</item>
+        <item quantity="other">%1$d РґРЅ РЅР°Р·Р°Рґ</item>
+    </plurals>
+</resources>

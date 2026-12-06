@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="misc_model_notif_downloading_title">Загрузка модели</string>
+    <string name="misc_model_notif_downloading_text">Загрузка модели: %1$s.\nЭто может занять несколько минут...</string>
+    <string name="misc_model_notif_downloaded_title">Модель загружена</string>
+    <string name="misc_model_notif_downloaded_text">Модель успешно загружена: %1$s</string>
+    <string name="misc_model_notif_failed_title">Не удалось загрузить модель</string>
+    <string name="misc_model_notif_timed_out_text">Время загрузки истекло: %1$s</string>
+    <string name="misc_model_notif_failed_text">Не удалось загрузить модель: %1$s</string>
+    <string name="misc_model_notif_paused_title">Загрузка модели приостановлена</string>
+    <string name="misc_model_notif_error_title">Ошибка загрузки модели</string>
+    <string name="misc_model_notif_cancelled_title">Загрузка модели отменена</string>
+    <string name="misc_model_notif_paused_text">Загрузка приостановлена из-за состояния сети.</string>
+    <string name="misc_model_notif_stop_timeout_text">Время ожидания загрузки модели истекло: %1$s.</string>
+    <string name="misc_model_notif_cancelled_text">Загрузка отменена.</string>
+    <string name="misc_model_notif_channel_name">Загрузка моделей</string>
+    <string name="misc_model_notif_channel_description">Ход загрузки речевых и языковых моделей</string>
+    <string name="bug_report_channel_name">Обработка отчётов об ошибках</string>
+    <string name="bug_report_channel_description">Показывает ход обработки отчётов об ошибках</string>
+    <string name="pebble_service_channel_name">Служба Pebble</string>
+    <string name="pebble_service_notification_text">Поддержание подключения к Pebble</string>
+    <string name="bug_report_service_title">Отчёт об ошибке</string>
+    <string name="bug_report_service_creating">Создание отчёта об ошибке...</string>
+</resources>
