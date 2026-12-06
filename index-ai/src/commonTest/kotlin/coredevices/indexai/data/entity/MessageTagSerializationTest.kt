@@ -22,6 +22,21 @@ class MessageTagSerializationTest {
     }
 
     @Test
+    fun answerTagRoundTripsWithSources() {
+        val sources = listOf(
+            AnswerSource(title = "Forecast", siteName = "Weather", url = "https://weather.example/today", favicon = "https://weather.example/icon.png"),
+            AnswerSource(title = "Almanac", url = "https://almanac.example"),
+        )
+        val message = ConversationMessageDocument(
+            role = MessageRole.assistant,
+            content = "Sunny",
+            messageTags = listOf(MessageTag.AnswerResponse(itemId = "item-1", sources = sources, cliffsnotes = "Sunny")),
+        )
+        val json = JsonSnake.encodeToString(ConversationMessageDocument.serializer(), message)
+        assertEquals(message, JsonSnake.decodeFromString(ConversationMessageDocument.serializer(), json))
+    }
+
+    @Test
     fun untaggedMessageOmitsTheField() {
         val json = JsonSnake.encodeToString(
             ConversationMessageDocument.serializer(),

@@ -6,6 +6,7 @@ import coredevices.indexai.data.entity.FunctionToolCall
 import coredevices.indexai.data.entity.MessageContentPart
 import coredevices.indexai.data.entity.MessageRole
 import coredevices.indexai.data.entity.ToolCall
+import coredevices.ring.agent.CoarseLocation
 import coredevices.ring.agent.ToolDeclaration
 import coredevices.ring.api.DecisionQuestion
 import coredevices.ring.api.DecisionResult
@@ -14,6 +15,7 @@ import coredevices.ring.api.NenyaModel
 import coredevices.ring.api.OpenAIConversationMessage
 import coredevices.ring.api.RunResponse
 import coredevices.ring.api.RunResult
+import coredevices.ring.api.SearchResult
 import io.ktor.http.HttpStatusCode
 import kotlinx.datetime.TimeZone
 import kotlinx.io.IOException
@@ -104,4 +106,7 @@ class FakeNenyaClient : NenyaClient {
         questions: Map<String, DecisionQuestion>,
         model: String?,
     ): DecisionResult = error("No fake decision configured")
+
+    override suspend fun search(query: String, location: CoarseLocation?): SearchResult =
+        error("No fake search configured")
 }

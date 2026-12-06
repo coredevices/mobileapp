@@ -86,6 +86,7 @@ import coredevices.indexai.database.dao.RecordingToolMessage
 import coredevices.ring.ui.components.ShimmerText
 import coredevices.ring.ui.components.feed.RecordingActionChip
 import coredevices.ring.ui.components.recording.RecordingTraceTimeline
+import coredevices.ring.ui.components.recording.SearchAnswerCard
 import coredevices.ring.ui.components.recording.ToolCallGroup
 import coredevices.ring.ui.components.recording.ToolConfirmationCard
 import coredevices.ring.ui.theme.IndexTheme
@@ -659,6 +660,7 @@ private fun AssistantTurn(
             turn.parts.forEachIndexed { i, part ->
                 when (part) {
                     is AssistantPart.Reply -> ReplyBubble(part.text, onCopied)
+                    is AssistantPart.Answer -> SearchAnswerCard(part, onCopied)
                     is AssistantPart.Actions -> FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),

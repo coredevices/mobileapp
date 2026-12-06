@@ -132,6 +132,7 @@ class FullFeedViewModel(
             val recording: LocalRecording,
             val transcription: String,
             val retryEntry: RecordingEntryEntity?,
+            /** A search's one-line answer, shown in place of its chip. */
             val assistantReply: String?,
             val chips: List<RecordingAction>,
             /** Message from the last failed action (e.g. a missing permission). */
@@ -209,14 +210,15 @@ class FullFeedViewModel(
                 val matchedAction = actions.any { match(it.label) || match(it.searchText) }
                 if (q.isNotEmpty() && !matchedRec && !matchedAction) continue
 
+                val answer = actions.lastOrNull { it.cliffsnotes != null }
                 flushPendingBefore(r.localTimestamp)
                 emitDayDivider(r.localTimestamp)
                 out += Entry.RecordingRow(
                     recording = r,
                     transcription = transcription,
                     retryEntry = retryEntry,
-                    assistantReply = null, // wire when we mirror assistantReply onto LocalRecording
-                    chips = actions.filterNot { it.failed }.take(8),
+                    assistantReply = answer?.cliffsnotes,
+                    chips = actions.filterNot { it.failed || it === answer }.take(8),
                     // A retryable transcription failure means the agent never ran
                     // this time round; any stored failure is from an earlier
                     // attempt, so don't surface it.

@@ -57,11 +57,25 @@ sealed class MessageTag {
     /**
      * The assistant's final message answers the user's query rather than reporting an action.
      * @param itemId The answer feed item, when one was created (only search answers have one)
+     * @param sources The web pages found for a search answer
+     * @param cliffsnotes The answer in one line, when the message content opens with it and says more
      */
     @Serializable
     @SerialName("AnswerResponse")
-    data class AnswerResponse(val itemId: String? = null) : MessageTag()
+    data class AnswerResponse(
+        val itemId: String? = null,
+        val sources: List<AnswerSource> = emptyList(),
+        val cliffsnotes: String? = null,
+    ) : MessageTag()
 }
+
+@Serializable
+data class AnswerSource(
+    val title: String,
+    val siteName: String? = null,
+    val url: String,
+    val favicon: String? = null,
+)
 
 @Serializable
 @Entity(

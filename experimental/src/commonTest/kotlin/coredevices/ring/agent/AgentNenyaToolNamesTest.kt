@@ -13,6 +13,7 @@ import coredevices.ring.api.DecisionResult
 import coredevices.ring.api.NenyaClient
 import coredevices.ring.api.NenyaModel
 import coredevices.ring.api.RunResult
+import coredevices.ring.api.SearchResult
 import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -37,6 +38,8 @@ class AgentNenyaToolNamesTest {
             questions: Map<String, DecisionQuestion>,
             model: String?,
         ): DecisionResult = error("not called")
+
+        override suspend fun search(query: String, location: CoarseLocation?): SearchResult = error("not called")
     }
 
     private class TestAgent : AgentNenya(UnusedNenyaClient, "", NenyaModel.Default, emptyList()) {

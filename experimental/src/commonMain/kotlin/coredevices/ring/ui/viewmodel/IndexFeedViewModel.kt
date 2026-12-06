@@ -324,7 +324,7 @@ class IndexFeedViewModel(
                     UiState.RecordingPeek(
                         recording = rec,
                         transcription = transcriptionByRec[rec.id].orEmpty(),
-                        primaryChip = primary?.label ?: "No action taken",
+                        primaryChip = primary?.let { it.cliffsnotes ?: it.label } ?: "No action taken",
                         orphan = primary == null,
                         retryEntry = retryEntry,
                         // A retryable transcription failure means the agent

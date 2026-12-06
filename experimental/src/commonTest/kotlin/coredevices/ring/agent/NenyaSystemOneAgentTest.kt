@@ -9,8 +9,10 @@ import coredevices.ring.api.DecisionQuestion
 import coredevices.ring.api.DecisionResponse
 import coredevices.ring.api.DecisionResult
 import coredevices.ring.api.NenyaClient
+import coredevices.ring.api.NenyaError
 import coredevices.ring.api.NenyaModel
 import coredevices.ring.api.RunResult
+import coredevices.ring.api.SearchResult
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -44,6 +46,8 @@ class NenyaSystemOneAgentTest {
             this.model = model
             return result
         }
+
+        override suspend fun search(query: String, location: CoarseLocation?): SearchResult = error("not called")
     }
 
     private fun ok(answers: Map<String, DecisionAnswer>) =
@@ -112,6 +116,23 @@ class NenyaSystemOneAgentTest {
         )
 
         assertFailsWith<SystemOneException> { agent.decide("hi") { yesNo("q") } }
+    }
+
+    @Test
+    fun failureNamesNenyasCodeAndRequest() = runTest {
+        val response = DecisionResponse(
+            success = false,
+            message = "Invalid decision request: no criteria",
+            error = NenyaError("invalid_decision_request", requestId = "abc123"),
+        )
+        val agent = NenyaSystemOneAgent(DecidingNenyaClient(DecisionResult(HttpStatusCode.BadRequest, response)))
+
+        val thrown = assertFailsWith<SystemOneException> { agent.decide("hi") { yesNo("q") } }
+        assertEquals(
+            "Decision request failed: 400 Bad Request (code=invalid_decision_request, request=abc123): " +
+                "Invalid decision request: no criteria",
+            thrown.message,
+        )
     }
 
     @Test

@@ -9,6 +9,7 @@ import coreapp.ring.generated.resources.tool_call_loading_mcp
 import coreapp.ring.generated.resources.tool_call_loaded_mcp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import coredevices.indexai.data.entity.AnswerSource
 import coredevices.indexai.data.entity.ConversationMessageDocument
 import coredevices.indexai.data.entity.ConversationMessageEntity
 import coredevices.indexai.data.entity.FunctionToolCall
@@ -149,6 +150,49 @@ class ConversationTurnsTest {
             turn.parts.filterIsInstance<AssistantPart.Actions>(),
         )
         assertTrue(turn.parts.none { it is AssistantPart.ToolCalls })
+    }
+
+    @Test
+    fun searchAnswerIsSplitIntoHeadlineAndDetailWithOneChipPerSite() {
+        val sources = listOf(
+            AnswerSource("Stage 21", "Cycling News", "https://www.cyclingnews.example/stage-21"),
+            AnswerSource("Standings", "Cycling News", "https://www.cyclingnews.example/gc", "https://imgs.example/cn.png"),
+            AnswerSource("Tour de France", null, "https://www.encyclopedia.example/tour"),
+        )
+        val tagged = message(
+            ConversationMessageDocument(
+                role = MessageRole.assistant,
+                content = "Pogačar won.\n\nIt was his fifth title.",
+                messageTags = listOf(MessageTag.AnswerResponse(sources = sources, cliffsnotes = "Pogačar won.")),
+            )
+        )
+        val answer = assistantTurn(conversationTurns(listOf(user("who won?"), tagged), emptyMap())).parts.single()
+        assertEquals(
+            AssistantPart.Answer(
+                headline = "Pogačar won.",
+                detail = "It was his fifth title.",
+                sites = listOf(
+                    CitedSite("Cycling News", "https://www.cyclingnews.example/stage-21", "https://imgs.example/cn.png"),
+                    CitedSite("encyclopedia.example", "https://www.encyclopedia.example/tour", null),
+                ),
+            ),
+            answer,
+        )
+        assertEquals("Pogačar won.\n\nIt was his fifth title.", assertIs<AssistantPart.Answer>(answer).text)
+    }
+
+    @Test
+    fun searchAnswerShowsAtMostSixSites() {
+        val sources = (1..8).map { AnswerSource("Page $it", "Site $it", "https://site$it.example") }
+        val tagged = message(
+            ConversationMessageDocument(
+                role = MessageRole.assistant,
+                content = "Answer.",
+                messageTags = listOf(MessageTag.AnswerResponse(sources = sources)),
+            )
+        )
+        val answer = assistantTurn(conversationTurns(listOf(user("q"), tagged), emptyMap())).parts.single()
+        assertEquals((1..6).map { "Site $it" }, assertIs<AssistantPart.Answer>(answer).sites.map { it.name })
     }
 
     @Test

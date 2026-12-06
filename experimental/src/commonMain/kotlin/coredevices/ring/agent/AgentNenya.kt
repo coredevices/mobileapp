@@ -13,7 +13,7 @@ import coredevices.mcp.client.compositeName
 import coredevices.mcp.data.ToolCallResult
 import coredevices.ring.api.NenyaClient
 import coredevices.ring.api.NenyaModel
-import io.ktor.http.isSuccess
+import coredevices.ring.api.RunResult
 import kotlinx.io.IOException
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerializationException
@@ -139,14 +139,7 @@ open class AgentNenya(
         } catch (e: IOException) {
             throw AgentNetworkException("Network error when running agent: ${e.message}", e)
         }
-        if (!resp.statusCode.isSuccess()) {
-            if (resp.statusCode.value in 501..504) {
-                throw AgentNetworkException("Network error at gateway when running agent: ${resp.statusCode} (${resp.response?.message})")
-            } else {
-                throw Exception("Failed to run agent: ${resp.statusCode} (${resp.response?.message})")
-            }
-        }
-        return resp.response?.conversation?.last()!!.toConversationMessage(resp.response.language_model_used)
+        return resp.turnOrThrow()
     }
 
     override fun decodeToolCalls(
@@ -175,6 +168,15 @@ open class AgentNenya(
 
     override fun encodeToolResultContent(result: ToolCallResult): String =
         buildJsonObject { put("result", result.resultString) }.toString()
+}
+
+/** The assistant's turn in a run reply. A failure throws, as [AgentNetworkException] when retrying may help. */
+internal fun RunResult.turnOrThrow(): ConversationMessageDocument {
+    val turn = response?.conversation?.lastOrNull()
+    if (!succeeded || response == null || turn == null) {
+        throw toException("running agent")
+    }
+    return turn.toConversationMessage(response.language_model_used)
 }
 
 @Serializable

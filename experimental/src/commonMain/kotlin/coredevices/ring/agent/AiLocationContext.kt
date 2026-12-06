@@ -20,8 +20,11 @@ fun locationContext(latitude: Double, longitude: Double): String {
         "Only use this if the request depends on location (e.g. weather or nearby places); otherwise ignore it."
 }
 
+/** A position already rounded by [coarsenCoordinate]. */
+data class CoarseLocation(val latitude: Double, val longitude: Double)
+
 /**
- * Supplies the user's coarse current location as a context line for the AI call
+ * Supplies the user's coarse current location for the AI call
  */
 class LLMLocationProvider(
     private val permissionProvider: HackyPermissionRequesterProvider,
@@ -29,16 +32,20 @@ class LLMLocationProvider(
 ) {
     private val logger = Logger.withTag("AiLocationProvider")
 
-    suspend fun currentLocationContext(): String? {
+    suspend fun currentLocationContext(): String? =
+        currentLocation()?.let { locationContext(it.latitude, it.longitude) }
+
+    suspend fun currentLocation(): CoarseLocation? {
         if (!permissionProvider.get().hasPermission(Permission.Location)) return null
         val result = try {
-            geolocation.getCurrentPosition(maximumAge = 1.hours, timeout = 1.seconds, highAccuracy = false)
+            geolocation.getCurrentPosition(maximumAge = 1.hours, timeout = 2.seconds, highAccuracy = false)
         } catch (e: Exception) {
             logger.w(e) { "Failed to get current location" }
             null
         } ?: return null
         return when (result) {
-            is GeolocationPositionResult.Success -> locationContext(result.latitude, result.longitude)
+            is GeolocationPositionResult.Success ->
+                CoarseLocation(coarsenCoordinate(result.latitude), coarsenCoordinate(result.longitude))
             is GeolocationPositionResult.Error -> {
                 logger.w { "Failed to get current location: ${result.message}" }
                 null
