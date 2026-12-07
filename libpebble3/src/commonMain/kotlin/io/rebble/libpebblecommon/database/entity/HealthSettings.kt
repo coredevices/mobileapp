@@ -256,6 +256,10 @@ internal data class ActivityPrefsValue(
     val birthYear: Int? = null, // Phone-only; the watch only knows ageYears
     val gender: HealthGender = HealthGender.Female,
 ) {
+    /** The watch doesn't know the birth year: keep the stored one unless the watch changed the age. */
+    fun withBirthYearFrom(stored: ActivityPrefsValue?): ActivityPrefsValue =
+        copy(birthYear = stored?.birthYear?.takeIf { stored.ageYears == ageYears })
+
     /** Derives age from birth year, or birth year from age if it isn't known yet. */
     fun withBirthYear(currentYear: Int): ActivityPrefsValue = when (birthYear) {
         null -> copy(birthYear = currentYear - ageYears)

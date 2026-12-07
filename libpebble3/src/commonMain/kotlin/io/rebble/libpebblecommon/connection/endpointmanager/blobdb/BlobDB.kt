@@ -21,6 +21,7 @@ import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.database.dao.VibePatternDao
 import io.rebble.libpebblecommon.database.dao.WatchPrefRealDao
 import io.rebble.libpebblecommon.database.dao.WeatherAppRealDao
+import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntryDao
 import io.rebble.libpebblecommon.database.dao.HealthSettingsEntryRealDao
 import io.rebble.libpebblecommon.database.entity.HealthStatDao
@@ -316,6 +317,16 @@ internal class BlobDB(
         }
     }
 
+    // Inserts into the legacy HealthParams DB come back from the watch as changes made on the watch.
+    private fun insertDatabaseFor(database: BlobDatabase, params: ValueParams): BlobDatabase =
+        if (database == BlobDatabase.HealthParams &&
+            watchReceivesWatchPrefs(params.capabilities, params.libPebbleConfigFlow.value)
+        ) {
+            BlobDatabase.WatchPrefs
+        } else {
+            database
+        }
+
     private fun loadDevicePreviousSettingsSyncState() =
         settings.decodeValue(PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS, DevicesWhichHaveSyncedSettings(emptySet()))
 
@@ -350,10 +361,11 @@ internal class BlobDB(
             logger.d { "handleInsert: value is null: ${db.databaseId()} $keyString" }
             return
         }
+        val database = insertDatabaseFor(db.databaseId(), params)
         if (notificationConfigFlow.value.obfuscateContent) {
-            logger.d("insert: ${db.databaseId()} $key ($keyString) hashcode: ${item.recordHashcode}")
+            logger.d("insert: $database $key ($keyString) hashcode: ${item.recordHashcode}")
         } else {
-            logger.d("insert: ${db.databaseId()} $keyString - $item")
+            logger.d("insert: $database $keyString - $item")
         }
         val timestamp = item.record.timestamp()
         val command = when {
@@ -361,7 +373,7 @@ internal class BlobDB(
                 logger.v { "inserting with timestamp: $timestamp" }
                 BlobCommand.InsertWithTimestampCommand(
                     token = generateToken(),
-                    database = db.databaseId(),
+                    database = database,
                     key = key,
                     value = value,
                     timestamp = timestamp,
@@ -369,7 +381,7 @@ internal class BlobDB(
             }
             timestamp == null || db.databaseId().supportsLegacyInsert -> BlobCommand.InsertCommand(
                 token = generateToken(),
-                database = db.databaseId(),
+                database = database,
                 key = key,
                 value = value,
             )
