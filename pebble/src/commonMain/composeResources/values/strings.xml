@@ -1136,8 +1136,6 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_sign_in_pebble_desc">Sign in to backup your Pebble account to backup apps, settings, etc</string>
     <string name="settings_sign_out_rebble">Sign Out - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Sign out of your Rebble account</string>
-    <string name="settings_foreground_service">Foreground Service</string>
-    <string name="settings_foreground_service_desc">Show foreground service notification to keep app alive in background</string>
     <string name="settings_download_in_background">Download in Background</string>
     <string name="settings_download_in_background_desc">When an app you've used gets an update, download it in the background so it is ready for next launch</string>
     <string name="settings_wifi_only">Wi-Fi Only</string>

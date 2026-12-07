@@ -115,7 +115,6 @@ data class CoreConfig(
     val obfuscateSensitiveLogs: Boolean = true,
     val hidePermissionWarningBadges: Boolean = false,
     val showAppUpdatedBadge: Boolean = true,
-    val androidForegroundServiceForWatchConnectionV2: Boolean = true,
     val showWatchConnectionDebugInfo: Boolean = false,
     val showIndexBatteryLife: Boolean = true,
     /** Stops the ring scan/sync loop, for when another profile's app instance owns the ring. */

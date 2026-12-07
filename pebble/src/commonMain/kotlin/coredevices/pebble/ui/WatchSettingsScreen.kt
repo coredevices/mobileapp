@@ -177,8 +177,6 @@ import coreapp.pebble.generated.resources.settings_enable_weather
 import coreapp.pebble.generated.resources.settings_enable_weather_desc
 import coreapp.pebble.generated.resources.settings_error_starting_download
 import coreapp.pebble.generated.resources.settings_error_try_again
-import coreapp.pebble.generated.resources.settings_foreground_service
-import coreapp.pebble.generated.resources.settings_foreground_service_desc
 import coreapp.pebble.generated.resources.settings_gender
 import coreapp.pebble.generated.resources.settings_health_platform_sync_desc
 import coreapp.pebble.generated.resources.settings_gender_female
@@ -2639,21 +2637,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                     isDebugSetting = true,
-                ),
-                basicSettingsToggleItem(
-                    title = SettingsText(Res.string.settings_foreground_service),
-                    description = SettingsText(Res.string.settings_foreground_service_desc),
-                    topLevelType = TopLevelType.Phone,
-                    section = Section.General,
-                    checked = coreConfig.androidForegroundServiceForWatchConnectionV2,
-                    onCheckChanged = {
-                        coreConfigHolder.update(
-                            coreConfig.copy(
-                                androidForegroundServiceForWatchConnectionV2 = it,
-                            )
-                        )
-                    },
-                    show = { pebbleFeatures.supportsForegroundService() },
                 ),
                 navBarNav?.let {basicSettingsActionItem(
                     title = SettingsText("Show Watch Onboarding"),
