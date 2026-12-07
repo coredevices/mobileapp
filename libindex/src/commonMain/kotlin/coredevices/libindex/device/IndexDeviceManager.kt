@@ -172,6 +172,10 @@ class IndexDeviceManager(
             .onEach { (old, new) ->
                 logger.d { "Paired ring changed from $old to $new" }
                 prefs.setRingPairingKeyHash(null)
+                if (old != null && new == null) {
+                    logger.d { "Ring unpaired, retiring in-flight transfers" }
+                    transferRepo.markTransfersAsPreviousIndexIteration()
+                }
                 // remove old if it isnt the same as new, otherwise keep it to avoid UI flickering
                 if (old != null && old != new) {
                     logger.d { "Removing old from list" }
