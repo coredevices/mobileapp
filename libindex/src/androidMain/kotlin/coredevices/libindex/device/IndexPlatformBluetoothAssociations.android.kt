@@ -18,6 +18,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.GlobalScope
@@ -39,6 +40,17 @@ actual class IndexPlatformBluetoothAssociations(
     actual val associations: StateFlow<List<IndexAssociation>?> = _associations.asStateFlow()
     private val _bondStateChanges = MutableSharedFlow<IndexBondStateUpdate>(extraBufferCapacity = 5, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     actual val bondStateChanges: Flow<IndexBondStateUpdate> = _bondStateChanges.asSharedFlow()
+    private val _keyMissingEvents = MutableSharedFlow<IndexIdentifier>(extraBufferCapacity = 5, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    actual val keyMissingEvents: Flow<IndexIdentifier> = _keyMissingEvents.asSharedFlow()
+    private val keyMissingReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+            val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+            logger.i { "Received key missing: ${device?.address ?: "<No address>"}" }
+            val address = device?.address ?: return
+            _keyMissingEvents.tryEmit(IndexIdentifier.fromPlatformAddress(address))
+        }
+    }
     private val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED).apply {
         addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
     }
@@ -129,6 +141,14 @@ actual class IndexPlatformBluetoothAssociations(
 
     actual fun init(bluetoothPermissionChanged: Flow<Boolean>) {
         context.registerReceiver(this, filter)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            ContextCompat.registerReceiver(
+                context,
+                keyMissingReceiver,
+                IntentFilter(BluetoothDevice.ACTION_KEY_MISSING),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
         updateAssociations()
         bluetoothPermissionChanged.onEach {
             if (it) {

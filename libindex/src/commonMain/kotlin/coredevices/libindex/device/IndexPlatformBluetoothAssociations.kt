@@ -11,6 +11,8 @@ expect class IndexPlatformBluetoothAssociations {
     /** Null until the bond list has actually been read; an empty list means nothing is bonded. */
     val associations: StateFlow<List<IndexAssociation>?>
     val bondStateChanges: Flow<IndexBondStateUpdate>
+    /** The OS failed to encrypt a link because the peer no longer has the key for our bond. */
+    val keyMissingEvents: Flow<IndexIdentifier>
     fun init(bluetoothPermissionChanged: Flow<Boolean>)
 
     /**

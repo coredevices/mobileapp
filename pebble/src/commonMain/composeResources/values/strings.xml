@@ -54,6 +54,7 @@
     <!-- Ring connection state -->
     <string name="watches_ring_ready">Ready</string>
     <string name="watches_ring_pairing_failure">Pairing failure</string>
+    <string name="watches_ring_pairing_incomplete">Pairing incomplete. Press button on device &amp; try again.</string>
     <string name="watches_ring_pairing">Pairing...</string>
     <!-- Button: pair the ring -->
     <string name="watches_ring_pair">Pair</string>

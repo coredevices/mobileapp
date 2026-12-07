@@ -25,11 +25,14 @@ import coredevices.ring.database.Preferences
 import coredevices.libindex.database.repository.RingTransferRepository
 import coredevices.libindex.device.DiscoveredIndexDevice
 import coredevices.libindex.device.IndexDeviceManager
+import coredevices.libindex.device.IndexIdentifier
 import coredevices.libindex.device.IndexImage
+import coredevices.libindex.device.PAIRING_KEY_HASH_NONE
 import coredevices.libindex.device.isFailsafe
 import coredevices.ring.service.recordings.RecordingProcessingQueue
 import coredevices.ring.storage.RecordingStorage
 import coredevices.ring.util.trace.RingTraceSession
+import coredevices.util.CompanionDevice
 import coredevices.util.CoreConfigFlow
 import coredevices.util.Platform
 import coredevices.util.SecondaryProfileWarning
@@ -44,7 +47,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -59,6 +64,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
@@ -147,6 +153,20 @@ sealed interface RingEvent {
 
     data class BluetoothPeerPairingIssue(
         override val ringId: String,
+        /** The ring advertises no bond; a stale-bond removal may still follow and supersede this. */
+        val awaitingStaleBondCheck: Boolean = false,
+        val staleBondRemovalFailed: Boolean = false,
+        /** Set when [BrokenRingPairingDetector] classified the issue (iOS). */
+        val reason: StaleBondReason? = null,
+        val phoneMayHoldOldBond: Boolean = false,
+    ) : RingEvent
+
+    /** A pairing reported broken by [BrokenRingPairingDetector] works again. */
+    data class PairingRestored(override val ringId: String) : RingEvent
+
+    data class StaleBondRemoved(
+        override val ringId: String,
+        val ringWasReset: Boolean,
     ) : RingEvent
 
     data class CollectionsEvicted(
@@ -169,6 +189,7 @@ class RingSync(
     private val trace: RingTraceSession,
     private val deviceManager: IndexDeviceManager,
     private val batteryLifeStore: RingBatteryLifeStore,
+    private val brokenRingPairing: BrokenRingPairingDetector,
 ): KoinComponent {
     companion object {
         private val logger = Logger.withTag("RingSync")
@@ -185,6 +206,8 @@ class RingSync(
     private var lastConnectionActivity: TimeMark? = null
     private val saveSemaphore = Semaphore(permits = 8)
     private val pairingKeyMonitor = RingPairingKeyMonitor(prefs)
+    private val staleBondMutex = Mutex()
+    private val staleBondDetector = StaleRingBondDetector(prefs)
     private val _lastRing: MutableStateFlow<KMPHaversineSatellite?> = MutableStateFlow(null)
     val lastRing = _lastRing.asStateFlow()
 
@@ -269,15 +292,89 @@ class RingSync(
         val satellite = satelliteManager.lastRing.value?.takeIf { it.id.equals(advertisement.id, ignoreCase = true) }
             ?: satelliteManager.getSatelliteById(advertisement.id)
         val firmwareVersion = satellite?.state?.value?.firmwareVersion ?: return
-        if (pairingKeyMonitor.onAdvertisement(firmwareVersion, advertisement.pairingKeyHash)) {
-            _ringEvents.emit(RingEvent.BluetoothPeerPairingIssue(ringId = advertisement.id))
+        if (get<Platform>().isIOS) {
+            applyBrokenPairingChange(advertisement.id) {
+                brokenRingPairing.onAdvertisement(firmwareVersion, advertisement.pairingKeyHash)
+            }
+            return
         }
+        val mismatch = pairingKeyMonitor.onAdvertisement(firmwareVersion, advertisement.pairingKeyHash)
+        val staleBond = staleBondMutex.withLock {
+            staleBondDetector.onAdvertisement(firmwareVersion, advertisement.pairingKeyHash)
+        }
+        if (staleBond != null) {
+            logger.i { "Stale bond decision for ${advertisement.id} on advertisement ${advertisement.pairingKeyHash?.toPairingKeyHex()}: $staleBond" }
+            if (removeStaleBond(staleBond)) return
+            _ringEvents.emit(RingEvent.BluetoothPeerPairingIssue(ringId = advertisement.id, staleBondRemovalFailed = true))
+        } else if (mismatch) {
+            val awaitingStaleBondCheck = advertisement.pairingKeyHash == PAIRING_KEY_HASH_NONE &&
+                !get<CoreConfigFlow>().value.disableStaleRingBondRemoval
+            _ringEvents.emit(
+                RingEvent.BluetoothPeerPairingIssue(ringId = advertisement.id, awaitingStaleBondCheck = awaitingStaleBondCheck)
+            )
+        }
+    }
+
+    private suspend fun onKeyMissing(identifier: IndexIdentifier) {
+        if (!isPairedRing(identifier.asString)) {
+            logger.d { "Key missing for ${identifier.asString}, not the paired ring" }
+            return
+        }
+        if (get<CoreConfigFlow>().value.disableStaleRingBondRemoval) {
+            logger.i { "Key missing for paired ring ${identifier.asString}; stale bond removal disabled" }
+            return
+        }
+        val staleBond = staleBondMutex.withLock { staleBondDetector.onKeyMissing() }
+        if (staleBond == null) {
+            logger.i { "Key missing for paired ring ${identifier.asString}; no stale bond decision" }
+            return
+        }
+        logger.i { "Stale bond decision for ${identifier.asString} on key missing: $staleBond" }
+        if (!removeStaleBond(staleBond)) {
+            _ringEvents.emit(RingEvent.BluetoothPeerPairingIssue(ringId = identifier.asString, staleBondRemovalFailed = true))
+        }
+    }
+
+    private suspend fun applyBrokenPairingChange(ringId: String, decide: () -> BrokenRingPairingDetector.Change?) {
+        when (val change = staleBondMutex.withLock { decide() }) {
+            is BrokenRingPairingDetector.Change.Broken -> {
+                logger.w { "Pairing with $ringId looks broken (${change.reason}, phoneMayHoldOldBond=${change.phoneMayHoldOldBond}); holding back connections" }
+                _ringEvents.emit(
+                    RingEvent.BluetoothPeerPairingIssue(
+                        ringId = ringId,
+                        reason = change.reason,
+                        phoneMayHoldOldBond = change.phoneMayHoldOldBond,
+                    )
+                )
+            }
+            BrokenRingPairingDetector.Change.Restored -> {
+                logger.i { "Pairing with $ringId works again; connections resume" }
+                _ringEvents.emit(RingEvent.PairingRestored(ringId))
+            }
+            null -> {}
+        }
+    }
+
+    private suspend fun removeStaleBond(reason: StaleBondReason): Boolean {
+        val pairedId = prefs.ringPaired.value ?: return false
+        val removed = withContext(Dispatchers.IO) {
+            get<CompanionDevice>().removeBond(IndexIdentifier(pairedId))
+        }
+        logger.i { "removeBond($pairedId) for stale bond ($reason) returned $removed" }
+        if (removed) {
+            _ringEvents.emit(
+                RingEvent.StaleBondRemoved(ringId = pairedId, ringWasReset = reason == StaleBondReason.RingReset)
+            )
+        }
+        return removed
     }
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun startSyncJob(satelliteManager: KMPHaversineSatelliteManager) {
         logger.d { "startSyncJob()" }
         syncJob?.cancel()
+        // A restarted notification processor must not re-post the previous run's last event.
+        _ringEvents.resetReplayCache()
         if (get<Platform>().isIOS) {
             //XXX: Pre-initialize transcription servicRingSync.kte to reduce latency on first use for demo
             val transcriptionService = get<TranscriptionService>()
@@ -294,6 +391,20 @@ class RingSync(
             }
             launch {
                 satelliteManager.advertisements.collect { checkPairingKeyHash(satelliteManager, it) }
+            }
+            launch {
+                deviceManager.keyMissingEvents.collect { onKeyMissing(it) }
+            }
+            launch {
+                prefs.ringPaired.collect {
+                    staleBondMutex.withLock { staleBondDetector.reset() }
+                    applyBrokenPairingChange(it.orEmpty()) { brokenRingPairing.reset() }
+                }
+            }
+            launch {
+                prefs.ringPairingKeyHash.drop(1).collect {
+                    applyBrokenPairingChange(prefs.ringPaired.value.orEmpty()) { brokenRingPairing.reset() }
+                }
             }
             launch(Dispatchers.IO) {
                 lifetimeCollectionCount.debounce(1.seconds).collect {
@@ -355,6 +466,12 @@ class RingSync(
                             trace.markEvent("bluetooth_available")
                             logger.d { "Bluetooth is available, starting Ring sync job" }
                             satelliteManager.startScanning()
+                                .onEach { satelliteStatus ->
+                                    if (satelliteStatus is SatelliteStatus.Transferring) {
+                                        val transferStatus = satelliteStatus.transferStatus
+                                        buttonSequenceRecorder.onTransferStatus(transferStatus)
+                                    }
+                                }
                                 .flowOn(Dispatchers.IO)
                                 .catch {
                                     logger.e(it) { "Error during satellite scanning: ${it.message}" }
@@ -368,13 +485,14 @@ class RingSync(
                                         is SatelliteStatus.Transferring -> {
                                             logger.d { "Status ${satelliteStatus.transferStatus} $t lastRSSI = ${satelliteStatus.satellite.lastAdvertisement?.rssi} lastRxRSSI = ${satelliteStatus.satellite.state.value?.rxRSSI}" }
                                             val transferStatus = satelliteStatus.transferStatus
-                                            buttonSequenceRecorder.onTransferStatus(transferStatus)
                                             if (transferStatus !is TransferStatus.TransferFailed && isPairedRing(satelliteStatus.satellite.id)) {
+                                                applyBrokenPairingChange(satelliteStatus.satellite.id) { brokenRingPairing.onEncryptedLink() }
                                                 satelliteStatus.satellite.state.value?.firmwareVersion?.let { firmwareVersion ->
                                                     pairingKeyMonitor.onEncryptedLinkConfirmed(
                                                         firmwareVersion,
                                                         satelliteStatus.satellite.lastAdvertisement?.pairingKeyHash
                                                     )
+                                                    staleBondMutex.withLock { staleBondDetector.reset() }
                                                 }
                                             }
                                             if (transferStatus is TransferStatus.TransferComplete) {
@@ -899,6 +1017,9 @@ class RingSync(
                                                         "Satellite ${satelliteStatus.satellite.id} started firmware update to version ${satelliteStatus.newVersion} isFailsafe = $isFailsafe"
                                                     }
                                                     deviceManager.markFirmwareUpdatingState(satelliteStatus.satellite, isUpdating = true)
+                                                    if (isPairedRing(satelliteStatus.satellite.id)) {
+                                                        pairingKeyMonitor.onFirmwareUpdated(satelliteStatus.newVersion)
+                                                    }
                                                     if (isFailsafe && transferRange != null) {
                                                         logger.e {
                                                             "Satellite is in failsafe mode but we have an active transfer range, transfer might be interrupted. Marking current transfer as failed and clearing transfer range."
@@ -939,6 +1060,9 @@ class RingSync(
                                                         "Satellite ${satelliteStatus.satellite.id} firmware update to version ${satelliteStatus.newVersion} succeeded"
                                                     }
                                                     deviceManager.markFirmwareUpdatingState(satelliteStatus.satellite, isUpdating = false)
+                                                    if (isPairedRing(satelliteStatus.satellite.id)) {
+                                                        pairingKeyMonitor.onFirmwareUpdated(satelliteStatus.newVersion)
+                                                    }
                                                     _ringEvents.emit(
                                                         RingEvent.FirmwareUpdate.Success(
                                                             ringId = satelliteStatus.satellite.id,
@@ -953,6 +1077,9 @@ class RingSync(
                                                         "Satellite ${satelliteStatus.satellite.id} firmware update to version ${satelliteStatus.newVersion} failed"
                                                     }
                                                     deviceManager.markFirmwareUpdatingState(satelliteStatus.satellite, isUpdating = false)
+                                                    if (isPairedRing(satelliteStatus.satellite.id)) {
+                                                        pairingKeyMonitor.onFirmwareUpdated(satelliteStatus.newVersion)
+                                                    }
                                                     _ringEvents.emit(
                                                         RingEvent.FirmwareUpdate.Failed(
                                                             ringId = satelliteStatus.satellite.id,
@@ -988,12 +1115,25 @@ class RingSync(
                                             logger.e {
                                                 "Satellite ${satelliteStatus.satellite.id} Bluetooth failure: ${satelliteStatus.reason}"
                                             }
-                                            if (satelliteStatus.reason == BluetoothFailureReason.PeerRemovedPairingInformation) {
+                                            // iOS reports this for pairing errors that turn out not to be; there the detector below decides.
+                                            if (!get<Platform>().isIOS && satelliteStatus.reason == BluetoothFailureReason.PeerRemovedPairingInformation) {
                                                 _ringEvents.emit(
                                                     RingEvent.BluetoothPeerPairingIssue(
                                                         ringId = satelliteStatus.satellite.id,
                                                     )
                                                 )
+                                            }
+                                            if (get<Platform>().isIOS && isPairedRing(satelliteStatus.satellite.id)) {
+                                                applyBrokenPairingChange(satelliteStatus.satellite.id) {
+                                                    when (satelliteStatus.reason) {
+                                                        BluetoothFailureReason.PeerRemovedPairingInformation ->
+                                                            brokenRingPairing.onPeerRemovedPairingInformation()
+                                                        BluetoothFailureReason.LinkSetupFailed,
+                                                        BluetoothFailureReason.AuthenticationFailure ->
+                                                            brokenRingPairing.onLinkSetupFailed()
+                                                        BluetoothFailureReason.Unknown -> null
+                                                    }
+                                                }
                                             }
                                         }
                                     }

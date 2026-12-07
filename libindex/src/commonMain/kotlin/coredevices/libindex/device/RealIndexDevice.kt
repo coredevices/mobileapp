@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 class RealIndexDevice(
     override val identifier: IndexIdentifier,
@@ -31,7 +32,9 @@ class RealPairableIndexDevice(
     override val rssi: Int,
     override val name: String,
     override val pairingState: IndexPairingState,
-    override val currentImage: IndexImage
+    override val currentImage: IndexImage,
+    override val pairingKeyHash: Int?,
+    override val lastAdvertisedAt: Instant?,
 ): IndexDevice by indexDevice, PairableIndexDevice {
     override suspend fun pair(): IndexPairingResult {
         return indexPairing.pairDevice(this)
@@ -110,7 +113,9 @@ class IndexDeviceFactory(
                     scanResult.rssi,
                     name,
                     pairingState,
-                    scanResult.currentImage
+                    scanResult.currentImage,
+                    scanResult.pairingKeyHash,
+                    scanResult.receivedAt,
                 )
                 IndexImage.Failsafe -> RealDiscoveredIndexDevice(
                     base,

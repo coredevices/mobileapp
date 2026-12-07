@@ -1,6 +1,7 @@
 package coredevices.ring.service
 
 import coredevices.libindex.database.BasePreferences
+import coredevices.libindex.device.PAIRING_KEY_HASH_NONE
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
@@ -92,6 +93,30 @@ class RingPairingKeyMonitorTest {
         assertNull(prefs.ringPairingKeyHash.value)
         prefs.setRingPairingKeyHash(0x1234)
         assertFalse(monitor.onAdvertisement(fw, null))
+    }
+
+    @Test
+    fun confirmedLinkAdvertisingNoBondForgetsStoredHash() {
+        monitor.onEncryptedLinkConfirmed(fw, 0x1234)
+        monitor.onEncryptedLinkConfirmed(fw, PAIRING_KEY_HASH_NONE)
+        assertNull(prefs.ringPairingKeyHash.value)
+        assertFalse(monitor.onAdvertisement(fw, PAIRING_KEY_HASH_NONE))
+    }
+
+    @Test
+    fun firmwareUpdateForgetsStoredHash() {
+        monitor.onEncryptedLinkConfirmed(fw, 0x1234)
+        monitor.onFirmwareUpdated("3.89.0")
+        assertNull(prefs.ringPairingKeyHash.value)
+        assertFalse(monitor.onAdvertisement("3.89.0", PAIRING_KEY_HASH_NONE))
+        monitor.onEncryptedLinkConfirmed("3.94.0", 0xABCD)
+        assertEquals(0xABCD, prefs.ringPairingKeyHash.value)
+    }
+
+    @Test
+    fun storedNoBondHashIsNotExpected() {
+        prefs.setRingPairingKeyHash(PAIRING_KEY_HASH_NONE)
+        assertFalse(monitor.onAdvertisement(fw, 0xABCD))
     }
 
     @Test

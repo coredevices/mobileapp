@@ -90,6 +90,8 @@ enum class WeatherUnit(val code: String) {
 data class CoreConfig(
     val ignoreOtherPebbleApps: Boolean = false,
     val disableCompanionDeviceManager: Boolean = false,
+    /** Stops removing the phone's bond when the OS reports the paired ring lost its key (ring reset). */
+    val disableStaleRingBondRemoval: Boolean = false,
     val weatherPinsV2: Boolean = true,
     val fetchWeather: Boolean = true,
     val disableFirmwareUpdateNotifications: Boolean = false,

@@ -58,31 +58,36 @@ import coredevices.ring.ui.navigation.RingRoutes
 import coredevices.ring.util.trace.RingTraceSession
 import coredevices.util.BugReportContext
 import coredevices.util.Platform
-import coredevices.util.isAndroid
 import coredevices.util.transcription.LocalTranscriptionService
 import coredevices.util.transcription.SpeechModelPrompt
 import io.ktor.http.encodeURLParameter
 import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -95,6 +100,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.getString
@@ -135,6 +141,8 @@ sealed interface NotificationProgress {
 internal const val SPEECH_MODEL_PROMPT_NOTIFICATION_ID = 5
 internal const val LEGACY_DESTINATION_NOTIFICATION_ID = 6
 internal val COLLECTIONS_EVICTED_NOTIFICATION_ID = "index_collections_evicted".hashCode()
+// Shared so a stale-bond notification replaces an earlier pairing-issue one for the same reset.
+internal val PAIRING_ISSUE_NOTIFICATION_ID = "index_pairing_issue".hashCode()
 
 expect class PlatformIndexNotificationManager{
     fun notify(notification: GenericNotification)
@@ -155,11 +163,14 @@ class IndexNotificationManager(
 ) {
     companion object {
         private val logger = Logger.withTag("IndexNotificationManager")
-        private const val DEEP_LINK_URI = "pebble://navbar/index"
+        internal const val DEEP_LINK_URI = "pebble://navbar/index"
+        /** The Watches tab, where a ring is removed and paired. */
+        internal const val WATCHES_DEEP_LINK_URI = "pebble://show-watches"
         private const val FAQ_URL = "https://help.repebble.com/en/articles/15900461-index-01-faq-and-tips"
-        private const val RESET_URL = "https://help.repebble.com/en/articles/15724430-hard-resets-how-to-fix-most-problems-on-index-01"
+        internal const val RESET_URL = "https://help.repebble.com/en/articles/15724430-hard-resets-how-to-fix-most-problems-on-index-01"
         private val BUG_REPORT_DEBOUNCE = 1.minutes
         private val PAIRING_ISSUE_DEBOUNCE = 30.minutes
+        private val STALE_BOND_CHECK_HOLD = 5.seconds
         private val SPEECH_MODEL_PROMPT_DEBOUNCE = 5.minutes
         private val LEGACY_DESTINATION_DEBOUNCE = 24.hours
         private val ACTION_NOTIFICATION_TIMEOUT = 5.minutes
@@ -168,7 +179,8 @@ class IndexNotificationManager(
     private val inflightNotificationJobs = mutableMapOf<Long, Job?>()
     private val inflightNotifications = mutableMapOf<Long, InflightIndexNotification>()
     private var lastBugReportPrompt: Instant? = null
-    private var lastPairingIssuePrompt: Instant? = null
+    private val pairingIssueMutex = Mutex()
+    private val pairingIssueDebounce = PairingIssueDebounce(PAIRING_ISSUE_DEBOUNCE)
     private var lastSpeechModelPrompt: Pair<SpeechModelPrompt, Instant>? = null
     private val transferToRecordingId = mutableMapOf<Long, Long?>()
 
@@ -614,11 +626,8 @@ class IndexNotificationManager(
     suspend fun processRingSyncTransferNotifications(events: Flow<RingEvent>) = coroutineScope {
         launch { processFirmwareUpdateNotifications(events) }
         launch { processCollectionsEvictedNotifications(events) }
-        // Skip pairing issue notifications on iOS - we seem to get false positives from the OS
-        // causing confusion/spam
-        if (platform.isAndroid) {
-            launch { processPairingIssueNotifications(events) }
-        }
+        launch { processPairingIssueNotifications(events) }
+        launch { cancelPairingIssueOnRepair() }
     }
 
     // The processing queue retries a recording while its model is missing, so the same prompt
@@ -648,31 +657,59 @@ class IndexNotificationManager(
         }
     }
 
-    // Leading-edge debounce: the ring scans continuously, so a lost pairing can be
-    // reported repeatedly. Notify once, then suppress repeats for a window.
+    // One collector for both events so they are posted in the order they happened; they share
+    // a notification id.
     private suspend fun processPairingIssueNotifications(events: Flow<RingEvent>) {
-        events.filterIsInstance<RingEvent.BluetoothPeerPairingIssue>()
-            .collect {
-                val now = Clock.System.now()
-                lastPairingIssuePrompt?.let { last ->
-                    if (now - last < PAIRING_ISSUE_DEBOUNCE) {
-                        logger.d { "Skipping pairing issue notification; last sent at $lastPairingIssuePrompt" }
-                        return@collect
+        pairingNotificationEvents(events, STALE_BOND_CHECK_HOLD).collect { event ->
+            pairingIssueMutex.withLock {
+                when (event) {
+                    is RingEvent.StaleBondRemoved -> {
+                        logger.i { "Posting stale bond removed notification for ${event.ringId} (ringWasReset=${event.ringWasReset})" }
+                        pairingIssueDebounce.onStaleBondRemoved(Clock.System.now())
+                        platformIndexNotificationManager.notify(staleBondRemovedNotification(event.ringWasReset))
                     }
+                    is RingEvent.BluetoothPeerPairingIssue -> {
+                        val notification = pairingIssueNotification(event, pairingIssueDebounce, Clock.System.now())
+                        if (notification == null) {
+                            logger.d { "Skipping pairing issue notification for ${event.ringId} (reason=${event.reason}); last sent at ${pairingIssueDebounce.lastPosted}" }
+                            return@withLock
+                        }
+                        logger.i { "Posting pairing issue notification for ${event.ringId} (staleBondRemovalFailed=${event.staleBondRemovalFailed})" }
+                        platformIndexNotificationManager.notify(
+                            GenericNotification(
+                                id = PAIRING_ISSUE_NOTIFICATION_ID,
+                                title = getString(Res.string.index_notif_pairing_title),
+                                contentText = getString(Res.string.index_notif_pairing_text),
+                                inProgress = null,
+                                localOnly = false,
+                                deepLink = RESET_URL,
+                                channel = IndexNotificationChannel.Problem
+                            )
+                        )
+                    }
+                    is RingEvent.PairingRestored -> {
+                        logger.i { "Pairing with ${event.ringId} works again; cancelling pairing issue notification" }
+                        pairingIssueDebounce.onRingPaired()
+                        platformIndexNotificationManager.cancel(PAIRING_ISSUE_NOTIFICATION_ID)
+                    }
+                    else -> {}
                 }
-                lastPairingIssuePrompt = now
-                logger.d { "Sending pairing issue notification" }
-                platformIndexNotificationManager.notify(
-                    GenericNotification(
-                        id = nextNotificationId(),
-                        title = getString(Res.string.index_notif_pairing_title),
-                        contentText = getString(Res.string.index_notif_pairing_text),
-                        inProgress = null,
-                        localOnly = false,
-                        deepLink = RESET_URL,
-                        channel = IndexNotificationChannel.Problem
-                    )
-                )
+            }
+        }
+    }
+
+    private suspend fun cancelPairingIssueOnRepair() {
+        prefs.ringPaired
+            .map { it != null }
+            .distinctUntilChanged()
+            .drop(1)
+            .filter { it }
+            .collect {
+                pairingIssueMutex.withLock {
+                    logger.i { "Ring paired again; cancelling pairing issue notification" }
+                    pairingIssueDebounce.onRingPaired()
+                    platformIndexNotificationManager.cancel(PAIRING_ISSUE_NOTIFICATION_ID)
+                }
             }
     }
 
@@ -722,6 +759,109 @@ class IndexNotificationManager(
             }
     }
 }
+
+/**
+ * Leading-edge debounce for the shared pairing issue notification: the ring scans continuously,
+ * so a lost pairing can be reported repeatedly. The stale-bond notification, and a classified one
+ * (raised once per change of cause), take the slot of any earlier post, and a failed stale-bond
+ * removal always gets through.
+ */
+internal class PairingIssueDebounce(private val window: Duration) {
+    var lastPosted: Instant? = null
+        private set
+
+    fun onPairingIssue(now: Instant, staleBondRemovalFailed: Boolean): Boolean {
+        val last = lastPosted
+        if (!staleBondRemovalFailed && last != null && now - last < window) return false
+        lastPosted = now
+        return true
+    }
+
+    fun onStaleBondRemoved(now: Instant) {
+        lastPosted = now
+    }
+
+    fun onRingPaired() {
+        lastPosted = null
+    }
+}
+
+/**
+ * Pairing issue and stale-bond events, in order. A pairing issue raised while a stale-bond removal
+ * may still follow is held for [hold] and dropped if any later event arrives first.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun pairingNotificationEvents(events: Flow<RingEvent>, hold: Duration): Flow<RingEvent> =
+    events
+        .filter {
+            it is RingEvent.BluetoothPeerPairingIssue || it is RingEvent.StaleBondRemoved || it is RingEvent.PairingRestored
+        }
+        .transformLatest { event ->
+            if (event is RingEvent.BluetoothPeerPairingIssue && event.awaitingStaleBondCheck) delay(hold)
+            emit(event)
+        }
+
+internal fun staleBondRemovedNotification(ringWasReset: Boolean): GenericNotification = GenericNotification(
+    id = PAIRING_ISSUE_NOTIFICATION_ID,
+    title = if (ringWasReset) "Index 01 was reset" else "Index 01 paired elsewhere",
+    contentText = if (ringWasReset) {
+        "Your Index 01 was reset. Open the app to pair it again."
+    } else {
+        "Your Index 01 is now paired to another phone."
+    },
+    deepLink = IndexNotificationManager.DEEP_LINK_URI,
+)
+
+/**
+ * The notification for a pairing issue, or null to skip it. A classified issue (iOS) is raised once per change of
+ * cause, so it is always posted. An unclassified one (Android) is debounced.
+ */
+internal fun pairingIssueNotification(
+    event: RingEvent.BluetoothPeerPairingIssue,
+    debounce: PairingIssueDebounce,
+    now: Instant,
+): GenericNotification? {
+    event.reason?.let { reason ->
+        debounce.onStaleBondRemoved(now)
+        return brokenPairingNotification(reason, event.phoneMayHoldOldBond)
+    }
+    if (!debounce.onPairingIssue(now, event.staleBondRemovalFailed)) return null
+    return GenericNotification(
+        id = PAIRING_ISSUE_NOTIFICATION_ID,
+        title = "Index 01 Pairing Issue",
+        contentText = "Your Index 01 requires re-pairing to function correctly. Tap for info.",
+        inProgress = null,
+        localOnly = false,
+        deepLink = IndexNotificationManager.RESET_URL
+    )
+}
+
+/** For a pairing [BrokenRingPairingDetector] found broken (iOS, so the wording names the iPhone). */
+internal fun brokenPairingNotification(reason: StaleBondReason, phoneMayHoldOldBond: Boolean): GenericNotification =
+    when (reason) {
+        StaleBondReason.RingReset -> GenericNotification(
+            id = PAIRING_ISSUE_NOTIFICATION_ID,
+            title = "Index 01 was reset",
+            contentText = if (phoneMayHoldOldBond) {
+                "Your Index 01 was reset. Forget it in your iPhone's Bluetooth settings, then pair it again in the app."
+            } else {
+                "Your Index 01 was reset. Pair it again in the app."
+            },
+            deepLink = IndexNotificationManager.WATCHES_DEEP_LINK_URI,
+        )
+        StaleBondReason.PairedElsewhere -> GenericNotification(
+            id = PAIRING_ISSUE_NOTIFICATION_ID,
+            title = "Index 01 paired elsewhere",
+            contentText = "Your Index 01 is paired with another device. Reset it to use it with this iPhone.",
+            deepLink = IndexNotificationManager.RESET_URL,
+        )
+        StaleBondReason.PhoneLostPairing -> GenericNotification(
+            id = PAIRING_ISSUE_NOTIFICATION_ID,
+            title = "Index 01 pairing lost",
+            contentText = "Your iPhone no longer has the pairing for Index 01. Reset the ring, then pair it again in the app.",
+            deepLink = IndexNotificationManager.RESET_URL,
+        )
+    }
 
 internal suspend fun legacyDestinationNotification(provider: IntegrationProvider): GenericNotification = GenericNotification(
     id = LEGACY_DESTINATION_NOTIFICATION_ID,

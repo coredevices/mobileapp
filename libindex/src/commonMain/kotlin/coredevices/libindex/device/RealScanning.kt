@@ -6,6 +6,7 @@ import com.juul.kable.Scanner
 import coredevices.haversine.KMPHaversineAdvertisement
 import coredevices.haversine.fingerprintMatchesFailsafe
 import coredevices.haversine.fingerprintMatchesPTF
+import coredevices.haversine.pairingKeyHashOf
 import coredevices.libindex.Scanning
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
@@ -77,6 +79,8 @@ class RealScanning(
                             rssi = it.rssi,
                             currentImage = currentImage,
                             manufacturerData = manufacturerData,
+                            pairingKeyHash = pairingKeyHashOf(fingerprint),
+                            receivedAt = Clock.System.now(),
                         )
                     )
                 }
