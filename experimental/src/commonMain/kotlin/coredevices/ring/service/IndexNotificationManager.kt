@@ -114,7 +114,9 @@ data class GenericNotification(
 enum class IndexNotificationChannel {
     Default,
     /** Notifications showing the action taken for a recording (e.g. "Noted"). */
-    IndexAction
+    IndexAction,
+    /** Something is wrong with the ring and the user has to act (e.g. re-pair). */
+    Problem
 }
 
 data class NotificationAction(
@@ -585,7 +587,8 @@ class IndexNotificationManager(
                 reportText?.let {
                     append("&text=${reportText.encodeURLParameter()}")
                 }
-            }
+            },
+            channel = IndexNotificationChannel.Problem
         )
         platformIndexNotificationManager.notify(notif)
     }
@@ -658,6 +661,7 @@ class IndexNotificationManager(
                     }
                 }
                 lastPairingIssuePrompt = now
+                logger.d { "Sending pairing issue notification" }
                 platformIndexNotificationManager.notify(
                     GenericNotification(
                         id = nextNotificationId(),
@@ -665,7 +669,8 @@ class IndexNotificationManager(
                         contentText = getString(Res.string.index_notif_pairing_text),
                         inProgress = null,
                         localOnly = false,
-                        deepLink = RESET_URL
+                        deepLink = RESET_URL,
+                        channel = IndexNotificationChannel.Problem
                     )
                 )
             }

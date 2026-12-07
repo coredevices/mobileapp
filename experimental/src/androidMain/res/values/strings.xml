@@ -17,4 +17,6 @@
     <string name="inference_notification_title">Processing speech…</string>
     <string name="index_transfer_channel_name">Index Recordings</string>
     <string name="index_action_channel_name">Index Action</string>
+    <string name="index_problem_channel_name">Index Problem Alerts</string>
+    <string name="index_problem_channel_description">Alerts for problems with your Index 01 device or connection</string>
 </resources>
