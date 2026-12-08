@@ -35,7 +35,7 @@ import kotlin.time.Instant
 class RingOtaTest {
 
     private class FakeEngDashOtaApi(
-        private val result: EngDashLatestResult? = null,
+        var result: EngDashLatestResult? = null,
         private val error: Exception? = null,
     ) : EngDashOtaApi {
         data class Call(
@@ -64,6 +64,8 @@ class RingOtaTest {
     }
 
     private val firmwareBody = "firmware-blob"
+    private val manifest = """{"firmwareVersionMajor":3,"firmwareVersionMinor":90}"""
+    private val downgradeManifest = """{"firmwareVersionMajor":3,"firmwareVersionMinor":90,"allowDowngrade":true}"""
     private val artifactUrl = "https://example.com/fw/index01.bin"
     private val defaultHwVersion = "index01_1-0"
 
@@ -84,13 +86,18 @@ class RingOtaTest {
         SystemFileSystem.delete(cacheDir, false)
     }
 
-    private fun latestResult(artifacts: List<EngDashArtifact> = listOf(EngDashArtifact(artifactUrl))) =
-        EngDashLatestResult(version = "v1.3.0", artifacts = artifacts)
+    private fun latestResult(
+        artifacts: List<EngDashArtifact> = listOf(EngDashArtifact(artifactUrl)),
+        isDowngrade: Boolean = false,
+    ) = EngDashLatestResult(version = "v1.3.0", isDowngrade = isDowngrade, artifacts = artifacts)
 
-    private fun httpClient(status: HttpStatusCode = HttpStatusCode.OK) = HttpClient(MockEngine { request ->
+    private fun httpClient(
+        status: HttpStatusCode = HttpStatusCode.OK,
+        body: String = firmwareBody,
+    ) = HttpClient(MockEngine { request ->
         if (status.value in 200..299) {
             assertEquals(artifactUrl, request.url.toString())
-            respond(firmwareBody)
+            respond(body)
         } else {
             respondError(status)
         }
@@ -276,6 +283,33 @@ class RingOtaTest {
         clock.now += 31.minutes
         assertEquals(firmwareBody, ota.getLatestFirmware("SN123", "AABBCCDDEEFF", 1 to 0, "1.2.3"))
         assertEquals(2, api.calls.size)
+    }
+
+    @Test
+    fun `marks the manifest when the server flags a downgrade`() = runTest {
+        val api = FakeEngDashOtaApi(result = latestResult(isDowngrade = true))
+        val ota = ringOta(api, httpClient(body = manifest))
+
+        assertEquals(downgradeManifest, ota.getLatestFirmware("SN123", "AABBCCDDEEFF", 1 to 0, "3.95"))
+        awaitCacheWrites()
+        assertEquals(manifest, readCache())
+
+        clock.now += 29.minutes
+        assertEquals(downgradeManifest, ota.getLatestFirmware("SN123", "AABBCCDDEEFF", 1 to 0, "3.95"))
+        assertEquals(1, api.calls.size)
+    }
+
+    @Test
+    fun `stops marking the manifest once the server no longer flags a downgrade`() = runTest {
+        val api = FakeEngDashOtaApi(result = latestResult(isDowngrade = true))
+        val ota = ringOta(api, httpClient(body = manifest))
+
+        ota.getLatestFirmware("SN123", "AABBCCDDEEFF", 1 to 0, "3.95")
+        awaitCacheWrites()
+
+        api.result = null
+        clock.now += 31.minutes
+        assertEquals(manifest, ota.getLatestFirmware("SN123", "AABBCCDDEEFF", 1 to 0, "3.90"))
     }
 
     @Test

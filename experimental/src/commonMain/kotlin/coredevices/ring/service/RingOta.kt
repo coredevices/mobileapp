@@ -28,6 +28,10 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 import kotlinx.io.readString
 import kotlinx.io.writeString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -42,6 +46,8 @@ class RingOta(
     private val logger = Logger.withTag("RingOta")
     private val CACHED_FW_PREFIX = "ring_cached_fw"
     private var lastRefresh: Instant? = null
+    // Hardware version to the manifest the server marked as a downgrade at the last refresh
+    private var pendingDowngrade: Pair<String, String>? = null
     private val cacheMutex = Mutex()
 
     suspend fun resetCache() = withContext(Dispatchers.IO) {
@@ -88,6 +94,9 @@ class RingOta(
         }
     }
 
+    private fun allowDowngrade(manifest: String): String =
+        JsonObject(Json.parseToJsonElement(manifest).jsonObject + ("allowDowngrade" to JsonPrimitive(true))).toString()
+
     private suspend fun downloadArtifact(artifact: EngDashArtifact): String = withContext(Dispatchers.IO) {
         val resp = httpClient.get(Url(artifact.url))
         check(resp.status.isSuccess()) { "Ring fw download failed: ${resp.status}" }
@@ -123,13 +132,14 @@ class RingOta(
         // Don't bother checking again at all if we recently refreshed
         val timeSinceRefresh = clock.now() - (lastRefresh ?: Instant.DISTANT_PAST)
         if (cached != null && timeSinceRefresh < 30.minutes) {
-            return cached
+            return pendingDowngrade?.takeIf { it.first == hardwareVersionFmt }?.second ?: cached
         } else if (cached == null && timeSinceRefresh < 1.minutes) { // Rate limit ourselves since haversine will request on every advertisement
             return null
         }
         logger.d { "Last refresh was $timeSinceRefresh ago. Attempting cache refresh" }
 
         lastRefresh = clock.now()
+        pendingDowngrade = null
         // Errors / up to date can return cached file to make sure we're always able to restore quickly & offline
         val result = try {
             otaApi.getLatestFirmware(
@@ -161,7 +171,11 @@ class RingOta(
             scope.launch { // Save/update cache
                 saveCache(data, hardwareVersionFmt)
             }
-            return data
+            if (result.isDowngrade) {
+                allowDowngrade(data).also { pendingDowngrade = hardwareVersionFmt to it }
+            } else {
+                data
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
