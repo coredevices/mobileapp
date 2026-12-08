@@ -57,6 +57,7 @@ class NotificationDecisionTest {
         name = "Contact",
         muteState = muteState,
         vibePatternName = null,
+        hasPhoneNumber = false,
     )
 
     private fun notification(

@@ -121,6 +121,14 @@ internal interface LockerEntryRealDao : LockerEntryDao {
         updateSync(syncLimit)
     }
 
+    /** Inserts [entry] at [nextId]'s position, moving that app and the ones after it down one. */
+    @Transaction
+    suspend fun insertBefore(entry: LockerEntry, nextId: Uuid, syncLimit: Int) {
+        val orderIndex = getEntry(nextId)?.orderIndex ?: entry.orderIndex
+        incrementOrderIndexes(orderIndex, Int.MAX_VALUE, entry.type)
+        insertOrReplaceAndOrder(entry.copy(orderIndex = orderIndex), syncLimit)
+    }
+
     @Transaction
     suspend fun setOrder(id: Uuid, orderIndex: Int, syncLimit: Int) {
         val entry = getEntry(id) ?: return

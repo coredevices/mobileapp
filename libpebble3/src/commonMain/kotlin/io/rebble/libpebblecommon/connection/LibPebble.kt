@@ -1,5 +1,7 @@
 package io.rebble.libpebblecommon.connection
 
+import io.rebble.libpebblecommon.chat.Chat
+import io.rebble.libpebblecommon.chat.ChatManager
 import androidx.paging.PagingSource
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.ErrorTracker
@@ -118,7 +120,7 @@ public sealed class PebbleConnectionEvent {
 public interface LibPebble : Scanning, RequestSync, LockerApi, NotificationApps, CallManagement, Calendar,
     OtherPebbleApps, PKJSToken, Watches, Errors, Contacts, AnalyticsEvents, HealthApi, WatchPrefs,
     SystemGeolocation, Timeline, Vibrations, Weather, HealthDataApi, Plugins, AppPermissionsApi,
-    PluginFileAccessApi, NotificationReplies, AppDataUsageApi, PluginActionLogApi {
+    PluginFileAccessApi, NotificationReplies, AppDataUsageApi, PluginActionLogApi, Chat {
     public fun init()
 
     public val config: StateFlow<LibPebbleConfig>
@@ -471,7 +473,11 @@ public interface LockerApi {
 }
 
 public interface Contacts {
-    public fun getContactsWithCounts(searchTerm: String, onlyNotified: Boolean): PagingSource<Int, ContactWithCount>
+    public fun getContactsWithCounts(
+        searchTerm: String,
+        onlyNotified: Boolean,
+        onlyWithPhoneNumber: Boolean = false,
+    ): PagingSource<Int, ContactWithCount>
     public fun getContact(id: String): Flow<ContactWithCount?>
     public fun updateContactState(contactId: String, muteState: MuteState, vibePatternName: String?)
     public suspend fun getContactImage(lookupKey: String): PebbleBitmap?
@@ -568,6 +574,7 @@ public class LibPebble3 internal constructor(
     pluginFileAccess: PluginFileAccess,
     private val notificationReplies: NotificationReplies,
     private val respectDoNotDisturbMigrator: RespectDoNotDisturbMigrator,
+    private val chatManager: ChatManager,
 ) : LibPebble, Scanning by scanning, RequestSync by webSyncManager, LockerApi by locker,
     NotificationApps by notificationApi, Calendar by phoneCalendarSyncer,
     OtherPebbleApps by otherPebbleApps, PKJSToken by jsTokenUtil, Watches by watchManager,
@@ -577,7 +584,7 @@ public class LibPebble3 internal constructor(
     HealthDataApi by health, Plugins by pluginClient,
     AppPermissionsApi by appPermissions, PluginFileAccessApi by pluginFileAccess,
     NotificationReplies by notificationReplies, AppDataUsageApi by appDataUsage,
-    PluginActionLogApi by pluginActionLog {
+    PluginActionLogApi by pluginActionLog, Chat by chatManager {
     private val logger = Logger.withTag("LibPebble3")
     private val initialized = AtomicBoolean(false)
 
@@ -610,6 +617,7 @@ public class LibPebble3 internal constructor(
         }
         locker.init(this)
         lockerPluginLoader.init()
+        chatManager.init()
 
         performPlatformSpecificInit()
     }
@@ -651,6 +659,7 @@ public class LibPebble3 internal constructor(
         missedCallSyncer.init()
         phoneContactsSyncer.init()
         watchManager.seedBondedWatchesIfNeeded()
+        chatManager.handlePermissionsGranted()
     }
 
     override fun checkForFirmwareUpdates(force: Boolean) {

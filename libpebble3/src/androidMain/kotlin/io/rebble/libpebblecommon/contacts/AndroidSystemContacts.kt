@@ -86,6 +86,7 @@ internal class AndroidSystemContacts(
                 arrayOf(
                     ContactsContract.Contacts.LOOKUP_KEY,
                     ContactsContract.Contacts.DISPLAY_NAME,
+                    ContactsContract.Contacts.HAS_PHONE_NUMBER,
                 ),
                 null,
                 null,
@@ -98,7 +99,8 @@ internal class AndroidSystemContacts(
         return cursor?.use { cursor ->
             val keyCol = cursor.getColumnIndex(ContactsContract.Contacts.LOOKUP_KEY)
             val nameCol = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
-            if (keyCol == -1 || nameCol == -1) {
+            val hasNumberCol = cursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER)
+            if (keyCol == -1 || nameCol == -1 || hasNumberCol == -1) {
                 logger.w { "Missing required columns in cursor" }
                 return emptyList()
             }
@@ -113,6 +115,7 @@ internal class AndroidSystemContacts(
                         SystemContact(
                             name = name,
                             key = key,
+                            hasPhoneNumber = cursor.getInt(hasNumberCol) != 0,
                         )
                     )
                 }

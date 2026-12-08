@@ -196,6 +196,8 @@ public data class NotificationConfig(
      * Shown under "Canned messages" in the watch action menu.
      */
     val cannedResponses: List<String> = listOf("Ok", "Yes", "No", "Call me", "Call you later"),
+    /** Replies offered by the watch's Chat app. */
+    val chatCannedResponses: List<String> = listOf("What's up?", "On the way!", "Ready?", "I'm here.", "Where are you?"),
 )
 
 internal class NotificationConfigFlow(val flow: StateFlow<LibPebbleConfig>) {

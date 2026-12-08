@@ -85,6 +85,7 @@
     <string name="permission_name_read_call_log">Missed Calls</string>
     <string name="permission_name_calendar">Calendar</string>
     <string name="permission_name_contacts">Contacts</string>
+    <string name="permission_name_send_sms">Send SMS</string>
     <string name="permission_name_read_phone_state">Phone Calls</string>
     <string name="permission_name_read_notifications">Read Notifications</string>
     <string name="permission_name_record_audio">Record Audio</string>
@@ -102,6 +103,7 @@
     <string name="permission_description_read_call_log">To access the call log - to show missed calls on the watch</string>
     <string name="permission_description_calendar">To show calendar events on the watch, and respond to invitations</string>
     <string name="permission_description_contacts">To show who is calling, and filter notifications by contact</string>
+    <string name="permission_description_send_sms">To send messages to your Chat contacts from your watch</string>
     <string name="permission_description_read_phone_state">To show phone calls on the watch</string>
     <string name="permission_description_read_notifications">To display notifications on the watch</string>
     <string name="permission_description_record_audio">To record manual local notes</string>

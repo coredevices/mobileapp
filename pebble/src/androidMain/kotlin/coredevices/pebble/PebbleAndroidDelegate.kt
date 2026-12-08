@@ -38,6 +38,7 @@ class PebbleAndroidDelegate(
             Permission.Calendar,
             Permission.Contacts,
             Permission.ReadPhoneState,
+            Permission.SendSms,
         )
     }
 }

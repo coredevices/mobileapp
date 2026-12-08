@@ -129,6 +129,11 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     }
     
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        // The Pebble Chat shortcut only runs on notifications that reach Notification Centre.
+        if notification.request.content.categoryIdentifier == "pebble_chat_trigger" {
+            completionHandler([.list])
+            return
+        }
         completionHandler([.alert, .sound, .badge])
     }
 

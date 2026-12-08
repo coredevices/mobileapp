@@ -201,6 +201,7 @@ private fun Permission.asAndroidPermissions(): List<String> = when (this) {
     )
 
     Permission.Contacts -> listOf(Manifest.permission.READ_CONTACTS)
+    Permission.SendSms -> listOf(Manifest.permission.SEND_SMS)
     Permission.ReadPhoneState -> listOf(Manifest.permission.READ_PHONE_STATE)
     Permission.ReadNotifications -> throw IllegalArgumentException("Shouldn't be calling this")
     Permission.RecordAudio -> listOf(Manifest.permission.RECORD_AUDIO)

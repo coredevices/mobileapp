@@ -153,6 +153,9 @@
     <!-- %1$s is a language name -->
     <string name="watch_onboarding_installed_language">Currently installed: %1$s</string>
     <string name="watch_onboarding_choose_language">Choose Language</string>
+    <string name="watch_onboarding_messaging">Send iMessages from your watch</string>
+    <string name="onboarding_setup_messaging">Set up messaging</string>
+    <string name="setup_messaging">Messaging</string>
     <string name="watch_onboarding_configure_watch">Configure your watch</string>
     <string name="watch_onboarding_speech_recognition">Speech Recognition</string>
     <string name="watch_onboarding_configure_more">Configure more in Settings</string>

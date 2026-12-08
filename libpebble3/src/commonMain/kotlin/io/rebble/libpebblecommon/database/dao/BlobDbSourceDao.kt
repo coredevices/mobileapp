@@ -3,6 +3,8 @@ package io.rebble.libpebblecommon.database.dao
 import androidx.room.Upsert
 import coredev.BlobDatabase
 import io.rebble.libpebblecommon.LibPebbleConfigFlow
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.packets.blobdb.BlobResponse
@@ -51,6 +53,8 @@ public data class ValueParams internal constructor(
     val firmwareVersion: FirmwareVersion,
     val vibePatternDao: VibePatternDao? = null,
     val notificationRuleDao: NotificationRuleDao? = null,
+    internal val chatRepliesDao: ChatRepliesEntryDao? = null,
+    internal val strings: LibPebbleStringsFlow? = null,
     val libPebbleConfigFlow: LibPebbleConfigFlow,
 )
 

@@ -13,6 +13,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.database.dao.ChatContactRealDao
 import io.rebble.libpebblecommon.database.dao.AppDataUsageDao
 import io.rebble.libpebblecommon.database.dao.CalendarDao
 import io.rebble.libpebblecommon.database.dao.ContactDao
@@ -34,6 +35,11 @@ import io.rebble.libpebblecommon.database.dao.WeatherAppRealDao
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntryDao
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntryEntity
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntrySyncEntity
+import io.rebble.libpebblecommon.database.entity.ChatContactEntity
+import io.rebble.libpebblecommon.database.entity.ChatContactSyncEntity
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryEntity
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntrySyncEntity
 import io.rebble.libpebblecommon.database.entity.AppDataUsageEntity
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.database.entity.ContactEntity
@@ -99,11 +105,15 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         WeatherAppEntrySyncEntity::class,
         AppPrefsEntryEntity::class,
         AppPrefsEntrySyncEntity::class,
+        ChatContactEntity::class,
+        ChatContactSyncEntity::class,
+        ChatRepliesEntryEntity::class,
+        ChatRepliesEntrySyncEntity::class,
         NotificationRuleEntity::class,
         AppDataUsageEntity::class,
         PluginActionLogEntity::class,
     ],
-    version = 56,
+    version = 57,
     autoMigrations = [
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
@@ -151,6 +161,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AutoMigration(from = 53, to = 54, spec = AutoMigration54::class),
         AutoMigration(from = 54, to = 55),
         AutoMigration(from = 55, to = 56),
+        AutoMigration(from = 56, to = 57),
     ],
     exportSchema = true,
 )
@@ -174,6 +185,8 @@ internal abstract class Database : RoomDatabase() {
     abstract fun watchPrefDao(): WatchPrefRealDao
     abstract fun weatherAppDao(): WeatherAppRealDao
     abstract fun appPrefsDao(): AppPrefsEntryDao
+    abstract fun chatContactDao(): ChatContactRealDao
+    abstract fun chatRepliesDao(): ChatRepliesEntryDao
     abstract fun notificationRuleDao(): NotificationRuleDao
     abstract fun appDataUsageDao(): AppDataUsageDao
     abstract fun pluginActionLogDao(): PluginActionLogDao

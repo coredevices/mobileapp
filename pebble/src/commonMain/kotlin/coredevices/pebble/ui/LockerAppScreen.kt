@@ -165,6 +165,7 @@ import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.PebbleIdentifier
 import io.rebble.libpebblecommon.locker.AppCapability
 import io.rebble.libpebblecommon.locker.AppType
+import io.rebble.libpebblecommon.locker.SystemApps
 import io.rebble.libpebblecommon.locker.orderIndexForInsert
 import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.permissions.InstallReview
@@ -1196,7 +1197,7 @@ fun SnackbarHostState.showSnackbar(scope: CoroutineScope, message: String) {
 
 fun CommonApp.hasSettings(): Boolean = when (commonAppType) {
     is CommonAppType.Locker -> commonAppType.configurable
-    is CommonAppType.System -> false
+    is CommonAppType.System -> commonAppType.app == SystemApps.Chat
     is CommonAppType.Store -> false
 }
 
@@ -1256,7 +1257,11 @@ suspend fun CommonApp.showSettings(
             }
         }
 
-        is CommonAppType.System -> Unit
+        is CommonAppType.System -> if (commonAppType.app == SystemApps.Chat) {
+            navBarNav.navigateTo(
+                PebbleNavBarRoutes.WatchSettingsCategoryRoute(Section.Chat.name, TopLevelType.Phone.name)
+            )
+        }
 
         is CommonAppType.Store -> Unit
     }

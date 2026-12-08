@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +59,8 @@ import coredevices.pebble.services.LanguagePackRepository
 import coredevices.pebble.services.PebbleWebServices
 import coredevices.pebble.services.StoreOnboarding
 import coredevices.pebble.ui.CommonAppType
+import coredevices.pebble.ui.ChatSetupDialog
+import coredevices.pebble.ui.setHasSeenChatSetup
 import coredevices.pebble.ui.LanguageDialog
 import coredevices.pebble.ui.NativeLockerAddUtil
 import coredevices.pebble.ui.NativeWatchfaceMainContent
@@ -91,6 +94,7 @@ import coredevices.ui.PebbleElevatedButton
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDeviceInRecovery
 import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
+import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigger
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater
@@ -124,8 +128,10 @@ import coreapp.composeapp.generated.resources.watch_onboarding_finished
 import coreapp.composeapp.generated.resources.watch_onboarding_installed_language
 import coreapp.composeapp.generated.resources.watch_onboarding_installing_language
 import coreapp.composeapp.generated.resources.watch_onboarding_language_pack
+import coreapp.composeapp.generated.resources.watch_onboarding_messaging
 import coreapp.composeapp.generated.resources.watch_onboarding_more_apps
 import coreapp.composeapp.generated.resources.watch_onboarding_once_connected
+import coreapp.composeapp.generated.resources.onboarding_setup_messaging
 import coreapp.composeapp.generated.resources.watch_onboarding_skip_setup
 import coreapp.composeapp.generated.resources.watch_onboarding_speech_recognition
 import coreapp.composeapp.generated.resources.watch_onboarding_title
@@ -150,6 +156,9 @@ fun WatchOnboardingScreen(
     var loadingHomes by remember { mutableStateOf(true) }
     val pebbleStoreHomes = remember { mutableStateMapOf<AppType, AppStoreHomeResult?>() }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showChatSetupDialog by remember { mutableStateOf(false) }
+    val platform: Platform = koinInject()
+    val chatAvailability by koinInject<LibPebble>().chatAvailability.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var haveUpdatedFirmware by remember { mutableStateOf(false) }
     var haveStartedFwupSinceLastConnection by remember { mutableStateOf(false) }
@@ -323,6 +332,24 @@ fun WatchOnboardingScreen(
                         }
 
                         SectionDivider()
+
+                        if (platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut) {
+                            LaunchedEffect(Unit) { appSettings.setHasSeenChatSetup(true) }
+                            SectionText(stringResource(Res.string.watch_onboarding_messaging))
+                            Spacer(modifier = Modifier.height(15.dp))
+                            PebbleElevatedButton(
+                                text = stringResource(Res.string.onboarding_setup_messaging),
+                                onClick = { showChatSetupDialog = true },
+                                primaryColor = true,
+                                icon = Icons.Outlined.Sms,
+                            )
+                            SectionDivider()
+                        }
+                        if (showChatSetupDialog) {
+                            AppTheme {
+                                ChatSetupDialog(onDismissRequest = { showChatSetupDialog = false })
+                            }
+                        }
 
                         // Support settings sync
                         if (connectedWatch.capabilities.contains(ProtocolCapsFlag.SupportsBlobDbVersion)) {

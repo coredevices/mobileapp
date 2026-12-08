@@ -21,14 +21,20 @@ internal class TimelineService(private val protocolHandler: PebbleProtocolHandle
             val actionId = it.actionID.get()
             val itemId = it.itemID.get()
             val attributes = it.attributes.list
-            TimelineActionInvocation(itemId, actionId, attributes)
+            val ancs = it.command.get() == TimelineAction.Message.InvokeAncsAction.value
+            TimelineActionInvocation(itemId, actionId, attributes, ancs)
         }
 
     val displayedItems: Flow<Uuid?> = protocolHandler.inboundMessages
         .filterIsInstance<TimelineAction.DisplayedItem>()
         .map { it.itemID.get().takeIf { id -> id != TimelineAction.NOTHING_DISPLAYED } }
 
-    inner class TimelineActionInvocation(val itemId: Uuid, val actionId: UByte, val attributes: List<TimelineItem.Attribute>) {
+    inner class TimelineActionInvocation(
+        val itemId: Uuid,
+        val actionId: UByte,
+        val attributes: List<TimelineItem.Attribute>,
+        val ancs: Boolean = false,
+    ) {
         suspend fun respond(response: TimelineActionResult) {
             val responsePacket = response.toPebblePacket()
             responsePacket.itemID.set(itemId)
@@ -37,13 +43,35 @@ internal class TimelineService(private val protocolHandler: PebbleProtocolHandle
     }
 }
 
-public class TimelineActionResult(public val success: Boolean, public val icon: TimelineIcon, public val title: String) {
+public class TimelineActionResult internal constructor(
+    public val success: Boolean,
+    public val icon: TimelineIcon,
+    public val title: String,
+    private val response: UByte?,
+) {
+    public constructor(success: Boolean, icon: TimelineIcon, title: String) : this(success, icon, title, null)
+
     internal fun toPebblePacket(): TimelineAction.ActionResponse = TimelineAction.ActionResponse(
         Uuid.NIL,
-        if (success) 0u else 1u,
-        listOf(
+        response ?: if (success) RESPONSE_ACK else RESPONSE_NACK,
+        if (response == RESPONSE_START_REPLY) emptyList() else listOf(
             TimelineAttributeFactory.largeIcon(icon),
             TimelineAttributeFactory.subtitle(title)
         )
     )
+
+    internal companion object {
+        private const val RESPONSE_ACK: UByte = 0x00u
+        private const val RESPONSE_NACK: UByte = 0x01u
+        private const val RESPONSE_ACK_ANCS_DISMISS: UByte = 0x0Fu
+        private const val RESPONSE_START_REPLY: UByte = 0x15u
+
+        /** Opens the watch's reply menu for the ANCS notification the action was on. */
+        val startReply: TimelineActionResult =
+            TimelineActionResult(false, TimelineIcon.ResultFailed, "", RESPONSE_START_REPLY)
+
+        /** Succeeded, and the watch dismisses the ANCS notification. */
+        fun successDismissingAncs(icon: TimelineIcon, title: String): TimelineActionResult =
+            TimelineActionResult(true, icon, title, RESPONSE_ACK_ANCS_DISMISS)
+    }
 }

@@ -12,4 +12,6 @@ public data class ContactEntity internal constructor(
     val muteState: MuteState,
     @ColumnInfo(defaultValue = "null")
     val vibePatternName: String?,
+    @ColumnInfo(defaultValue = "0")
+    val hasPhoneNumber: Boolean,
 )
