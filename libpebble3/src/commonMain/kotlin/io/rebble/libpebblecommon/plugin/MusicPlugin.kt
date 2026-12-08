@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.plugin
 
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.music.PlaybackStatus
+import io.rebble.libpebblecommon.music.SongPlaybackProvider
 import io.rebble.libpebblecommon.music.SystemMusicControl
 import io.rebble.libpebblecommon.music.isActive
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,7 @@ import kotlin.uuid.Uuid
  */
 internal class MusicPlugin(
     private val music: SystemMusicControl,
+    private val songPlaybackProviders: List<SongPlaybackProvider> = emptyList(),
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.MUSIC
     override val name: String = "Music"
@@ -130,10 +132,25 @@ internal class MusicPlugin(
             when {
                 query.isNullOrEmpty() ->
                     ActionResult.error(PluginErrors.INVALID_ARGS, "query is required")
-                music.playFromSearch(query) ->
-                    ActionResult(ok = true, text = "Sent \"$query\" to your music app.", refreshed = REFRESHED)
-                else ->
-                    ActionResult.error(PluginErrors.UNKNOWN, "Could not send the search to a music app.")
+                else -> {
+                    val playedBy = songPlaybackProviders.firstNotNullOfOrNull { provider ->
+                        if (provider.play(query)) provider.name else null
+                    }
+                    when {
+                        playedBy != null -> {
+                            logger.d { "Played \"$query\" via $playedBy" }
+                            ActionResult(
+                                ok = true,
+                                text = "Sent \"$query\" to $playedBy.",
+                                refreshed = REFRESHED,
+                            )
+                        }
+                        music.playFromSearch(query) ->
+                            ActionResult(ok = true, text = "Sent \"$query\" to your music app.", refreshed = REFRESHED)
+                        else ->
+                            ActionResult.error(PluginErrors.UNKNOWN, "Could not send the search to a music app.")
+                    }
+                }
             }
         }
         else -> ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "no action $action")

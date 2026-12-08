@@ -6,6 +6,7 @@ import io.rebble.libpebblecommon.imaging.EncodedImage
 import io.rebble.libpebblecommon.music.PlaybackState
 import io.rebble.libpebblecommon.music.PlaybackStatus
 import io.rebble.libpebblecommon.music.RepeatType
+import io.rebble.libpebblecommon.music.SongPlaybackProvider
 import io.rebble.libpebblecommon.music.SystemMusicControl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -481,6 +482,46 @@ class MusicPluginTest {
             queries += query
             return accepted
         }
+    }
+
+    private class FakeSongPlaybackProvider(private val handled: Boolean) : SongPlaybackProvider {
+        val queries = mutableListOf<String>()
+        override val name = "Fake provider"
+
+        override suspend fun play(query: String): Boolean {
+            queries += query
+            return handled
+        }
+    }
+
+    @Test
+    fun playFromSearchUsesProviderBeforeMusic() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val provider = FakeSongPlaybackProvider(handled = true)
+
+        val result = MusicPlugin(music, listOf(provider)).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), provider.queries)
+        assertTrue(music.queries.isEmpty())
+        assertTrue(result.ok)
+    }
+
+    @Test
+    fun playFromSearchFallsBackToMusicWhenProviderDeclines() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val provider = FakeSongPlaybackProvider(handled = false)
+
+        val result = MusicPlugin(music, listOf(provider)).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), provider.queries)
+        assertEquals(listOf("Bohemian Rhapsody"), music.queries)
+        assertTrue(result.ok)
     }
 
     /** A tap can fill `on` from the boolean shape; skip/previous need nothing at all. */

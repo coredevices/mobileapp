@@ -396,6 +396,7 @@ import coredevices.pebble.account.BootConfigProvider
 import coredevices.pebble.account.PebbleAccount
 import coredevices.pebble.health.HealthSyncTracker
 import coredevices.pebble.health.PlatformHealthSync
+import coredevices.pebble.music.YouTubeMusicAuth
 import coredevices.pebble.rememberLibPebble
 import coredevices.pebble.ui.SettingsIds.EnableActivityInsights
 import coredevices.pebble.ui.SettingsIds.EnableHealthPlatformSync
@@ -423,6 +424,7 @@ import coredevices.util.models.ModelInfo
 import coredevices.util.models.ModelManager
 import coredevices.util.models.RecommendedModel
 import coredevices.util.models.inProgress
+import coredevices.util.auth.GoogleAuthUtil
 import coredevices.util.rememberUiContext
 import coredevices.util.transcription.PlatformSpeechRecognizer
 import coredevices.util.transcription.SpeechModelAvailability
@@ -778,6 +780,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     }.distinctUntilChanged()
         .collectAsState(Firebase.auth.currentUser?.emailOrNull)
     val scope = rememberCoroutineScope()
+    val googleAuthUtil = koinInject<GoogleAuthUtil>()
     val appContext = koinInject<AppContext>()
     val appVersion = koinInject<CoreAppVersion>()
     val platform = koinInject<Platform>()
@@ -2026,6 +2029,36 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                                     "Rick Roll failed: ${result.message ?: result.code ?: "unknown"}"
                                 }
                             )
+                        }
+                    },
+                    isDebugSetting = true,
+                    show = { platform == Platform.Android },
+                ),
+                basicSettingsActionItem(
+                    title = SettingsText("Connect YouTube Music"),
+                    description = SettingsText("Authorize YouTube search for play-song requests."),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Debug,
+                    keywords = "youtube music oauth search playback",
+                    actionIcon = Icons.Default.MusicNote,
+                    action = {
+                        val context = uiContext
+                        if (context == null) {
+                            snackbarDisplay.showSnackbar("No activity available")
+                        } else {
+                            scope.launch {
+                                val token = googleAuthUtil.authorizeScopes(
+                                    context,
+                                    YouTubeMusicAuth.SCOPES,
+                                )
+                                snackbarDisplay.showSnackbar(
+                                    if (token != null) {
+                                        "YouTube Music connected."
+                                    } else {
+                                        "YouTube Music connection failed."
+                                    }
+                                )
+                            }
                         }
                     },
                     isDebugSetting = true,

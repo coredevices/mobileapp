@@ -44,6 +44,7 @@ import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.pebblekit.classic.PebbleKitClassicStartListeners
 import io.rebble.libpebblecommon.pebblekit.classic.PebbleKitProviderNotifier
 import io.rebble.libpebblecommon.pebblekit.two.PebbleKit2Datalogging
+import io.rebble.libpebblecommon.music.SongPlaybackProvider
 import io.rebble.libpebblecommon.plugin.MusicPlugin
 import io.rebble.libpebblecommon.plugin.NotificationsPlugin
 import io.rebble.libpebblecommon.plugin.PhoneBatteryMonitor
@@ -92,7 +93,7 @@ internal actual val platformModule: Module = module {
     singleOf(::PhoneBatteryMonitor)
     singleOf(::PhoneSoundPlayer)
     singleOf(::PhoneNetworkMonitor)
-    singleOf(::MusicPlugin)
+    single { MusicPlugin(get(), getAll<SongPlaybackProvider>()) }
     singleOf(::NotificationsPlugin)
     single { PlatformPlugins(setOf(get<MusicPlugin>(), get<NotificationsPlugin>())) }
     single { get<AppContext>().context }
