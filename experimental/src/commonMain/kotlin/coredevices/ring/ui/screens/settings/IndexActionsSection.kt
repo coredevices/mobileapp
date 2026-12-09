@@ -145,6 +145,7 @@ import coredevices.ring.agent.builtin_servlets.bugreport.BugReportServlet
 import coredevices.ring.agent.builtin_servlets.clock.ClockServlet
 import coredevices.ring.agent.builtin_servlets.messaging.MessagingServlet
 import coredevices.ring.agent.builtin_servlets.notifications.NotificationReplyServlet
+import coredevices.ring.isBeeperAvailable
 import coredevices.ring.agent.builtin_servlets.notes.NoteServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ListServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ReminderServlet
@@ -438,7 +439,7 @@ internal fun IndexActionsSection(
                 },
                 onSettings = when {
                     action.disabledReason != null -> null
-                    action.name == MessagingServlet.name -> onOpenBeeperContacts
+                    action.name == MessagingServlet.name -> onOpenBeeperContacts.takeIf { isBeeperAvailable() }
                     action.name == CalendarServlet.NAME -> {
                         { dialog = ActionsDialog.TargetCalendar }
                     }

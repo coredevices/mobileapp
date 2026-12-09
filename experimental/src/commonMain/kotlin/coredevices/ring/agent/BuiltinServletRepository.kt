@@ -57,8 +57,7 @@ internal fun builtinServletDefinitions(
         ),
         McpServerDefinition(
             name = MessagingServlet.name,
-            title = "Beeper Messaging",
-            unavailableReason = androidOnly
+            title = "Messaging",
         ),
         McpServerDefinition(
             name = NotificationReplyServlet.NAME,
@@ -98,7 +97,7 @@ class BuiltinServletRepository: KoinComponent, ServletRepository {
             ReminderServlet.NAME -> ReminderServlet(providerRepository, get())
             ListServlet.NAME -> ListServlet(providerRepository)
             CalendarServlet.NAME -> CalendarServlet
-            MessagingServlet.name -> MessagingServlet.takeIf { platform.isAndroid }
+            MessagingServlet.name -> MessagingServlet
             NotificationReplyServlet.NAME -> libPebble.takeIf { platform.isAndroid }?.let {
                 NotificationReplyServlet(replyTool = ReplyToWatchNotificationTool(it), notificationReplies = it)
             }

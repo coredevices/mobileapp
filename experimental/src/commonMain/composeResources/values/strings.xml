@@ -553,7 +553,7 @@
     <string name="settings_actions_calendar_example">“Create new event - lunch with Sarah at noon on Friday” → create event on phone calendar</string>
     <string name="settings_actions_timers_alarms">Timers &amp; Alarms</string>
     <string name="settings_actions_timers_alarms_example">“Set an alarm for 7:30” → alarm on this phone</string>
-    <string name="settings_actions_beeper_messaging">Beeper Messaging</string>
+    <string name="settings_actions_beeper_messaging">Messaging</string>
     <string name="settings_actions_beeper_messaging_example">“Tell Jake I’m running late” → message to an approved contact</string>
     <string name="settings_actions_notification_reply">Reply to Notifications</string>
     <string name="settings_actions_notification_reply_example">“Reply on my way” → reply to the notification on your Pebble watch</string>

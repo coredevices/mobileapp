@@ -37,7 +37,7 @@ class IndexActionsTest {
 
         assertEquals(android.keys, ios.keys)
         assertNull(android.getValue(MessagingServlet.name).unavailableReason)
-        assertEquals(ANDROID_ONLY_REASON, ios.getValue(MessagingServlet.name).unavailableReason)
+        assertNull(ios.getValue(MessagingServlet.name).unavailableReason)
         assertNull(android.getValue(ClockServlet.name).unavailableReason)
         assertTrue(ios.getValue(ClockServlet.name).available)
         val olderIos = builtinServletDefinitions(isAndroid = false, clockUnavailableReason = IOS_26_REQUIRED_REASON)
@@ -50,11 +50,11 @@ class IndexActionsTest {
 
     @Test
     fun anActionUnavailableOnThisPlatformIsNeverEnabled() {
-        val messaging = actions(isAndroid = false)
-            .getValue(MessagingServlet.name)
+        val reply = actions(isAndroid = false)
+            .getValue(NotificationReplyServlet.NAME)
 
-        assertEquals(ANDROID_ONLY_REASON, messaging.disabledReason)
-        assertFalse(messaging.enabled)
+        assertEquals(ANDROID_ONLY_REASON, reply.disabledReason)
+        assertFalse(reply.enabled)
     }
 
     @Test
