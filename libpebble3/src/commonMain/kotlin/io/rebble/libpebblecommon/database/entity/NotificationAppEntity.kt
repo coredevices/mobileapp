@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import co.touchlab.kermit.Logger
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
@@ -33,7 +34,7 @@ import kotlin.time.Instant
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 public data class NotificationAppItem internal constructor(

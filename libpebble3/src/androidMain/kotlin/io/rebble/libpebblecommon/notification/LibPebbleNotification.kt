@@ -62,6 +62,11 @@ internal data class LibPebbleNotification(
                 imageAspect == other.imageAspect
     }
 
+    /** True if this is [previous] re-posted once its image became available. */
+    fun addsImageTo(previous: LibPebbleNotification): Boolean =
+        imageAspect != null && previous.imageAspect == null &&
+                displayDataEquals(previous.copy(imageAspect = imageAspect))
+
     companion object {
         fun actionsFromStatusBarNotification(
             sbn: StatusBarNotification,

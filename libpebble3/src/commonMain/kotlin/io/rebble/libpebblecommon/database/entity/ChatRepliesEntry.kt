@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.database.entity
 
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
 import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
@@ -21,7 +22,7 @@ import io.rebble.libpebblecommon.util.TimelineAttributeFactory
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 internal data class ChatRepliesEntry(
