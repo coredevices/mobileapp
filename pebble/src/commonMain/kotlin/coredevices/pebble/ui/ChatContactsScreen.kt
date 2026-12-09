@@ -26,7 +26,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -35,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.filter
+import androidx.paging.map
 import androidx.paging.compose.itemKey
 import coreapp.pebble.generated.resources.Res
 import coreapp.pebble.generated.resources.canned_replies_reorder
@@ -46,6 +47,7 @@ import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.remove
 import coredevices.pebble.rememberLibPebble
 import io.rebble.libpebblecommon.chat.ChatPhoneNumber
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
@@ -146,11 +148,14 @@ fun ChatAddContactScreen(nav: NavBarNav, topBarParams: TopBarParams) {
     }
     val contacts = remember(searchState.query) {
         Pager(
-            config = PagingConfig(pageSize = 20, enablePlaceholders = true),
+            config = PagingConfig(pageSize = 20, enablePlaceholders = false),
             pagingSourceFactory = {
                 libPebble.getContactsWithCounts(searchState.query, onlyNotified = false, onlyWithPhoneNumber = true)
             },
-        ).flow
+        ).flow.map { page ->
+            page.map { ContactNumbers(it.contact.name, it.contact.lookupKey, libPebble.chatPhoneNumbers(it.contact.lookupKey)) }
+                .filter { it.numbers.isNotEmpty() }
+        }
     }.collectAsLazyPagingItems()
     val favourites by libPebble.chatFavourites.collectAsState(initial = emptyList())
     val favouriteNumbers = remember(favourites) { favourites.map { normalised(it.number) }.toSet() }
@@ -159,13 +164,10 @@ fun ChatAddContactScreen(nav: NavBarNav, topBarParams: TopBarParams) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.weight(1f)) {
-            items(count = contacts.itemCount, key = contacts.itemKey { it.contact.lookupKey }) { index ->
-                val contact = contacts[index]?.contact ?: return@items
-                val numbers by produceState(emptyList<ChatPhoneNumber>(), contact.lookupKey) {
-                    value = libPebble.chatPhoneNumbers(contact.lookupKey)
-                }
+            items(count = contacts.itemCount, key = contacts.itemKey { it.lookupKey }) { index ->
+                val contact = contacts[index] ?: return@items
                 Column {
-                    numbers.forEach { number ->
+                    contact.numbers.forEach { number ->
                         val alreadyAdded = normalised(number.number) in favouriteNumbers
                         val checked = alreadyAdded || number.number in selected
                         ListItem(
@@ -192,5 +194,7 @@ fun ChatAddContactScreen(nav: NavBarNav, topBarParams: TopBarParams) {
         }
     }
 }
+
+private class ContactNumbers(val name: String, val lookupKey: String, val numbers: List<ChatPhoneNumber>)
 
 private fun normalised(number: String) = number.filter { it.isDigit() || it == '+' }
