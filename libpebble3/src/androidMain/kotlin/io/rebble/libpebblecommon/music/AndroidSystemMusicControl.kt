@@ -1,6 +1,9 @@
 package io.rebble.libpebblecommon.io.rebble.libpebblecommon.music
 
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -8,7 +11,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.view.KeyEvent
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
@@ -57,6 +62,9 @@ private data class PlaybackStatusWithControls(
 )
 
 private const val SEEK_INTERVAL_MS = 15_000L
+
+/** Unstructured search: the query may name a song, artist, album, or genre. */
+private const val MEDIA_FOCUS_UNSTRUCTURED = "vnd.android.cursor.item/*"
 
 internal enum class SkipBehaviour(val seeksWithinTrack: Boolean) {
     /** Change track. */
@@ -371,6 +379,78 @@ internal class AndroidSystemMusicControl(
         } ?: run {
             logger.i { "No playback state available, defaulting to play" }
             play()
+        }
+    }
+
+    override fun playFromSearch(query: String): Boolean {
+        val extras = playFromSearchExtras(query)
+        val session = findSearchSession()
+        if (session != null) {
+            try {
+                session.transportControls.playFromSearch(query, extras)
+                logger.d {
+                    "Requested search playback from ${session.controller.packageName} " +
+                        "(${session.playbackStatus.playbackState})"
+                }
+                return true
+            } catch (e: Exception) {
+                logger.w(e) { "Media session rejected search playback" }
+            }
+        }
+        return startPlayFromSearchIntent(extras)
+    }
+
+    /**
+     * Search playback does not need a playing session: a paused or stopped session is still a
+     * media command rather than an activity launch, so it can work while the phone is locked.
+     * Prefer the current target, then a playing session, then buffering, then the most recently
+     * played session. The intent fallback is only for when no session advertises search.
+     */
+    private fun findSearchSession(): PlaybackStatusWithControls? {
+        val sessions = allSessionsStateFlow.value
+        val candidates = sessions
+            .filter { it.controller.advertisesPlayFromSearch() }
+            .map { session ->
+                SearchSessionCandidate(
+                    id = session.controller.sessionToken,
+                    state = session.playbackStatus.playbackState,
+                    lastPlayedAt = packageMostRecentlyStartedPlayingAt[
+                        session.playbackStatus.playerInfo?.packageId
+                    ] ?: Instant.DISTANT_PAST,
+                )
+            }
+        val current = targetSession.value?.controller?.sessionToken
+        val chosen = chooseSearchSession(candidates, current) ?: return null
+        return sessions.firstOrNull { it.controller.sessionToken == chosen }
+    }
+
+    private fun MediaController.advertisesPlayFromSearch(): Boolean {
+        val actions = playbackState?.actions ?: return false
+        return actions and PlaybackState.ACTION_PLAY_FROM_SEARCH != 0L
+    }
+
+    private fun playFromSearchExtras(query: String): Bundle = Bundle().apply {
+        putString(MediaStore.EXTRA_MEDIA_FOCUS, MEDIA_FOCUS_UNSTRUCTURED)
+        putString(SearchManager.QUERY, query)
+    }
+
+    private fun startPlayFromSearchIntent(extras: Bundle): Boolean {
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtras(extras)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            // The only way to reach a player with no active session. Android 10+ can block this
+            // silently when the phone app is in the background, and the player may show search
+            // results instead of playing.
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            logger.w { "No app handles MEDIA_PLAY_FROM_SEARCH" }
+            false
+        } catch (e: SecurityException) {
+            logger.w(e) { "Not allowed to start MEDIA_PLAY_FROM_SEARCH" }
+            false
         }
     }
 

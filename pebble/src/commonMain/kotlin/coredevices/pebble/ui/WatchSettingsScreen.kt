@@ -409,6 +409,7 @@ import coredevices.pebble.account.BootConfigProvider
 import coredevices.pebble.account.PebbleAccount
 import coredevices.pebble.health.HealthSyncTracker
 import coredevices.pebble.health.PlatformHealthSync
+import coredevices.pebble.music.YouTubeMusicAuth
 import coredevices.pebble.rememberLibPebble
 import coredevices.pebble.ui.SettingsIds.EnableActivityInsights
 import coredevices.pebble.ui.SettingsIds.EnableHealthPlatformSync
@@ -436,6 +437,7 @@ import coredevices.util.models.ModelInfo
 import coredevices.util.models.ModelManager
 import coredevices.util.models.RecommendedModel
 import coredevices.util.models.inProgress
+import coredevices.util.auth.GoogleAuthUtil
 import coredevices.util.rememberUiContext
 import coredevices.util.transcription.PlatformSpeechRecognizer
 import coredevices.util.transcription.SpeechModelAvailability
@@ -459,6 +461,8 @@ import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.permissions.PermissionPolicy
+import io.rebble.libpebblecommon.plugin.BuiltInPlugins
+import io.rebble.libpebblecommon.plugin.PluginCaller
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import io.rebble.libpebblecommon.plugin.PluginRegistry
 import io.rebble.libpebblecommon.services.FirmwareVersion
@@ -469,6 +473,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -789,6 +795,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     }.distinctUntilChanged()
         .collectAsState(Firebase.auth.currentUser?.emailOrNull)
     val scope = rememberCoroutineScope()
+    val googleAuthUtil = koinInject<GoogleAuthUtil>()
     val appContext = koinInject<AppContext>()
     val appVersion = koinInject<CoreAppVersion>()
     val platform = koinInject<Platform>()
@@ -2087,6 +2094,75 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         settings.set(SHOW_DEBUG_OPTIONS_SETTINGS_KEY, it)
                         debugOptionsEnabled = it
                     },
+                ),
+                basicSettingsActionItem(
+                    title = SettingsText("Play Never Gonna Give You Up"),
+                    description = SettingsText("Ask the Music plugin to play Never Gonna Give You Up."),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Debug,
+                    keywords = "music rick roll debug",
+                    actionIcon = Icons.Default.MusicNote,
+                    action = {
+                        scope.launch {
+                            val music = libPebble.getAllPlugins()
+                                .firstOrNull { it.pluginUuid == BuiltInPlugins.MUSIC }
+                            if (music == null) {
+                                logger.w { "Rick Roll: Music plugin not available (disabled?)" }
+                                snackbarDisplay.showSnackbar("Music plugin not available (enable it in Plugins)")
+                                return@launch
+                            }
+                            val result = libPebble.invoke(
+                                PluginCaller.Host(),
+                                music,
+                                "play_from_search",
+                                buildJsonObject {
+                                    put("query", "Never Gonna Give You Up")
+                                },
+                            )
+                            logger.i {
+                                "Rick Roll: ok=${result.ok} code=${result.code} message=${result.message}"
+                            }
+                            snackbarDisplay.showSnackbar(
+                                if (result.ok) {
+                                    "Rick Roll sent."
+                                } else {
+                                    "Rick Roll failed: ${result.message ?: result.code ?: "unknown"}"
+                                }
+                            )
+                        }
+                    },
+                    isDebugSetting = true,
+                    show = { platform == Platform.Android },
+                ),
+                basicSettingsActionItem(
+                    title = SettingsText("Connect YouTube Music"),
+                    description = SettingsText("Authorize YouTube search for play-song requests."),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Debug,
+                    keywords = "youtube music oauth search playback",
+                    actionIcon = Icons.Default.MusicNote,
+                    action = {
+                        val context = uiContext
+                        if (context == null) {
+                            snackbarDisplay.showSnackbar("No activity available")
+                        } else {
+                            scope.launch {
+                                val token = googleAuthUtil.authorizeScopes(
+                                    context,
+                                    YouTubeMusicAuth.SCOPES,
+                                )
+                                snackbarDisplay.showSnackbar(
+                                    if (token != null) {
+                                        "YouTube Music connected."
+                                    } else {
+                                        "YouTube Music connection failed."
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    isDebugSetting = true,
+                    show = { platform == Platform.Android },
                 ),
                 basicSettingsToggleItem(
                     title = SettingsText("PKJS Debugger"),
