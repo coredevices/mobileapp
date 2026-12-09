@@ -6,6 +6,6 @@ package coredevices.libindex.device
 data class RSSIMeasurement(
     /** The device's mean measurement of the phone's signal. */
     val deviceRSSI: Float,
-    /** The phone's most recent measurement of the device's signal, if it has one. */
+    /** The phone's measurement of the device's signal on the same connection, if it could be read. */
     val phoneRSSI: Float?,
 )

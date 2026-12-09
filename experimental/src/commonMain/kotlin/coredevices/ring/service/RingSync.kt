@@ -1184,7 +1184,7 @@ class RingSync(
             appendLine("Serial: ${state?.programmedSerialNumber}")
             appendLine("Name: ${it.name}")
             appendLine("Last Seen: ${it.lastAdvertisement?.timestamp}")
-            appendLine("Last RSSI: ${it.lastAdvertisement?.rssi}")
+            appendLine("Last RSSI: ${it.lastAdvertisement?.rssi} (measured ${it.lastAdvertisement?.rssiTimestamp})")
             appendLine("Last RX RSSI: ${state?.rxRSSI} (measured ${state?.rxRSSITimestamp})")
             appendLine("Battery Voltage: ${batteryVoltage.replayCache.firstOrNull()?.second ?: "<unknown>"} mV")
             appendLine("isInCollectionState: ${state?.isInCollectionState}")

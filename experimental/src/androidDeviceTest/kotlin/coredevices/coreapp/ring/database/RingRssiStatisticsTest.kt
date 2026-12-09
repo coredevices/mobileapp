@@ -3,6 +3,7 @@ package coredevices.coreapp.ring.database
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import coredevices.ring.bugreport.RingRssiStatistics
+import coredevices.ring.data.entity.room.RingRssiReading
 import coredevices.ring.database.room.RingDatabase
 import coredevices.ring.database.room.dao.RingRssiReadingDao
 import kotlinx.coroutines.Dispatchers
@@ -46,8 +47,8 @@ class RingRssiStatisticsTest {
         db.close()
     }
 
-    private suspend fun seed(age: Duration, ringRx: Float, phone: Float?, serial: String = "RING-A") =
-        stats.record(ringSerial = serial, ringRxRssi = ringRx, phoneRssi = phone, timestamp = fixedNow - age)
+    private suspend fun seed(age: Duration, ringRx: Float, phone: Float, serial: String = "RING-A") =
+        stats.record(ringSerial = serial, ringRxRssi = ringRx, phoneRssi = null, phoneLinkRssi = phone, timestamp = fixedNow - age)
 
     @Test
     fun emptyWindowHasNoSamples() = runBlocking {
@@ -84,7 +85,7 @@ class RingRssiStatisticsTest {
 
         val s = stats.windowStats("All time", null)
         assertEquals(5, s.sampleCount)
-        assertEquals(-65f, s.maxPhoneRssi!!.phoneRssi)
+        assertEquals(-65f, s.maxPhoneRssi!!.phoneLinkRssi)
         assertEquals(31f, s.maxAsymmetry!!.asymmetryDb)
         assertEquals(10f, s.minAsymmetry!!.asymmetryDb)
         assertEquals(20f, s.medianAsymmetry!!.asymmetryDb)
@@ -104,15 +105,23 @@ class RingRssiStatisticsTest {
     }
 
     @Test
-    fun readingsWithoutPhoneRssiCountButSkipAsymmetry() = runBlocking {
-        seed(2.minutes, -90f, null)
+    fun readingsFromBeforeLinkRssiKeepTheirAsymmetryButSkipMaxPhone() = runBlocking {
+        dao.insert(
+            RingRssiReading(
+                timestamp = fixedNow - 2.minutes,
+                ringSerialHash = RingRssiStatistics.ringSerialHash("RING-A"),
+                ringRxRssi = -90f,
+                phoneRssi = -50f,
+                phoneLinkRssi = null,
+                asymmetryDb = 40f,
+            )
+        )
         seed(1.minutes, -92f, -62f)
 
         val s = stats.windowStats("All time", null)
         assertEquals(2, s.sampleCount)
         assertEquals(-92f, s.maxPhoneRssi!!.ringRxRssi)
-        assertEquals(30f, s.medianAsymmetry!!.asymmetryDb)
-        assertEquals(1f, s.upperTailProportion!!, 1e-6f)
+        assertEquals(40f, s.maxAsymmetry!!.asymmetryDb)
     }
 
     @Test
@@ -150,4 +159,5 @@ class RingRssiStatisticsTest {
         assertTrue(text, text.contains("Latest sample: -92.8, -61.0, +31.8 @ "))
         assertTrue(text, text.contains("Upper tail: 100% / 100% / 100% / 100%"))
     }
+
 }

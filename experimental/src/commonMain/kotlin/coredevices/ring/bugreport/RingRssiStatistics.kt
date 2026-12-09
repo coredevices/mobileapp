@@ -16,8 +16,9 @@ import kotlin.time.Instant
 /**
  * Descriptive statistics over persisted ring Rx RSSI readings for the bug report.
  *
- * "Asymmetry" is `phone RSSI - ring Rx RSSI` in dB. A large positive value means the ring hears
- * the phone much worse than the phone hears the ring, which is the signature of a deaf ring.
+ * "Asymmetry" is `phone RSSI - ring Rx RSSI` in dB, with the phone RSSI read on the same connection.
+ * A large positive value means the ring hears the phone much worse than the phone hears the ring,
+ * which is the signature of a deaf ring.
  */
 class RingRssiStatistics(
     private val dao: RingRssiReadingDao,
@@ -57,10 +58,16 @@ class RingRssiStatistics(
     )
 
     /** Persists a reading for [ringSerial] and drops readings from any other ring. */
-    suspend fun record(ringSerial: String, ringRxRssi: Float, phoneRssi: Float?, timestamp: Instant = clock.now()) {
+    suspend fun record(
+        ringSerial: String,
+        ringRxRssi: Float,
+        phoneRssi: Float?,
+        phoneLinkRssi: Float,
+        timestamp: Instant = clock.now(),
+    ) {
         val hash = ringSerialHash(ringSerial)
         dao.deleteOtherRings(hash)
-        dao.insert(RingRssiReading.of(timestamp, hash, ringRxRssi, phoneRssi))
+        dao.insert(RingRssiReading.of(timestamp, hash, ringRxRssi, phoneRssi, phoneLinkRssi))
     }
 
     suspend fun windowStats(label: String, window: Duration?): WindowStats =
@@ -112,7 +119,7 @@ class RingRssiStatistics(
 
     private fun RingRssiReading?.describe(): String {
         if (this == null) return "n/a"
-        val phone = phoneRssi?.format() ?: "n/a"
+        val phone = phoneLinkRssi?.format() ?: "n/a"
         val asym = asymmetryDb?.format(signed = true) ?: "n/a"
         return "${ringRxRssi.format()}, $phone, $asym @ $timestamp"
     }
@@ -137,9 +144,9 @@ fun RingRssiStatistics.WindowStats.toHeartbeatMetrics(): List<HeartbeatMetric> =
         value?.let { add(HeartbeatMetric(METRIC_PREFIX + name, it)) }
     }
     metric("latest_ring_rx_dbm", latest?.ringRxRssi)
-    metric("latest_phone_dbm", latest?.phoneRssi)
+    metric("latest_phone_dbm", latest?.phoneLinkRssi)
     metric("latest_asymmetry_db", latest?.asymmetryDb)
-    metric("max_phone_dbm", maxPhoneRssi?.phoneRssi)
+    metric("max_phone_dbm", maxPhoneRssi?.phoneLinkRssi)
     metric("max_phone_ring_rx_dbm", maxPhoneRssi?.ringRxRssi)
     metric("asymmetry_max_db", maxAsymmetry?.asymmetryDb)
     metric("asymmetry_min_db", minAsymmetry?.asymmetryDb)

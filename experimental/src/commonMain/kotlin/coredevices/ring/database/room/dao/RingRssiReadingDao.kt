@@ -21,8 +21,8 @@ interface RingRssiReadingDao {
     suspend fun count(since: Instant): Int
 
     @Query(
-        "SELECT * FROM RingRssiReading WHERE timestamp >= :since AND phoneRssi IS NOT NULL " +
-            "ORDER BY phoneRssi DESC, timestamp DESC LIMIT 1"
+        "SELECT * FROM RingRssiReading WHERE timestamp >= :since AND phoneLinkRssi IS NOT NULL " +
+            "ORDER BY phoneLinkRssi DESC, timestamp DESC LIMIT 1"
     )
     suspend fun maxPhoneRssi(since: Instant): RingRssiReading?
 

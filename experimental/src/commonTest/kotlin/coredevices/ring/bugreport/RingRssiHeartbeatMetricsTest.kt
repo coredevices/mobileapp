@@ -8,7 +8,8 @@ import kotlin.time.Instant
 
 class RingRssiHeartbeatMetricsTest {
     private val t = Instant.fromEpochSeconds(1_000)
-    private fun reading(ringRx: Float, phone: Float?) = RingRssiReading.of(t, "abcd1234", ringRx, phone)
+    private fun reading(ringRx: Float, phoneLink: Float?, phoneAdvert: Float? = null) =
+        RingRssiReading.of(t, "abcd1234", ringRx, phoneRssi = phoneAdvert, phoneLinkRssi = phoneLink)
 
     @Test
     fun emptyWindowReportsOnlyCount() {
@@ -46,11 +47,11 @@ class RingRssiHeartbeatMetricsTest {
     }
 
     @Test
-    fun omitsMetricsWithoutPhoneRssi() {
+    fun omitsMetricsWithoutPhoneLinkRssi() {
         val stats = RingRssiStatistics.WindowStats(
             label = "hb",
             sampleCount = 1,
-            latest = reading(-92f, null),
+            latest = reading(-92f, phoneLink = null, phoneAdvert = -61f),
             maxPhoneRssi = null,
             maxAsymmetry = null,
             minAsymmetry = null,

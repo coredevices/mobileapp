@@ -14,18 +14,30 @@ data class RingRssiReading(
     val ringSerialHash: String,
     /** Phone signal as measured by the ring, dBm. */
     val ringRxRssi: Float,
-    /** Ring's last advertisement as measured by the phone, dBm. Null when no advertisement was cached. */
+    /** Ring's last scanned advertisement as measured by the phone, dBm. Taken before the connection, so seconds older than [ringRxRssi]. */
     val phoneRssi: Float?,
-    /** `phoneRssi - ringRxRssi`. Positive means the ring hears the phone worse than the phone hears the ring. */
+    /** The same connection as measured by the phone right after [ringRxRssi], dBm. Null on readings from before it existed. */
+    val phoneLinkRssi: Float?,
+    /**
+     * `phoneLinkRssi - ringRxRssi`. Positive means the ring hears the phone worse than the phone hears the ring.
+     * Readings from before [phoneLinkRssi] existed used [phoneRssi].
+     */
     val asymmetryDb: Float?,
 ) {
     companion object {
-        fun of(timestamp: Instant, ringSerialHash: String, ringRxRssi: Float, phoneRssi: Float?) = RingRssiReading(
+        fun of(
+            timestamp: Instant,
+            ringSerialHash: String,
+            ringRxRssi: Float,
+            phoneRssi: Float?,
+            phoneLinkRssi: Float?,
+        ) = RingRssiReading(
             timestamp = timestamp,
             ringSerialHash = ringSerialHash,
             ringRxRssi = ringRxRssi,
             phoneRssi = phoneRssi,
-            asymmetryDb = phoneRssi?.let { it - ringRxRssi },
+            phoneLinkRssi = phoneLinkRssi,
+            asymmetryDb = phoneLinkRssi?.let { it - ringRxRssi },
         )
     }
 }

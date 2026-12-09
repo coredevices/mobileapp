@@ -107,7 +107,7 @@ import kotlin.uuid.Uuid
         RecordingFeedItem::class,
         RingTransferFeedItem::class
     ],
-    version = 50,
+    version = 51,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -175,6 +175,8 @@ import kotlin.uuid.Uuid
         AutoMigration(from = 48, to = 49, Migrate48To49::class),
         // 49→50: adds indices on TraceEntryEntity, RecordingProcessingTaskEntity and RingTransfer.
         AutoMigration(from = 49, to = 50),
+        // 50→51: adds RingRssiReading.phoneLinkRssi.
+        AutoMigration(from = 50, to = 51),
     ]
 )
 @TypeConverters(Converters::class)

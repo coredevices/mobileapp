@@ -5,6 +5,7 @@ import coredevices.analytics.CoreAnalytics
 import coredevices.haversine.KMPHaversineDebugDelegate
 import coredevices.haversine.KMPHaversineDebugInfo
 import coredevices.haversine.KMPHaversineSatellite
+import coredevices.haversine.KMPRSSIMeasurement
 import coredevices.ring.bugreport.IndexRebootLogStore
 import coredevices.ring.bugreport.RingRssiStatistics
 import dev.gitlive.firebase.Firebase
@@ -22,7 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlin.io.encoding.Base64
-import kotlin.math.absoluteValue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -98,17 +98,37 @@ class FirestoreRingDebugDelegate(
         }
     }
 
-    override fun handleRxRSSI(rssi: Float, satellite: KMPHaversineSatellite) {
-        val txRssi = satellite.lastAdvertisement?.rssi
-        val diff = txRssi?.let { (it - rssi).absoluteValue }
-        logger.i { "Received Rx RSSI: $rssi for satellite ${satellite.name} (${satellite.id}), tx = $txRssi, diff = $diff" }
+    override fun handleRxRSSI(measurement: KMPRSSIMeasurement, satellite: KMPHaversineSatellite) {
+        val rssi = measurement.rxRSSI
+        val linkRssi = measurement.phoneRSSI
+        val advertisement = satellite.lastAdvertisement
+        val txRssi = advertisement?.rssi
+        val txAge = advertisement?.rssiTimestamp?.let { Clock.System.now() - it }
+        val asymmetry = linkRssi?.let { it - rssi }
+        logger.i {
+            buildString {
+                append("Received Rx RSSI: $rssi for satellite ${satellite.name} (${satellite.id}) ")
+                linkRssi?.let {
+                    append("tx link = $linkRssi, ")
+                }
+                txRssi?.let {
+                    append("tx advert = $txRssi, ")
+                }
+                txAge?.let {
+                    append("adv age = ${txAge}, ")
+                }
+                append("asymmetry = $asymmetry")
+            }
+        }
         val state = satellite.state.value
         val serial = state?.programmedSerialNumber ?: state?.serialNumber ?: satellite.id
-        GlobalScope.launch(Dispatchers.IO) {
-            try {
-                rssiStatistics.record(ringSerial = serial, ringRxRssi = rssi, phoneRssi = txRssi)
-            } catch (e: Exception) {
-                logger.w(e) { "Failed to persist Rx RSSI reading" }
+        if (linkRssi != null) {
+            GlobalScope.launch(Dispatchers.IO) {
+                try {
+                    rssiStatistics.record(ringSerial = serial, ringRxRssi = rssi, phoneRssi = txRssi, phoneLinkRssi = linkRssi)
+                } catch (e: Exception) {
+                    logger.w(e) { "Failed to persist Rx RSSI reading" }
+                }
             }
         }
         analytics.logEvent(
@@ -117,8 +137,8 @@ class FirestoreRingDebugDelegate(
                 "ring_serial" to (state?.programmedSerialNumber ?: state?.serialNumber ?: "<none>"),
                 "ring_mac" to (state?.serialNumber ?: "<none>"),
                 "ring_rssi" to rssi,
-                "phone_rssi" to (txRssi ?: "<none>"),
-                "rssi_diff" to (diff ?: "<none>")
+                "phone_rssi" to (linkRssi ?: "<none>"),
+                "rssi_diff" to (asymmetry ?: "<none>")
             )
         )
     }
