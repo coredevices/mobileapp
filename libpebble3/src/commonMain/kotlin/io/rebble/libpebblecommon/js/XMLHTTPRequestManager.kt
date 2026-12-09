@@ -271,14 +271,16 @@ internal class XMLHTTPRequestManager(
                 }
                 val gzipped = askGzip && response.headers[HttpHeaders.ContentEncoding].equals("gzip", ignoreCase = true)
                 val responseHeaders = try {
-                    Json.encodeToString(response.headers
-                        .flattenEntries()
-                        .filter {
-                            !gzipped || !(it.first.equals(HttpHeaders.ContentEncoding, ignoreCase = true) ||
-                                it.first.equals(HttpHeaders.ContentLength, ignoreCase = true))
-                        }
-                        .toMap()
-                        .mapKeys { it.key.lowercase() })
+                    Json.encodeToString(
+                        response.headers
+                            .flattenEntries()
+                            .filter {
+                                !gzipped || !(it.first.equals(HttpHeaders.ContentEncoding, ignoreCase = true) ||
+                                    it.first.equals(HttpHeaders.ContentLength, ignoreCase = true))
+                            }
+                            .groupBy({ it.first.lowercase() }, { it.second })
+                            .mapValues { (_, values) -> values.joinToString(", ") }
+                    )
                 } catch (e: Throwable) {
                     logger.e(e) { "Failed to serialize response headers: ${e.message}" }
                     return Outcome.Error(notAllowed = false)
