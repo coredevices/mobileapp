@@ -128,43 +128,57 @@ class RealIndexPairing(
             return IndexPairingResult.PairingFailure(PairingRequestResult.NotPrimaryImage)
         }
         deviceRepo.setPairingState(device.identifier, device.name, IndexPairingState.Pairing)
-        return when (val result = requestPairing(device)) {
-            // The scan already rebuilt the row on the image the ring moved to, which carries no
-            // pairing state to report a failure against.
-            is PairingRequestResult.NotPrimaryImage -> IndexPairingResult.PairingFailure(result)
+        return try {
+            when (val result = requestPairing(device)) {
+                // The scan already rebuilt the row on the image the ring moved to, which carries no
+                // pairing state to report a failure against.
+                is PairingRequestResult.NotPrimaryImage -> IndexPairingResult.PairingFailure(result)
 
-            // Already paired = the phone is paired, so the UI should tell the user to unpair from Bluetooth settings / reset ring.
-            is PairingRequestResult.UserRejected, is PairingRequestResult.Error, is PairingRequestResult.RingAlreadyPaired, is PairingRequestResult.CreateBondFailed -> {
-                deviceRepo.setPairingState(
-                    device.identifier,
-                    device.name,
-                    IndexPairingState.Error(IndexPairingResult.PairingFailure(result)),
-                )
-                IndexPairingResult.PairingFailure(result)
-            }
+                // Already paired = the phone is paired, so the UI should tell the user to unpair from Bluetooth settings / reset ring.
+                is PairingRequestResult.UserRejected, is PairingRequestResult.Error, is PairingRequestResult.RingAlreadyPaired, is PairingRequestResult.CreateBondFailed -> {
+                    deviceRepo.setPairingState(
+                        device.identifier,
+                        device.name,
+                        IndexPairingState.Error(IndexPairingResult.PairingFailure(result)),
+                    )
+                    IndexPairingResult.PairingFailure(result)
+                }
 
-            is PairingRequestResult.Paired -> {
-                withContext(Dispatchers.IO) {
-                    indexStorage.setLastSuccessfulCollectionIndex(null)
-                    transferRepo.markTransfersAsPreviousIndexIteration()
-                    try {
-                        // Wipe collections in case factory recordings survive, and then tell the delegate we don't need a wipe next time we transfer.
-                        haversineSatelliteManager.getSatelliteById(device.identifier.asString)?.let { satellite ->
-                            satellite.eraseCollections()
-                            logger.d { "Erased collections on satellite ${device.identifier.asString}" }
-                            ringHacksDelegate.wipedCollectionsBeforeTransfer(satellite)
-                        } ?: logger.w { "Could not find satellite with id ${device.identifier.asString} to erase collections" }
-                    } catch (e: Exception) {
-                        logger.e(e) { "Failed to erase collections on satellite ${device.identifier.asString}" }
-                        return@withContext IndexPairingResult.EraseFailed(e)
-                    }
-                    prefs.setRingPaired(device.identifier.asString)
-                    withTimeout(3.seconds) {
-                        prefs.ringPaired.first { it == device.identifier.asString }
+                is PairingRequestResult.Paired -> {
+                    withContext(Dispatchers.IO) {
+                        indexStorage.setLastSuccessfulCollectionIndex(null)
+                        transferRepo.markTransfersAsPreviousIndexIteration()
+                        try {
+                            // Wipe collections in case factory recordings survive, and then tell the delegate we don't need a wipe next time we transfer.
+                            haversineSatelliteManager.getSatelliteById(device.identifier.asString)?.let { satellite ->
+                                satellite.eraseCollections()
+                                logger.d { "Erased collections on satellite ${device.identifier.asString}" }
+                                ringHacksDelegate.wipedCollectionsBeforeTransfer(satellite)
+                            } ?: logger.w { "Could not find satellite with id ${device.identifier.asString} to erase collections" }
+                        } catch (e: Exception) {
+                            logger.e(e) { "Failed to erase collections on satellite ${device.identifier.asString}" }
+                            val failure = IndexPairingResult.EraseFailed(e)
+                            deviceRepo.setPairingState(device.identifier, device.name, IndexPairingState.Error(failure))
+                            return@withContext failure
+                        }
+                        prefs.setRingPaired(device.identifier.asString)
+                        try {
+                            withTimeout(3.seconds) {
+                                prefs.ringPaired.first { it == device.identifier.asString }
+                            }
+                        } catch (e: TimeoutCancellationException) {
+                            logger.e { "Paired ring ${device.identifier.asString} was not stored" }
+                            val failure = IndexPairingResult.PairingFailure(PairingRequestResult.Error(e))
+                            deviceRepo.setPairingState(device.identifier, device.name, IndexPairingState.Error(failure))
+                            return@withContext failure
+                        }
+                        IndexPairingResult.Success
                     }
                 }
-                IndexPairingResult.Success
             }
+        } catch (e: CancellationException) {
+            deviceRepo.setPairingState(device.identifier, device.name, IndexPairingState.NotPaired)
+            throw e
         }
     }
 }
