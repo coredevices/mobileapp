@@ -12,16 +12,33 @@ import io.ktor.http.isSuccess
 import io.ktor.utils.io.readRemaining
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
+import io.rebble.libpebblecommon.connection.PebbleDevice
+import io.rebble.libpebblecommon.connection.PebbleIdentifier
+import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater.FirmwareUpdateStatus
 import io.rebble.libpebblecommon.connection.endpointmanager.InstalledLanguagePack
+import io.rebble.libpebblecommon.connection.endpointmanager.LanguagePackInstallState
 import io.rebble.libpebblecommon.locker.getLockerPBWCacheDirectory
 import io.rebble.libpebblecommon.metadata.WatchHardwarePlatform
+import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -88,6 +105,68 @@ class LanguagePackRepository(
         selectLanguagePacks(manifest.legacyLanguages.map { it.asLanguagePack() }, manifest.languages,
             watch.watchInfo.platform, Locale.current.toLanguageTag())
 
+    private val autoUpdateLock = Mutex()
+    private val autoUpdateAttempts = mutableSetOf<String>()
+
+    /** Checks each watch once per connection. */
+    suspend fun autoUpdate(watches: Flow<List<PebbleDevice>>): Unit = coroutineScope {
+        val jobs = mutableMapOf<PebbleIdentifier, Job>()
+        watches.collect { devices ->
+            val connected = devices.filterIsInstance<ConnectedPebbleDevice>().associateBy { it.identifier }
+            (jobs.keys - connected.keys).forEach { jobs.remove(it)?.cancel() }
+            connected.values.filter { it.identifier !in jobs }.forEach { watch ->
+                jobs[watch.identifier] = launch {
+                    // Lets a firmware update start first: they can't share PutBytes.
+                    delay(3.minutes)
+                    val current = watches.first().firstOrNull { it.identifier == watch.identifier }
+                    if (current is ConnectedPebbleDevice) autoUpdate(current, watches)
+                }
+            }
+        }
+    }
+
+    private suspend fun autoUpdate(watch: ConnectedPebbleDevice, watches: Flow<List<PebbleDevice>>) {
+        if (watch.firmwareUpdateState !is FirmwareUpdateStatus.NotInProgress) return
+        val manifest = manifest.filterNotNull().first()
+        val available = languagePacksForWatch(manifest, watch)
+        // Once per pack per process, so a version mismatch between manifest and pack can't reinstall on every connection.
+        fun updateFor(locale: String, version: Int) = languagePackUpdate(available, locale, version)
+            ?.takeIf { autoUpdateAttempts.add("${watch.identifier.asString}:${it.id}") }
+        try {
+            autoUpdateLock.withLock {
+                if (ProtocolCapsFlag.SupportsMultipleLanguagePacks !in watch.watchInfo.capabilities) {
+                    val installed = watch.installedLanguagePack ?: return
+                    val update = updateFor(installed.isoLocal, installed.version) ?: return
+                    logger.i { "Auto-updating ${installed.isoLocal} v${installed.version} to v${update.version}" }
+                    watch.installLanguagePack(prepareDownload(update), update.displayName())
+                    return
+                }
+                for (pack in watch.listLanguagePacks().filter { it.hasTranslation }) {
+                    val update = updateFor(pack.locale, pack.version) ?: continue
+                    logger.i { "Auto-updating ${pack.locale} v${pack.version} to v${update.version}" }
+                    val path = prepareDownload(update)
+                    // The watch adds a same-locale pack to a new slot.
+                    if (!watch.removeLanguagePack(pack)) {
+                        logger.w { "Couldn't remove ${pack.locale} to update it" }
+                        continue
+                    }
+                    watch.installLanguagePack(path, update.displayName(), activate = pack.isActive)
+                    val stillConnected = withTimeoutOrNull(5.minutes) {
+                        watches.map { devices ->
+                            devices.firstOrNull { it.identifier == watch.identifier } as? ConnectedPebbleDevice
+                        }.dropWhile { it?.languagePackInstallState is LanguagePackInstallState.Idle }
+                            .first { it == null || it.languagePackInstallState is LanguagePackInstallState.Idle }
+                    }
+                    if (stillConnected == null) return
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "Language pack auto-update failed" }
+        }
+    }
+
     suspend fun prepareDownload(pack: LanguagePack): Path = withContext(Dispatchers.IO) {
         withTimeout(30.seconds) {
             val bytes = downloadBytes(pack.file, pack.size)
@@ -123,6 +202,11 @@ class LanguagePackRepository(
             ?: "${installed.isoLocal} (v${installed.version})"
     }
 }
+
+/** Only to a published pack, which replaces any legacy pack even with a lower version. */
+internal fun languagePackUpdate(available: List<LanguagePack>, locale: String, version: Int): LanguagePack? =
+    available.firstOrNull { canonicalLocale(it.isoLocal) == canonicalLocale(locale) }
+        ?.takeIf { it.published != null && it.version != version }
 
 internal fun WatchHardwarePlatform.languagePackPlatform(): WatchHardwarePlatform = when {
     isCoreDevice() -> WatchHardwarePlatform.PEBBLE_SILK
