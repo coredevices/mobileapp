@@ -9,15 +9,11 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         UIImagePickerController.hideCameraSource()
         // Super properties passed at init so the SDK's first automatic events carry them.
-        let destinations: Properties = ["analytics_destinations": "mixpanel,collector"]
+        let destinations: Properties = ["analytics_destinations": "collector"]
         let token = "2c9c89f4bc233ba9317f82abe488511a"
-        // Mixpanel first: the $ae_updated version marker is shared, only the first instance reports upgrades.
-        let mixpanel = Mixpanel.initialize(token: token, trackAutomaticEvents: true, superProperties: destinations)
-        // Second SDK instance sending the same events to our collector (BigQuery).
-        // iOS keeps opt-out per instance: start the collector opted out if the user opted out of Mixpanel.
-        let collector = Mixpanel.initialize(token: token, trackAutomaticEvents: true, instanceName: "collector", optOutTrackingByDefault: mixpanel.hasOptedOutTracking(), superProperties: destinations, serverURL: "https://events.cluster.repebble.com")
-        Mixpanel.setMainInstance(name: token) // initialize() makes the last instance main
-        let instances = [mixpanel, collector]
+        // Mixpanel SDK pointed at our collector (BigQuery).
+        let collector = Mixpanel.initialize(token: token, trackAutomaticEvents: true, instanceName: "collector", superProperties: destinations, serverURL: "https://events.cluster.repebble.com")
+        let instances = [collector]
         // Kept here rather than read back from the SDK: reset() and opt-out drop super properties.
         var firebaseUid: String? = nil
         let identityLock = NSLock()

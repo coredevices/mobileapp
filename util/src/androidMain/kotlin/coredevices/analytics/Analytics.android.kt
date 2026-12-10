@@ -6,7 +6,7 @@ import com.mixpanel.android.mpmetrics.MixpanelOptions
 import coredevices.util.CommonBuildKonfig
 import org.json.JSONObject
 
-// Second Mixpanel SDK instance sending the same events to our collector (BigQuery).
+// Mixpanel SDK pointed at our collector (BigQuery).
 private const val COLLECTOR_INSTANCE = "collector"
 private const val COLLECTOR_URL = "https://events.cluster.repebble.com"
 
@@ -16,15 +16,11 @@ fun createAndroidAnalytics(platformContext: PlatformContext): AnalyticsBackend {
         return AndroidAnalyticsBackend(emptyList())
     }
     // Options apply before the SDK starts, so its first automatic events and uploads use them.
-    val mixpanel = MixpanelAPI.getInstance(
-        platformContext.context, token, true,
-        MixpanelOptions.Builder().superProperties(destinations()).build(),
-    )
     val collector = MixpanelAPI.getInstance(
         platformContext.context, token, true,
         MixpanelOptions.Builder().instanceName(COLLECTOR_INSTANCE).superProperties(destinations()).serverURL(COLLECTOR_URL).build(),
     )
-    return AndroidAnalyticsBackend(listOf(mixpanel, collector))
+    return AndroidAnalyticsBackend(listOf(collector))
 }
 
 class AndroidAnalyticsBackend(
@@ -77,5 +73,4 @@ class AndroidAnalyticsBackend(
     private fun baseProperties() = destinations().putOpt(PROP_FIREBASE_UID, firebaseUid)
 }
 
-// Lets BigQuery combine Mixpanel and collector rows without double counting.
-private fun destinations() = JSONObject(mapOf("analytics_destinations" to "mixpanel,collector"))
+private fun destinations() = JSONObject(mapOf("analytics_destinations" to "collector"))
