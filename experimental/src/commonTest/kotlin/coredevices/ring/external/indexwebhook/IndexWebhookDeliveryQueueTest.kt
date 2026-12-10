@@ -221,6 +221,7 @@ private class FakeWebhookApi(private val result: IndexWebhookRunResult?) : Index
         signingSecret: String?,
         clickPayload: String,
         sendJson: Boolean,
+        sendLocation: Boolean,
     ) = throw NotImplementedError("unused")
 }
 

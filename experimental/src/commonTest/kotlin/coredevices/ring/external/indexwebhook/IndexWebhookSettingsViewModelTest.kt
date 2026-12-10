@@ -245,6 +245,7 @@ class IndexWebhookSettingsViewModelTest {
             signingSecret: String?,
             clickPayload: String,
             sendJson: Boolean,
+            sendLocation: Boolean,
         ): IndexWebhookRunResult {
             lastTestRequest = TestRequest(gesture, url, signRequests, signingSecret)
             return IndexWebhookRunResult(true, "200 OK", "test event", 0, 0)

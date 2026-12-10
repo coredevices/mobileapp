@@ -68,6 +68,9 @@ class IndexWebhookSettingsViewModel(
     private val _sendJsonInput = MutableStateFlow(false)
     val sendJsonInput = _sendJsonInput.asStateFlow()
 
+    private val _sendLocationInput = MutableStateFlow(false)
+    val sendLocationInput = _sendLocationInput.asStateFlow()
+
     private val _signRequestsInput = MutableStateFlow(false)
     val signRequestsInput = _signRequestsInput.asStateFlow()
 
@@ -162,6 +165,10 @@ class IndexWebhookSettingsViewModel(
         _sendJsonInput.value = sendJson
     }
 
+    fun updateSendLocation(sendLocation: Boolean) {
+        _sendLocationInput.value = sendLocation
+    }
+
     fun updateClickPayload(payload: String) {
         _clickPayloadInput.value = payload
     }
@@ -196,6 +203,7 @@ class IndexWebhookSettingsViewModel(
                 signingSecret = signingSecret,
                 clickPayload = _clickPayloadInput.value,
                 sendJson = _sendJsonInput.value,
+                sendLocation = _sendLocationInput.value,
             )
             _testState.value = WebhookTestState.Done(
                 ok = result.ok,
@@ -223,6 +231,7 @@ class IndexWebhookSettingsViewModel(
         val payloadMode = _payloadModeInput.value
         val clickPayload = _clickPayloadInput.value.trim()
         val sendJson = _sendJsonInput.value
+        val sendLocation = _sendLocationInput.value
         val headers = draftHeaders()
         _saving.value = true
         viewModelScope.launch {
@@ -246,6 +255,7 @@ class IndexWebhookSettingsViewModel(
                             saved = true,
                             clickPayload = clickPayload,
                             sendJson = sendJson,
+                            sendLocation = sendLocation,
                         ),
                     )
                 }
@@ -266,6 +276,7 @@ class IndexWebhookSettingsViewModel(
         _payloadModeInput.value = config.payloadMode
         _clickPayloadInput.value = config.clickPayload
         _sendJsonInput.value = config.sendJson
+        _sendLocationInput.value = config.sendLocation
         _signRequestsInput.value = config.signRequests
         _signingSecretInput.value = ""
         val loadId = ++secretLoadId

@@ -315,6 +315,7 @@ class RecordingProcessingQueueTest {
                     signingSecret: String?,
                     clickPayload: String,
                     sendJson: Boolean,
+                    sendLocation: Boolean,
                 ) = coredevices.ring.external.indexwebhook.IndexWebhookRunResult(
                     ok = true, status = "200 OK", detail = "test event", byteSize = 0, durationMs = 0,
                 )

@@ -80,6 +80,8 @@ import coreapp.ring.generated.resources.webhook_sheet_secret_required
 import coreapp.ring.generated.resources.webhook_sheet_security
 import coreapp.ring.generated.resources.webhook_sheet_send_json
 import coreapp.ring.generated.resources.webhook_sheet_send_json_hint
+import coreapp.ring.generated.resources.webhook_sheet_send_location
+import coreapp.ring.generated.resources.webhook_sheet_send_location_hint
 import coreapp.ring.generated.resources.webhook_sheet_send_test
 import coreapp.ring.generated.resources.webhook_sheet_sending
 import coreapp.ring.generated.resources.webhook_sheet_show_secret
@@ -112,6 +114,7 @@ fun IndexWebhookSheet(
     val payloadMode by viewModel.payloadModeInput.collectAsState()
     val clickPayload by viewModel.clickPayloadInput.collectAsState()
     val sendJson by viewModel.sendJsonInput.collectAsState()
+    val sendLocation by viewModel.sendLocationInput.collectAsState()
     val signRequests by viewModel.signRequestsInput.collectAsState()
     val signingSecret by viewModel.signingSecretInput.collectAsState()
     val signingSecretLoading by viewModel.signingSecretLoading.collectAsState()
@@ -228,6 +231,21 @@ fun IndexWebhookSheet(
                         )
                     }
                     Switch(checked = sendJson, onCheckedChange = viewModel::updateSendJson)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.webhook_sheet_send_location), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(Res.string.webhook_sheet_send_location_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = sendLocation, onCheckedChange = viewModel::updateSendLocation)
                 }
             }
 

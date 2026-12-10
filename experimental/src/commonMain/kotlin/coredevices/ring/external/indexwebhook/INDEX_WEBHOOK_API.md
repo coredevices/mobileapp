@@ -10,6 +10,7 @@ Send Index ring recording data to any HTTP endpoint.
 4. Add any request headers you need (e.g. an auth header)
 5. Optionally enable **Sign requests** and enter the same signing secret used by your server
 6. Choose what to send: Recording only, Transcription only, or Both
+   Optionally turn on **Include location** to add the phone's approximate location
 7. Optionally tap **Send test event** to verify the endpoint, then **Save**
 
 A gesture only sends once its config is saved with a URL. The switch turns sending off without discarding the URL and headers, and the last 20 runs per gesture are listed under **Recent runs**.
@@ -52,6 +53,12 @@ Set to `"true"` for payloads sent by **Send test event**, so they cannot be mist
 ### `recordedAt` (always)
 
 Unix timestamp in milliseconds when the recording was captured.
+
+### `latitude`, `longitude` (conditional)
+
+Recording webhooks only; click events never carry them. Included when **Include location** is on, the app has location permission and a fix is available (no older than 1 hour); otherwise omitted. Ring recordings usually arrive with the phone locked, so on Android this needs location access "Allow all the time" and on iOS "Always". Rounded to 3 decimal places (~100 m).
+
+This is the phone's location when the webhook is sent, not where the recording was made. A recording synced from Index 01 later, or a retried delivery, carries the location at send time while `recordedAt` stays the capture time.
 
 ### `client` (always)
 

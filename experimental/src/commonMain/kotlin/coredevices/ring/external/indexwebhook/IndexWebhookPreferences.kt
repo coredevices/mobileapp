@@ -36,6 +36,7 @@ data class IndexWebhookConfig(
     val saved: Boolean = false,
     val clickPayload: String = "",
     val sendJson: Boolean = false,
+    val sendLocation: Boolean = false,
 ) {
     val isActive: Boolean get() = saved && !url.isNullOrBlank()
 }

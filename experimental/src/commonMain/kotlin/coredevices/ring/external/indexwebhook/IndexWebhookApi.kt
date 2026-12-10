@@ -2,6 +2,8 @@ package coredevices.ring.external.indexwebhook
 
 import co.touchlab.kermit.Logger
 import coredevices.api.ApiClient
+import coredevices.ring.agent.CoarseLocation
+import coredevices.ring.agent.LLMLocationProvider
 import coredevices.ring.api.ApiConfig
 import coredevices.ring.audio.M4aEncoder
 import coredevices.ring.service.button.RingGesture
@@ -60,6 +62,7 @@ interface IndexWebhookApi {
         signingSecret: String?,
         clickPayload: String = "",
         sendJson: Boolean = false,
+        sendLocation: Boolean = false,
     ): IndexWebhookRunResult
 }
 
@@ -101,6 +104,7 @@ class IndexWebhookApiImpl(
     private val webhookPreferences: IndexWebhookPreferences,
     private val signingSecretStorage: IndexWebhookSigningSecretStorage,
     private val runRepository: IndexWebhookRunRepository,
+    private val locationProvider: LLMLocationProvider,
 ) : IndexWebhookApi, ApiClient(config.version, timeout = 2.minutes, followAllRedirects = true) {
 
     companion object {
@@ -131,6 +135,7 @@ class IndexWebhookApiImpl(
             recordedAt = recordedAt.toEpochMilliseconds(),
             transcription = transcription,
             isTest = false,
+            location = if (config.sendLocation) locationProvider.currentLocation() else null,
         )
         val result = post(
             url = url,
@@ -189,6 +194,7 @@ class IndexWebhookApiImpl(
         signingSecret: String?,
         clickPayload: String,
         sendJson: Boolean,
+        sendLocation: Boolean,
     ): IndexWebhookRunResult {
         val isClick = gesture.isClick
         val (bodyBytes, contentType) = if (isClick) {
@@ -202,6 +208,7 @@ class IndexWebhookApiImpl(
                 recordedAt = Clock.System.now().toEpochMilliseconds(),
                 transcription = WEBHOOK_TEST_TRANSCRIPTION,
                 isTest = true,
+                location = if (sendLocation) locationProvider.currentLocation() else null,
             )
         }
         val result = post(
@@ -332,12 +339,13 @@ private fun buildRecordingBody(
     recordedAt: Long,
     transcription: String?,
     isTest: Boolean,
+    location: CoarseLocation?,
 ): Pair<ByteArray, ContentType> = if (sendJson) {
-    buildWebhookJsonBody(audioData, filename, recordedAt, transcription, isTest) to
+    buildWebhookJsonBody(audioData, filename, recordedAt, transcription, isTest, location) to
         ContentType.Application.Json
 } else {
     val boundary = Uuid.random().toString()
-    buildWebhookMultipartBody(boundary, audioData, filename, recordedAt, transcription, isTest) to
+    buildWebhookMultipartBody(boundary, audioData, filename, recordedAt, transcription, isTest, location) to
         ContentType.parse("multipart/form-data; boundary=$boundary")
 }
 
@@ -348,6 +356,7 @@ internal fun buildWebhookJsonBody(
     recordedAt: Long,
     transcription: String?,
     isTest: Boolean,
+    location: CoarseLocation? = null,
 ): ByteArray = buildJsonObject {
     if (audioData != null) {
         put("audio", Base64.encode(audioData))
@@ -357,6 +366,10 @@ internal fun buildWebhookJsonBody(
     if (transcription != null) put("transcription", transcription)
     if (isTest) put("test", true)
     put("recordedAt", recordedAt)
+    if (location != null) {
+        put("latitude", location.latitude)
+        put("longitude", location.longitude)
+    }
     put("client", "ring")
 }.toString().encodeToByteArray()
 
@@ -408,6 +421,7 @@ internal fun buildWebhookMultipartBody(
     recordedAt: Long,
     transcription: String?,
     isTest: Boolean,
+    location: CoarseLocation? = null,
 ): ByteArray {
     val crlf = "\r\n"
     val parts = mutableListOf<ByteArray>()
@@ -439,6 +453,15 @@ internal fun buildWebhookMultipartBody(
     metadata.append("--$boundary$crlf")
     metadata.append("Content-Disposition: form-data; name=\"recordedAt\"$crlf$crlf")
     metadata.append("$recordedAt$crlf")
+
+    if (location != null) {
+        metadata.append("--$boundary$crlf")
+        metadata.append("Content-Disposition: form-data; name=\"latitude\"$crlf$crlf")
+        metadata.append("${location.latitude}$crlf")
+        metadata.append("--$boundary$crlf")
+        metadata.append("Content-Disposition: form-data; name=\"longitude\"$crlf$crlf")
+        metadata.append("${location.longitude}$crlf")
+    }
 
     metadata.append("--$boundary$crlf")
     metadata.append("Content-Disposition: form-data; name=\"client\"$crlf$crlf")

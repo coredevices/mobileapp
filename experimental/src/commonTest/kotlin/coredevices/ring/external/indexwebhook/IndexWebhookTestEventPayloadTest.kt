@@ -1,5 +1,6 @@
 package coredevices.ring.external.indexwebhook
 
+import coredevices.ring.agent.CoarseLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -94,5 +95,31 @@ class IndexWebhookTestEventPayloadTest {
         assertTrue(
             IndexWebhookPreferences.gestures.none { it.webhookTriggerValue == WEBHOOK_TEST_TRIGGER }
         )
+    }
+
+    @Test
+    fun locationIsSentInBothFormatsWhenGiven() {
+        val location = CoarseLocation(latitude = 51.507, longitude = -0.128)
+        val multipart = buildWebhookMultipartBody(
+            boundary = "BOUNDARY",
+            audioData = null,
+            filename = "abc.m4a",
+            recordedAt = 1L,
+            transcription = null,
+            isTest = false,
+            location = location,
+        ).decodeToString()
+        assertTrue(multipart.contains("name=\"latitude\"\r\n\r\n51.507\r\n"))
+        assertTrue(multipart.contains("name=\"longitude\"\r\n\r\n-0.128\r\n"))
+
+        val json = buildWebhookJsonBody(
+            audioData = null,
+            filename = "abc.m4a",
+            recordedAt = 1L,
+            transcription = null,
+            isTest = false,
+            location = location,
+        ).decodeToString()
+        assertEquals("""{"recordedAt":1,"latitude":51.507,"longitude":-0.128,"client":"ring"}""", json)
     }
 }

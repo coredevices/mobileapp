@@ -363,6 +363,8 @@
     <string name="webhook_sheet_what_to_send">What to send</string>
     <string name="webhook_sheet_send_json">Send as JSON</string>
     <string name="webhook_sheet_send_json_hint">application/json instead of multipart/form-data. Audio is base64</string>
+    <string name="webhook_sheet_send_location">Include location</string>
+    <string name="webhook_sheet_send_location_hint">Adds latitude and longitude, rounded to about 100 m. Needs location permission</string>
     <string name="webhook_sheet_headers">Headers</string>
     <string name="webhook_sheet_header_value">Value</string>
     <string name="webhook_sheet_remove_header">Remove header</string>
