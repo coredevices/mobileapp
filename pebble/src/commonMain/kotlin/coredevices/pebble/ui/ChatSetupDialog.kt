@@ -7,7 +7,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
 import coredevices.pebble.rememberLibPebble
+import coredevices.ui.PebbleElevatedButton
 import io.rebble.libpebblecommon.chat.ChatAvailability
 import coreapp.pebble.generated.resources.Res
 import coreapp.pebble.generated.resources.chat_setup
@@ -88,20 +88,27 @@ fun ChatSetupDialog(onDismissRequest: () -> Unit) {
                 Text(stringResource(Res.string.chat_setup_intro))
                 if (chatAvailability == ChatAvailability.NeedsShortcutUpdate) {
                     Text(stringResource(Res.string.chat_setup_delete_old))
-                    OutlinedButton(onClick = { uriHandler.openUri(SHORTCUTS_URL) }) {
-                        Text(stringResource(Res.string.chat_setup_enable_button))
-                    }
+                    PebbleElevatedButton(
+                        text = stringResource(Res.string.chat_setup_enable_button),
+                        onClick = { uriHandler.openUri(SHORTCUTS_URL) },
+                        primaryColor = true,
+                    )
                 }
                 Text(stringResource(Res.string.chat_setup_install))
-                OutlinedButton(onClick = { uriHandler.openUri(CHAT_SHORTCUT_URL) }) {
-                    Text(stringResource(Res.string.chat_setup_install_button))
-                }
+                PebbleElevatedButton(
+                    text = stringResource(Res.string.chat_setup_install_button),
+                    onClick = { uriHandler.openUri(CHAT_SHORTCUT_URL) },
+                    primaryColor = true,
+                )
                 Text(stringResource(Res.string.chat_setup_enable))
-                OutlinedButton(onClick = { uriHandler.openUri(CHAT_SHORTCUT_OPEN_URL) }) {
-                    Text(stringResource(Res.string.chat_setup_enable_button))
-                }
+                PebbleElevatedButton(
+                    text = stringResource(Res.string.chat_setup_enable_button),
+                    onClick = { uriHandler.openUri(CHAT_SHORTCUT_OPEN_URL) },
+                    primaryColor = true,
+                )
                 Text(stringResource(Res.string.chat_setup_test))
-                OutlinedButton(
+                PebbleElevatedButton(
+                    text = stringResource(if (testing) Res.string.chat_shortcut_testing else Res.string.chat_shortcut_test),
                     enabled = !testing,
                     onClick = {
                         scope.launch {
@@ -115,9 +122,8 @@ fun ChatSetupDialog(onDismissRequest: () -> Unit) {
                             if (works) working = true else failed = true
                         }
                     },
-                ) {
-                    Text(stringResource(if (testing) Res.string.chat_shortcut_testing else Res.string.chat_shortcut_test))
-                }
+                    primaryColor = true,
+                )
                 if (failed) {
                     Text(stringResource(Res.string.chat_shortcut_not_working), color = MaterialTheme.colorScheme.error)
                 }

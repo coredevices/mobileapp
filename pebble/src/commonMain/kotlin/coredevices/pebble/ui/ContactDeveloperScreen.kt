@@ -23,12 +23,10 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -73,6 +71,7 @@ import coreapp.util.generated.resources.sign_in
 import coredevices.pebble.services.ContactAttachment
 import coredevices.pebble.services.ContactDeveloperApi
 import coredevices.pebble.services.ContactResult
+import coredevices.ui.PebbleElevatedButton
 import coredevices.ui.SignInDialog
 import coredevices.util.Platform
 import coredevices.util.isIOS
@@ -285,33 +284,21 @@ fun ContactDeveloperScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OutlinedButton(
+                            PebbleElevatedButton(
+                                text = stringResource(Res.string.contact_dev_add_files),
                                 onClick = { pickAttachments(listOf("*/*")) },
                                 enabled = !sending && attachments.size < MAX_ATTACHMENTS,
-                                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                            ) {
-                                Icon(
-                                    Icons.Default.AttachFile,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                                )
-                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                Text(stringResource(Res.string.contact_dev_add_files))
-                            }
+                                icon = Icons.Default.AttachFile,
+                                primaryColor = false,
+                            )
                             if (pickPhotos != null) {
-                                OutlinedButton(
+                                PebbleElevatedButton(
+                                    text = stringResource(Res.string.contact_dev_add_photos),
                                     onClick = { pickPhotos() },
                                     enabled = !sending && attachments.size < MAX_ATTACHMENTS,
-                                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                                ) {
-                                    Icon(
-                                        Icons.Default.PhotoLibrary,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                                    )
-                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                    Text(stringResource(Res.string.contact_dev_add_photos))
-                                }
+                                    icon = Icons.Default.PhotoLibrary,
+                                    primaryColor = false,
+                                )
                             }
                         }
                         attachments.forEachIndexed { index, file ->
