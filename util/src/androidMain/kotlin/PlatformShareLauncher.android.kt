@@ -13,6 +13,7 @@ actual class PlatformShareLauncher(private val context: Context) {
             action = Intent.ACTION_SEND
             if (text != null) putExtra(Intent.EXTRA_TEXT, text)
             putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             type = "audio/wav"
         }
         context.startActivity(
@@ -31,6 +32,7 @@ actual class PlatformShareLauncher(private val context: Context) {
         val intent = Intent().apply {
             action = Intent.ACTION_SEND
             putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             type = "image/png"
         }
         context.startActivity(
