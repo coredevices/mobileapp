@@ -3,13 +3,11 @@ package coredevices.pebble.config
 import PlatformUiContext
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.Dialog
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.view.Gravity
-import android.view.KeyEvent
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +15,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -55,7 +55,7 @@ private suspend fun capture(activity: Activity, request: WebSignInRequest, title
     suspendCancellableCoroutine { cont ->
         var completed = false
         lateinit var view: WebSignInView
-        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val dialog = ComponentDialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
 
         fun finish(value: Map<String, String>?) {
             if (completed) return
@@ -68,6 +68,11 @@ private suspend fun capture(activity: Activity, request: WebSignInRequest, title
 
         view = WebSignInView(activity, request, title, cancelLabel, onCaptured = { finish(it) }, onCancelled = { finish(null) })
         dialog.setContentView(view.rootView)
+        dialog.onBackPressedDispatcher.addCallback(dialog, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                view.handleBack()
+            }
+        })
         dialog.setOnCancelListener { finish(null) }
         dialog.show()
         view.load()
@@ -161,29 +166,27 @@ private class WebSignInView(
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
-            isFocusableInTouchMode = true
             addView(top, LinearLayout.LayoutParams(-1, -2))
             addView(pageContainer, LinearLayout.LayoutParams(-1, 0, 1f))
-            setOnKeyListener { _, keyCode, event ->
-                if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    val current = pages.lastOrNull() ?: webView
-                    when {
-                        current.canGoBack() -> current.goBack()
-                        current != webView -> {
-                            pages.remove(current)
-                            pageContainer.removeView(current)
-                            current.destroy()
-                        }
-                        else -> cancel()
-                    }
-                    true
-                } else false
+        }
+    }
+
+    fun handleBack() {
+        if (finished) return
+        val current = pages.lastOrNull() ?: webView
+        when {
+            current.canGoBack() -> current.goBack()
+            current != webView -> {
+                pages.remove(current)
+                current.stopLoading()
+                pageContainer.removeView(current)
+                current.destroy()
             }
+            else -> cancel()
         }
     }
 
     fun load() {
-        rootView.requestFocus()
         // removeAllCookies is async; load only once it's done, or the wipe can race the page's
         // own Set-Cookie and delete the sign-in cookies we're waiting for.
         cookies.removeAllCookies {
