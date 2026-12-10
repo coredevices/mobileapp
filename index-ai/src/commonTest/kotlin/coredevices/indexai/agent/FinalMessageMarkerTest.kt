@@ -24,6 +24,12 @@ class FinalMessageMarkerTest {
     }
 
     @Test
+    fun garbledClosingTagIsDropped() {
+        val parsed = FinalMessageMarker.parse("<query_answer>Rain at 5:00 AM on December 3rd.</_query_answer>")
+        assertEquals(FinalMessageMarker.Parsed(isQueryAnswer = true, text = "Rain at 5:00 AM on December 3rd."), parsed)
+    }
+
+    @Test
     fun unmarkedContentIsUntouched() {
         assertEquals(FinalMessageMarker.Parsed(false, " plain "), FinalMessageMarker.parse(" plain "))
         assertEquals(FinalMessageMarker.Parsed(false, null), FinalMessageMarker.parse(null))

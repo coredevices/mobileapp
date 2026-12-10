@@ -20,7 +20,8 @@ object FinalMessageMarker {
         val marker = listOf(QUERY_ANSWER, ACTION_COMPLETE).firstOrNull { trimmed.startsWith(it) }
             ?: return Parsed(false, content)
         val text = trimmed.removePrefix(marker)
-            .removeSuffix(marker.replaceFirst("<", "</"))
+            // Models sometimes garble the closing tag, e.g. "</_query_answer>"
+            .replace(Regex("</_?${marker.removePrefix("<")}\\z"), "")
             .trim()
         return Parsed(isQueryAnswer = marker == QUERY_ANSWER, text = text.ifEmpty { null })
     }
