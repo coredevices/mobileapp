@@ -607,6 +607,7 @@
     <string name="settings_gesture_dest_webhook">Webhook</string>
     <string name="settings_gesture_dest_agent_command">Agent command</string>
     <string name="settings_gesture_dest_agent_plugin">Agent plugin</string>
+    <string name="settings_gesture_dest_copy_to_clipboard">Copy to clipboard</string>
     <string name="settings_gesture_dest_unavailable_agent">Unavailable agent</string>
     <!-- Gesture does nothing -->
     <string name="settings_gesture_dest_nothing">Nothing</string>
@@ -620,6 +621,7 @@
     <string name="settings_gesture_sub_web_search">Answer lands in your feed</string>
     <string name="settings_gesture_sub_webhook_only">Recording to your endpoint, kept in your feed</string>
     <string name="settings_gesture_sub_webhook">Click count and your payload to your endpoint</string>
+    <string name="settings_gesture_sub_copy_to_clipboard">Transcript to this phone's clipboard, nothing else</string>
     <string name="settings_gesture_sub_agent_command">Sends a command, eg "Unlock front door"</string>
     <!-- Lowercase label before a dashed line: the gesture "also" goes to a webhook -->
     <string name="settings_gesture_also">also</string>
