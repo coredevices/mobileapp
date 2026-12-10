@@ -42,17 +42,11 @@ internal class IosChatPlatform(
     private val logger = Logger.withTag("IosChatPlatform")
     private val queue = ShortcutTaskQueue(::postTrigger, ::removeTrigger)
     private var recheck: Job? = null
-    private val _availability = MutableStateFlow(
-        when {
-            !chatSupported() -> ChatAvailability.Unsupported
-            settings.getBoolean(KEY_SHORTCUT_WORKS, false) -> ChatAvailability.Ready
-            else -> ChatAvailability.NeedsShortcut
-        }
-    )
+    private val _availability = MutableStateFlow(currentAvailability())
     override val availability: StateFlow<ChatAvailability> = _availability.asStateFlow()
 
-    private suspend fun run(op: String, number: String = "", text: String = ""): ShortcutResult? =
-        if (chatSupported()) queue.run(op, number, text) else null
+    private suspend fun run(op: String, number: String = "", text: String = "", bodyFilter: String = ""): ShortcutResult? =
+        if (chatSupported()) queue.run(op, number, text, bodyFilter) else null
 
     /** Null if the shortcut didn't answer. */
     private suspend fun ping(pickupWait: Duration): Boolean? {
@@ -70,10 +64,20 @@ internal class IosChatPlatform(
     private fun record(works: Boolean?): Boolean {
         val ok = works == true
         settings.putBoolean(KEY_SHORTCUT_WORKS, ok)
-        if (chatSupported()) {
-            _availability.value = if (ok) ChatAvailability.Ready else ChatAvailability.NeedsShortcut
-        }
+        _availability.value = currentAvailability()
         return ok
+    }
+
+    private fun currentAvailability(): ChatAvailability {
+        val works = settings.getBoolean(KEY_SHORTCUT_WORKS, false)
+        // No stored version but a working shortcut means v1, from before versions were stored.
+        val version = settings.getIntOrNull(KEY_SHORTCUT_VERSION) ?: if (works) 1 else null
+        return when {
+            !chatSupported() -> ChatAvailability.Unsupported
+            version != null && version < MIN_SHORTCUT_VERSION -> ChatAvailability.NeedsShortcutUpdate
+            works -> ChatAvailability.Ready
+            else -> ChatAvailability.NeedsShortcut
+        }
     }
 
     /** After a task the shortcut didn't answer: turns Chat off only if two later pings also fail. */
@@ -106,15 +110,20 @@ internal class IosChatPlatform(
         return result?.success == true
     }
 
-    override suspend fun readMessages(): ShortcutResult? {
-        val result = run(ChatShortcutTask.OP_READ)
+    override suspend fun readMessages(withConversations: Boolean, bodyFilter: String): ShortcutResult? {
+        val result = run(ChatShortcutTask.OP_READ, text = if (withConversations) "" else READ_MESSAGES_ONLY, bodyFilter = bodyFilter)
         if (result == null) recheckShortcut()
         return result?.takeIf { it.success }
     }
 
     override fun takeShortcutTask(): ChatShortcutTask? = queue.take()
 
-    override fun reportShortcutResult(taskId: String, result: ShortcutResult) = queue.report(taskId, result)
+    override fun reportShortcutResult(taskId: String, result: ShortcutResult) {
+        settings.putInt(KEY_SHORTCUT_VERSION, result.shortcutVersion)
+        // An old copy is still installed (e.g. kept alongside the new one): Chat stays off until a test passes.
+        if (result.shortcutVersion < MIN_SHORTCUT_VERSION) record(false)
+        queue.report(taskId, result)
+    }
 
     private fun postTrigger(taskId: String) {
         val content = UNMutableNotificationContent()
@@ -149,11 +158,17 @@ internal class IosChatPlatform(
         private const val BROKEN_ID = "pebble_chat_broken"
         private const val CHAT_SETTINGS_DEEP_LINK = "pebble://navbar/chat"
         private const val KEY_SHORTCUT_WORKS = "chat_shortcut_works"
+
+        /** The version the shortcut last reported; unset if it never reported, or reported before versions were stored. */
+        private const val KEY_SHORTCUT_VERSION = "chat_shortcut_version"
+
+        /** A read task's text when it needs no conversations; must match make_pebble_chat.py. */
+        private const val READ_MESSAGES_ONLY = "messages"
         private val PING_PICKUP_WAIT = 4.seconds
         private val RECHECK_PICKUP_WAIT = 15.seconds
         private val RECHECK_DELAY = 5.seconds
 
         /** Must be at most `SHORTCUT_VERSION` in make_pebble_chat.py; raise both when the app needs a newer shortcut. */
-        private const val MIN_SHORTCUT_VERSION = 1
+        private const val MIN_SHORTCUT_VERSION = 3
     }
 }

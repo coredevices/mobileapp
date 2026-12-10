@@ -60,6 +60,7 @@ import coredevices.pebble.services.PebbleWebServices
 import coredevices.pebble.services.StoreOnboarding
 import coredevices.pebble.ui.CommonAppType
 import coredevices.pebble.ui.ChatSetupDialog
+import coredevices.pebble.ui.needsShortcutSetup
 import coredevices.pebble.ui.setHasSeenChatSetup
 import coredevices.pebble.ui.LanguageDialog
 import coredevices.pebble.ui.NativeLockerAddUtil
@@ -94,7 +95,6 @@ import coredevices.ui.PebbleElevatedButton
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDeviceInRecovery
 import io.rebble.libpebblecommon.connection.FirmwareUpdateCheckResult
-import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigger
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater
@@ -333,7 +333,7 @@ fun WatchOnboardingScreen(
 
                         SectionDivider()
 
-                        if (platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut) {
+                        if (platform == Platform.IOS && chatAvailability.needsShortcutSetup) {
                             LaunchedEffect(Unit) { appSettings.setHasSeenChatSetup(true) }
                             SectionText(stringResource(Res.string.watch_onboarding_messaging))
                             Spacer(modifier = Modifier.height(15.dp))

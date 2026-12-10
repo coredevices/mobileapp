@@ -23,6 +23,7 @@ import io.rebble.libpebblecommon.structmapper.SUInt
 import io.rebble.libpebblecommon.structmapper.StructMapper
 import io.rebble.libpebblecommon.util.DataBuffer
 import io.rebble.libpebblecommon.util.Endian
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,7 +55,7 @@ internal class ChatManager(
     private val favouritesLock = Mutex()
     private val replyLock = Mutex()
 
-    private class PendingReply(val recipients: List<String>, val name: String)
+    private class PendingReply(val recipients: Deferred<List<String>?>, val name: String)
 
     /** ANCS notification id to who its reply goes to, between the watch's two reply steps. */
     private val pendingReplies = LinkedHashMap<Uuid, PendingReply>()
@@ -166,7 +167,9 @@ internal class ChatManager(
             return failed(strings.value.resultFailed)
         }
         val name = contactDao.getAll().firstOrNull { it.number == number }?.name ?: number
-        return sendForWatch(number, text, name) { icon, title -> TimelineActionResult(success = true, icon = icon, title = title) }
+        return sendForWatch(text, name, { icon, title -> TimelineActionResult(success = true, icon = icon, title = title) }) {
+            sendChatMessage(number, text)
+        }
     }
 
     /**
@@ -174,12 +177,12 @@ internal class ChatManager(
      * then answers "Sending…" and reports how it went in a watch notification.
      */
     private suspend fun sendForWatch(
-        number: String,
         text: String,
         recipientName: String,
         success: (TimelineIcon, String) -> TimelineActionResult,
+        sendMessage: suspend () -> Boolean,
     ): TimelineActionResult {
-        val send = scope.async { sendChatMessage(number, text) }
+        val send = scope.async { sendMessage() }
         return when (withTimeoutOrNull(WATCH_ANSWER_WAIT) { send.await() }) {
             true -> success(TimelineIcon.ResultSent, strings.value.resultSent)
             false -> failed(if (chatAvailability.value != ChatAvailability.Ready) strings.value.chatNotSetUp else strings.value.resultFailed)
@@ -203,7 +206,10 @@ internal class ChatManager(
         })
     }
 
-    /** Reply on a Messages notification (iOS): find its conversation, then the watch shows the reply menu. */
+    /**
+     * Reply on a Messages notification (iOS). Finding its conversation reads Messages through the
+     * shortcut, which takes longer than the watch waits, so it runs while the user picks a reply.
+     */
     suspend fun startMessagesReply(itemId: Uuid, attributes: List<TimelineItem.Attribute>): TimelineActionResult {
         if (chatAvailability.value != ChatAvailability.Ready) return failed(strings.value.chatNotSetUp)
         val sender = attributes.text(TimelineAttribute.Sender) ?: attributes.text(TimelineAttribute.Title)
@@ -211,25 +217,42 @@ internal class ChatManager(
         val group = attributes.text(TimelineAttribute.Subtitle)?.takeIf { it.isNotEmpty() }
         val body = attributes.text(TimelineAttribute.Body)
         val notifiedAt = attributes.timestamp()
-        val read = if (sender != null && notifiedAt != null) platform.readMessages() else null
-        val recipients = if (sender != null && notifiedAt != null && read != null) {
-            MessagesReplyMatcher.replyRecipients(sender, group, body, notifiedAt, read.messages, read.conversations)
-        } else null
-        if (recipients == null) {
-            logger.w {
-                "No conversation for Messages reply (sender=${sender != null}, time=${notifiedAt != null}, read=${read != null}): " +
-                    if (sender != null && notifiedAt != null && read != null) {
-                        MessagesReplyMatcher.describeNoMatch(sender, group, body, notifiedAt, read.messages, read.conversations)
-                    } else ""
-            }
+        if (sender == null || notifiedAt == null) {
+            logger.w { "Can't reply to Messages notification (sender=${sender != null}, time=${notifiedAt != null})" }
             return failed(strings.value.chatCantReply)
         }
-        logger.d { "Messages reply to ${recipients.size} recipients (group=${group != null})" }
+        val recipients = scope.async { replyRecipients(sender, group, body, notifiedAt) }
         replyLock.withLock {
-            pendingReplies[itemId] = PendingReply(recipients, group ?: sender.orEmpty())
+            pendingReplies[itemId] = PendingReply(recipients, group ?: sender)
             while (pendingReplies.size > MAX_PENDING_REPLIES) pendingReplies.remove(pendingReplies.keys.first())
         }
         return TimelineActionResult.startReply
+    }
+
+    private suspend fun replyRecipients(sender: String, group: String?, body: String?, notifiedAt: Instant): List<String>? {
+        // Only a group's recipients can need the conversations.
+        val withConversations = group != null
+        val filter = MessagesReplyMatcher.bodyFilter(body)
+        if (filter != null) {
+            val read = platform.readMessages(withConversations, filter) ?: return null
+            // Otherwise a full read, in case the filter missed the message.
+            match(sender, group, body, notifiedAt, read, filtered = true)?.let { return it }
+        }
+        val read = platform.readMessages(withConversations) ?: return null
+        return match(sender, group, body, notifiedAt, read, filtered = false)
+    }
+
+    private fun match(sender: String, group: String?, body: String?, notifiedAt: Instant, read: ShortcutResult, filtered: Boolean): List<String>? {
+        val recipients = MessagesReplyMatcher.replyRecipients(sender, group, body, notifiedAt, read.messages, read.conversations)
+        if (recipients == null) {
+            logger.w {
+                "No conversation for Messages reply (filtered=$filtered): " +
+                    MessagesReplyMatcher.describeNoMatch(sender, group, body, notifiedAt, read.messages, read.conversations)
+            }
+        } else {
+            logger.d { "Messages reply to ${recipients.size} recipients (group=${group != null})" }
+        }
+        return recipients
     }
 
     /** The reply picked for a Messages notification; null if [itemId] isn't one we started. */
@@ -237,7 +260,10 @@ internal class ChatManager(
         val reply = replyLock.withLock { pendingReplies.remove(itemId) } ?: return null
         val text = attributes.text(TimelineAttribute.Title)
         if (text.isNullOrEmpty()) return failed(strings.value.resultFailed)
-        return sendForWatch(reply.recipients.joinToString(", "), text, reply.name, TimelineActionResult::successDismissingAncs)
+        return sendForWatch(text, reply.name, TimelineActionResult::successDismissingAncs) {
+            val recipients = reply.recipients.await() ?: return@sendForWatch false
+            sendChatMessage(recipients.joinToString(", "), text)
+        }
     }
 
     private fun failed(title: String) =

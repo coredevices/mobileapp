@@ -20,6 +20,7 @@ internal object MessagesReplyMatcher {
     private val EMAIL = Regex("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$")
 
     private val MAX_TIME_DIFFERENCE = 2.minutes
+    private const val BODY_FILTER_LENGTH = 40
 
     private data class Message(val conversation: String, val conversationName: String, val author: String, val body: String, val date: Instant?)
 
@@ -115,6 +116,12 @@ internal object MessagesReplyMatcher {
             phones.firstOrNull() ?: emails.firstOrNull() ?: return null
         }
         return handles.takeIf { it.size >= 2 }
+    }
+
+    /** A start of the notification's [body] that the message's body should contain, for the shortcut to find it by. */
+    fun bodyFilter(body: String?): String? {
+        val start = body?.lineSequence()?.firstOrNull()?.trim()?.removeSuffix("…")?.trim()?.take(BODY_FILTER_LENGTH)
+        return start?.dropLastWhile { it.isHighSurrogate() }?.takeIf { it.isNotEmpty() }
     }
 
     // Messages can put bidi marks around handles.

@@ -194,4 +194,18 @@ class MessagesReplyMatcherTest {
         val handle = oneToOne(sender = "Alex", body = "ok", messages = listOf(message(alex, "Alex", "ok", date = "")))
         assertNull(handle)
     }
+
+    @Test
+    fun bodyFilterIsTheFirstLineWithoutEllipsis() {
+        assertEquals("See you at 6", MessagesReplyMatcher.bodyFilter("  See you at 6\nbring snacks"))
+        assertEquals("On my way", MessagesReplyMatcher.bodyFilter("On my way…"))
+        assertNull(MessagesReplyMatcher.bodyFilter(" … "))
+        assertNull(MessagesReplyMatcher.bodyFilter(null))
+    }
+
+    @Test
+    fun bodyFilterDoesNotSplitASurrogatePair() {
+        val body = "a".repeat(39) + "\uD83D\uDE00 more"
+        assertEquals("a".repeat(39), MessagesReplyMatcher.bodyFilter(body))
+    }
 }

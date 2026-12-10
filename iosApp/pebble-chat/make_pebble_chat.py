@@ -3,11 +3,12 @@
     python3 make_pebble_chat.py unsigned.shortcut
     shortcuts sign --mode anyone --input unsigned.shortcut --output "Pebble Chat.shortcut"
 
-Then share the signed shortcut to iCloud and put its link in CHAT_SHORTCUT_URL (WatchSettingsScreen.kt).
+Then share the signed shortcut to iCloud and put its link in CHAT_SHORTCUT_URL (ChatSetupDialog.kt).
 
-Read results are lines of fields separated by SEP (lists of handles by PERSON_SEP/KIND_SEP):
-  conversation: url|guid, name, preview, last active, read, attributes, recipients (PERSON_SEP phones KIND_SEP emails)
-  message: guid, conversation url|guid, conversation name, author, "", body, date, read, service
+Read results are lines of fields separated by SEP (lists of handles by PERSON_SEP/KIND_SEP). Fields the
+app doesn't use are left empty, keeping their places:
+  conversation: url|guid, (name), (preview), (last active), (read), (attributes), recipients (PERSON_SEP phones KIND_SEP emails)
+  message: (guid), conversation url|guid, conversation name, author, "", body, date, (read), (service)
 """
 
 import plistlib
@@ -15,7 +16,7 @@ import sys
 import uuid
 
 # Reported with every result. Raise it (and MIN_SHORTCUT_VERSION in IosChatPlatform.kt) when the app needs a newer shortcut.
-SHORTCUT_VERSION = 1
+SHORTCUT_VERSION = 3
 
 OBJ_REPL = "\ufffc"
 SEP = "\u001f"
@@ -119,23 +120,46 @@ def gettext(parts):
     return {"WFWorkflowActionIdentifier": "is.workflow.actions.gettext", "WFWorkflowActionParameters": {"UUID": uid(), "WFTextActionText": text(parts)}}
 
 
-def find(entity, sort_property, limit):
+def find(entity, sort_property, limit, body_contains=None):
     u = uid()
-    return u, {
-        "WFWorkflowActionIdentifier": f"com.apple.MobileSMS.{entity}",
-        "WFWorkflowActionParameters": {
-            "UUID": u,
-            "AppIntentDescriptor": dict(SMS_APP, AppIntentIdentifier=entity),
-            "WFContentItemSortProperty": sort_property,
-            "WFContentItemSortOrder": "Latest First",
-            "WFContentItemLimitEnabled": True,
-            "WFContentItemLimitNumber": limit,
-        },
+    params = {
+        "UUID": u,
+        "AppIntentDescriptor": dict(SMS_APP, AppIntentIdentifier=entity),
+        "WFContentItemSortProperty": sort_property,
+        "WFContentItemSortOrder": "Latest First",
+        "WFContentItemLimitEnabled": True,
+        "WFContentItemLimitNumber": limit,
+    }
+    if body_contains:
+        params["WFContentItemFilter"] = {
+            "Value": {
+                "WFActionParameterFilterPrefix": 1,
+                "WFActionParameterFilterTemplates": [{
+                    "Operator": CONTAINS,
+                    "Values": {"Unit": 4, "String": token(body_contains)},
+                    "Removable": True,
+                    "Property": "body",
+                }],
+                "WFContentPredicateBoundedDate": False,
+            },
+            "WFSerializationType": "WFContentPredicateTableTemplate",
+        }
+    return u, {"WFWorkflowActionIdentifier": f"com.apple.MobileSMS.{entity}", "WFWorkflowActionParameters": params}
+
+
+def set_variable(name, value):
+    return {
+        "WFWorkflowActionIdentifier": "is.workflow.actions.setvariable",
+        "WFWorkflowActionParameters": {"WFInput": attachment(value), "WFVariableName": name},
     }
 
 
+# A read task's text when it needs no conversations (READ_MESSAGES_ONLY in IosChatPlatform.kt).
+READ_MESSAGES_ONLY = "messages"
+
+
 def read_actions(task_uuid):
-    """The 10 latest conversations and 50 latest messages, as lines (see the module docstring)."""
+    """The 10 latest conversations (unless the task says messages only) and 50 latest messages (those containing the task's bodyFilter, if set), as lines (see the module docstring)."""
     u_convs, find_convs = find("ConversationEntity", "dateLastActive", 10)
 
     def conversation(c):
@@ -150,34 +174,35 @@ def read_actions(task_uuid):
             *recipients,
             gettext([
                 item(c, [coerce("WFURLContentItem")]), "|", item(c, "conversationGUID"), SEP,
-                item(c, "displayName"), SEP,
-                item(c, "previewText"), SEP,
-                item(c, "dateLastActive", iso_date=True), SEP,
-                item(c, ["isRead", coerce("WFNumberContentItem")]), SEP,
-                item(c, "attributes"), SEP,
+                SEP, SEP, SEP, SEP, SEP,
                 output(r_end, "Repeat Results", as_text=True),
             ]),
         ]
 
     _, convs_end, convs = repeat(output(u_convs, "Conversation"), conversation)
-    u_msgs, find_msgs = find("MessageEntity", "date", 50)
+    body_filter = task_property(task_uuid, "bodyFilter")
+    u_filtered, find_filtered = find("MessageEntity", "date", 50, body_contains=body_filter)
+    u_all, find_all = find("MessageEntity", "date", 50)
+    find_msgs = conditional(body_filter, HAS_ANY_VALUE,
+                            [find_filtered, set_variable("Messages", output(u_filtered, "Messages"))],
+                            [find_all, set_variable("Messages", output(u_all, "Messages"))])
 
     def message(m):
         return [gettext([
-            item(m, "GUID"), SEP,
+            SEP,
             item(m, ["conversation", coerce("WFURLContentItem")]), "|", item(m, ["conversation", "conversationGUID"]), SEP,
             item(m, ["conversation", "displayName"]), SEP,
             item(m, "author"), SEP,
             "", SEP,
             item(m, "body"), SEP,
             item(m, "date", iso_date=True), SEP,
-            item(m, ["isRead", coerce("WFNumberContentItem")]), SEP,
-            item(m, "service"),
+            SEP,
         ])]
 
-    _, msgs_end, msgs = repeat(output(u_msgs, "Message"), message)
+    _, msgs_end, msgs = repeat({"Type": "Variable", "VariableName": "Messages"}, message)
     return [
-        find_convs, *convs, find_msgs, *msgs,
+        *conditional(task_property(task_uuid, "text"), IS_NOT, [find_convs, *convs], value=READ_MESSAGES_ONLY),
+        *find_msgs, *msgs,
         report(task_uuid, output(convs_end, "Repeat Results"), output(msgs_end, "Repeat Results")),
     ]
 
@@ -189,24 +214,27 @@ def token(v):
     }
 
 
-def if_equals(v, value, body):
+IS = 4
+IS_NOT = 5
+CONTAINS = 99
+HAS_ANY_VALUE = 100
+
+
+def conditional(v, condition, then, otherwise=None, value=None):
+    """If [v condition value] then, else otherwise (no Otherwise branch when None)."""
     g = uid()
+    params = {"GroupingIdentifier": g, "WFControlFlowMode": 0, "WFCondition": condition, "WFInput": {"Type": "Variable", "Variable": attachment(v)}}
+    if value is not None:
+        params["WFConditionalActionString"] = value
+
+    def mode(m):
+        return {"WFWorkflowActionIdentifier": "is.workflow.actions.conditional", "WFWorkflowActionParameters": {"GroupingIdentifier": g, "WFControlFlowMode": m}}
+
     return [
-        {
-            "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
-            "WFWorkflowActionParameters": {
-                "GroupingIdentifier": g,
-                "WFControlFlowMode": 0,
-                "WFCondition": 4,
-                "WFConditionalActionString": value,
-                "WFInput": {"Type": "Variable", "Variable": attachment(v)},
-            },
-        },
-        *body,
-        {
-            "WFWorkflowActionIdentifier": "is.workflow.actions.conditional",
-            "WFWorkflowActionParameters": {"GroupingIdentifier": g, "WFControlFlowMode": 2},
-        },
+        {"WFWorkflowActionIdentifier": "is.workflow.actions.conditional", "WFWorkflowActionParameters": params},
+        *then,
+        *([mode(1), *otherwise] if otherwise is not None else []),
+        mode(2),
     ]
 
 
@@ -240,8 +268,8 @@ def build_shortcut():
                 "AppIntentDescriptor": dict(PEBBLE_APP, AppIntentIdentifier="GetPebbleChatTaskIntent"),
             },
         },
-        *if_equals(op, "ping", [report(u_task)]),
-        *if_equals(op, "send", [
+        *conditional(op, IS, [report(u_task)], value="ping"),
+        *conditional(op, IS, [
             {
                 "WFWorkflowActionIdentifier": "is.workflow.actions.sendmessage",
                 "WFWorkflowActionParameters": {
@@ -257,8 +285,8 @@ def build_shortcut():
                 },
             },
             report(u_task),
-        ]),
-        *if_equals(op, "read", read_actions(u_task)),
+        ], value="send"),
+        *conditional(op, IS, read_actions(u_task), value="read"),
     ]
     return {
         "WFWorkflowActions": actions,

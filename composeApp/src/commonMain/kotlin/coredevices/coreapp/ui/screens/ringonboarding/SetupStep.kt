@@ -65,9 +65,9 @@ import coredevices.pebble.ui.rememberSettingsItemsState
 import coredevices.pebble.ui.SnackbarDisplay
 import coredevices.pebble.ui.setHasSeenPermissionsIntro
 import coredevices.pebble.ui.ChatSetupDialog
+import coredevices.pebble.ui.needsShortcutSetup
 import coredevices.pebble.ui.setHasSeenChatSetup
 import coredevices.pebble.Platform
-import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.LibPebble
 import coredevices.ring.agent.integrations.GTasksIntegration
 import coredevices.ring.agent.integrations.NotionIntegration
@@ -386,7 +386,7 @@ internal fun SetupStep(
             }
         }
 
-        if (platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut) {
+        if (platform == Platform.IOS && chatAvailability.needsShortcutSetup) {
             LaunchedEffect(Unit) { appSettings.setHasSeenChatSetup(true) }
             NumberedSection(num = ++section, title = stringResource(Res.string.setup_messaging)) {
                 OutlinedPillButton(

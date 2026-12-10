@@ -602,16 +602,18 @@ struct PebbleChatTaskEntity: AppEntity {
     @Property(title: "Operation") var op: String
     @Property(title: "Number") var number: String
     @Property(title: "Text") var text: String
+    @Property(title: "Body Filter") var bodyFilter: String
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(op)")
     }
 
-    init(id: String = "", op: String = "none", number: String = "", text: String = "") {
+    init(id: String = "", op: String = "none", number: String = "", text: String = "", bodyFilter: String = "") {
         self.taskId = id
         self.op = op
         self.number = number
         self.text = text
+        self.bodyFilter = bodyFilter
     }
 }
 
@@ -630,7 +632,7 @@ struct GetPebbleChatTaskIntent: AppIntent {
         guard let task = IOSDelegateShortcuts.shared.takeChatShortcutTask() else {
             return .result(value: PebbleChatTaskEntity())
         }
-        return .result(value: PebbleChatTaskEntity(id: task.id, op: task.op, number: task.number, text: task.text))
+        return .result(value: PebbleChatTaskEntity(id: task.id, op: task.op, number: task.number, text: task.text, bodyFilter: task.bodyFilter))
     }
 }
 

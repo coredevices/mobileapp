@@ -98,7 +98,6 @@ import coredevices.libindex.device.InterviewedIndexDevice
 import coredevices.libindex.device.KnownIndexDevice
 import coredevices.pebble.PebbleDeepLinkHandler
 import coredevices.pebble.Platform
-import io.rebble.libpebblecommon.chat.ChatAvailability
 import coredevices.pebble.rememberLibPebble
 import coredevices.pebble.rememberWatches
 import coredevices.ui.M3Dialog
@@ -447,7 +446,7 @@ fun WatchHomeScreen(
         val chatAvailability by libPebble.chatAvailability.collectAsState()
         var showChatSetup by remember { mutableStateOf(false) }
         if (!startingOnboarding && hasSeenPermissionsIntro && !settings.hasSeenChatSetup() &&
-            platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut
+            platform == Platform.IOS && chatAvailability.needsShortcutSetup
         ) {
             settings.setHasSeenChatSetup(true)
             showChatSetup = true

@@ -43,12 +43,22 @@ public enum class ChatAvailability {
 
     /** iOS: the shortcut hasn't passed a test. */
     NeedsShortcut,
+
+    /** iOS: an older version of the shortcut is installed, which has to be deleted before installing the current one. */
+    NeedsShortcutUpdate,
     Ready,
 }
 
 public data class ChatPhoneNumber(val number: String, val label: String?)
 
-public data class ChatShortcutTask(val id: String, val op: String, val number: String, val text: String) {
+/** [bodyFilter]: a read finds only messages whose body contains it, if set. */
+public data class ChatShortcutTask(
+    val id: String,
+    val op: String,
+    val number: String,
+    val text: String,
+    val bodyFilter: String = "",
+) {
     public companion object {
         public const val OP_PING: String = "ping"
         public const val OP_SEND: String = "send"
@@ -66,8 +76,11 @@ internal interface ChatPlatform {
     suspend fun starredContacts(): List<Pair<String, String>>? = emptyList()
     suspend fun testShortcut(): Boolean = false
 
-    /** Recent Messages conversations and messages, where replying to Messages notifications is supported. */
-    suspend fun readMessages(): ShortcutResult? = null
+    /**
+     * Recent Messages messages (and conversations, if [withConversations]), where replying to Messages
+     * notifications is supported. Only messages containing [bodyFilter], if the shortcut supports it.
+     */
+    suspend fun readMessages(withConversations: Boolean, bodyFilter: String = ""): ShortcutResult? = null
     fun takeShortcutTask(): ChatShortcutTask? = null
     fun reportShortcutResult(taskId: String, result: ShortcutResult) {}
 }

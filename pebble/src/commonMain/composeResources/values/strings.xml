@@ -1503,6 +1503,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_setup_complete">Message is set up!</string>
     <string name="chat_setup_desc">Send iMessages from your watch</string>
     <string name="chat_setup_intro">Send iMessages from the Chat app on your watch, and reply to Messages notifications.</string>
+    <string name="chat_setup_delete_old">Your Pebble Chat shortcut is out of date. First delete it in Shortcuts (touch and hold it, then tap Delete), then follow the steps below.</string>
     <string name="chat_setup_install">1. Tap Install Shortcut. Shortcuts opens: tap Add Shortcut there, then come back to the Pebble app.</string>
     <string name="chat_setup_install_button">Install Shortcut</string>
     <string name="chat_setup_enable">2. On the Automation screen, toggle “When I get a notification from Pebble” to on, then come back to the Pebble app.</string>

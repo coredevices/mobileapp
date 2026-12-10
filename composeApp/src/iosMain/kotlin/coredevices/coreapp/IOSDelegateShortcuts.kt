@@ -387,13 +387,13 @@ object IOSDelegateShortcuts : KoinComponent {
 
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("IOSChatShortcutTask")
-    data class IOSChatShortcutTask(val id: String, val op: String, val number: String, val text: String)
+    data class IOSChatShortcutTask(val id: String, val op: String, val number: String, val text: String, val bodyFilter: String)
 
     /** Called by the Pebble Chat shortcut for the task that triggered it; null if there's none. */
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("takeChatShortcutTask")
     fun takeChatShortcutTask(): IOSChatShortcutTask? =
-        get<LibPebble>().takeChatShortcutTask()?.let { IOSChatShortcutTask(it.id, it.op, it.number, it.text) }
+        get<LibPebble>().takeChatShortcutTask()?.let { IOSChatShortcutTask(it.id, it.op, it.number, it.text, it.bodyFilter) }
 
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("reportChatShortcutResult")

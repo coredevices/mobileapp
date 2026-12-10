@@ -1277,7 +1277,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     topLevelType = TopLevelType.Phone,
                     section = Section.Chat,
                     action = { showChatSetupDialog = true },
-                    show = { platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut },
+                    show = { platform == Platform.IOS && chatAvailability.needsShortcutSetup },
                 ),
                 navBarNav?.let { nav -> basicSettingsActionItem(
                     title = SettingsText(Res.string.chat_favourites),

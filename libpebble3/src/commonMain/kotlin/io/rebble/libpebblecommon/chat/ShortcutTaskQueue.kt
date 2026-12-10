@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 /** What the shortcut reported: the lists are lines it formats, filled only by a read. */
@@ -35,8 +36,15 @@ internal class ShortcutTaskQueue(
     private val inFlight = mutableMapOf<String, Pending>()
 
     /** Null if the shortcut never picked the task up; unsuccessful if it did but didn't report in time. */
-    suspend fun run(op: String, number: String = "", text: String = "", pickupWait: Duration = this.pickupWait): ShortcutResult? {
-        val pending = Pending(ChatShortcutTask(Uuid.random().toString(), op, number, text))
+    suspend fun run(
+        op: String,
+        number: String = "",
+        text: String = "",
+        bodyFilter: String = "",
+        pickupWait: Duration = this.pickupWait,
+    ): ShortcutResult? {
+        val pending = Pending(ChatShortcutTask(Uuid.random().toString(), op, number, text, bodyFilter))
+        val started = TimeSource.Monotonic.markNow()
         synchronized(lock) { queue.addLast(pending) }
         try {
             val pickedUp = (1..TRIGGER_ATTEMPTS).any {
@@ -50,7 +58,13 @@ internal class ShortcutTaskQueue(
                 logger.w { "Shortcut didn't pick up $op" }
                 return null
             }
-            return withTimeoutOrNull(resultWait) { pending.result.await() } ?: ShortcutResult(success = false, shortcutVersion = 0)
+            logger.d { "Shortcut picked up $op after ${started.elapsedNow()}" }
+            val result = withTimeoutOrNull(resultWait) { pending.result.await() }
+            logger.d {
+                "Shortcut $op done after ${started.elapsedNow()}: success=${result?.success} " +
+                    "conversations=${result?.conversations?.size} messages=${result?.messages?.size}"
+            }
+            return result ?: ShortcutResult(success = false, shortcutVersion = 0)
         } finally {
             synchronized(lock) {
                 queue.remove(pending)
