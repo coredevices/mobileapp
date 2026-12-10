@@ -261,6 +261,27 @@ class LazyLoadingMcpSessionTest {
     }
 
     @Test
+    fun toolDescriptionsAreCutToTheirIntegrationsLength() = runBlocking {
+        val long = "Sends a message to a contact. Use when asked to text someone."
+        val terse = object : BuiltInMcpIntegration("remote", listOf(FakeTool("send", long))) {
+            override val toolSummaryLength = 30
+        }
+        val session = LazyLoadingMcpSession(
+            listOf(integration("builtin", "send" to long), terse, integration("crm", 5)), this,
+            eagerIntegrations = setOf("builtin"), lazyLoadThreshold = 5
+        )
+
+        val descriptions = session.summarizeTools().map { group ->
+            group.jsonObject.getValue("sample_tools").jsonArray.first().jsonObject.getValue("description").jsonPrimitive.content
+        }
+        assertEquals(listOf(long, "Sends a message to a contact.…", "Does thing 0"), descriptions)
+        assertContains(
+            session.listTools().loader().tool.definition.description!!,
+            "- remote (1 tools): send (Sends a message to a contact.…)"
+        )
+    }
+
+    @Test
     fun summaryOfASessionWithoutToolsIsEmpty() = runBlocking {
         assertEquals(JsonArray(emptyList()), McpSession(emptyList(), this).summarizeTools())
     }
@@ -276,7 +297,7 @@ class LazyLoadingMcpSessionTest {
                 "pulls__merge" to null,
                 "pulls__list" to "List pulls",
                 "repos__get" to "  Get a repo  ",
-            ).map { (name, description) -> McpSessionTool("github", FakeTool(name, description)) }
+            ).map { (name, description) -> McpSessionTool("github", FakeTool(name, description), summaryLength = 50) }
         )
         assertEquals(
             "- github (6 tools): issues__create (A description that is definitely longer than fift…), pulls__merge, repos__get (Get a repo) and 3 more",

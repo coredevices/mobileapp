@@ -6,7 +6,7 @@ import coredevices.ring.agent.BuiltinServletRepository
 import coredevices.ring.agent.IndexActionsRepository
 import coredevices.ring.agent.McpSessionFactory
 import coredevices.ring.agent.builtin_servlets.calendar.phoneCalendarConnected
-import coredevices.ring.agent.builtin_servlets.messaging.beeperUnavailableReason
+import coredevices.ring.agent.builtin_servlets.messaging.messagingUnavailableReason
 import coredevices.ring.agent.builtin_servlets.notes.CreateNoteTool
 import coredevices.ring.agent.builtin_servlets.notes.LocalNoteClient
 import coredevices.ring.agent.pebble_plugin.IndexServletPlugins
@@ -55,7 +55,7 @@ internal val mcpModule = module {
             setBuiltinEnabled = get<McpServerRepository>()::setBuiltinEnabled,
             localAgentOnly = get<GestureRoutingPreferences>().routes.map { it.routesOnlyToLocalAgent() },
             calendarConnected = flow { emitAll(phoneCalendarConnected(preferences, permissions.get())) },
-            beeperUnavailable = flow { emitAll(beeperUnavailableReason(permissions.get())) },
+            beeperUnavailable = flow { emitAll(messagingUnavailableReason(permissions.get(), get<LibPebble>().chatAvailability)) },
             installedPlugins = get<Plugins>()::getAllPlugins,
             disabledPlugins = get<PluginGrantRepository>()::disabledPlugins,
             persistPluginGrantEnabled = get<PluginGrantRepository>()::setPluginGrantEnabled,

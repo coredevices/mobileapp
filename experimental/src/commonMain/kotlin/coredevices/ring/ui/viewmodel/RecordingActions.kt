@@ -37,6 +37,8 @@ data class RecordingAction(
     val source: String? = null,
     /** The answer text, for an action built from a tagged answer message. */
     val answerText: String? = null,
+    /** The answer in one line, for a search answer. */
+    val cliffsnotes: String? = null,
 ) {
     val failed: Boolean get() = result is SemanticResult.GenericFailure
 
@@ -91,6 +93,7 @@ fun recordingActions(
                     glyph = Icons.Outlined.Assistant,
                     itemId = msg.answerTag?.itemId,
                     answerText = msg.content,
+                    cliffsnotes = msg.answerTag?.cliffsnotes,
                 )
             } else {
                 val toolName = msg.toolCallId?.let { toolNames[it] }

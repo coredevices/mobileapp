@@ -102,7 +102,8 @@ class RecordingProcessor(
 
     companion object {
         private const val AUDIO_STREAM_BUFFER_SIZE = 1024
-        internal val TRANSCRIPTION_TIMEOUT = 45.seconds
+        private val REMOTE_TRANSCRIPTION_TIMEOUT = 45.seconds
+        internal val TRANSCRIPTION_TIMEOUT = REMOTE_TRANSCRIPTION_TIMEOUT + 30.seconds
         private val logger = Logger.withTag("RecordingProcessor")
         const val DENIED_RESULT = "User denied permission to call this tool"
     }
@@ -137,8 +138,8 @@ class RecordingProcessor(
         language = language,
         encoding = encoding,
         dictionaryContext = dictionaryContext,
-        initialTimeout = TRANSCRIPTION_TIMEOUT,
-        totalTimeout = TRANSCRIPTION_TIMEOUT + 30.seconds,
+        initialTimeout = REMOTE_TRANSCRIPTION_TIMEOUT,
+        totalTimeout = TRANSCRIPTION_TIMEOUT,
     ).flowOn(Dispatchers.IO)
 
     private suspend fun updateRecordingEntryMessage(entryId: Long, messageId: Long) {

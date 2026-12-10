@@ -16,8 +16,12 @@ internal class ContactsApi(
     private val libPebbleCoroutineScope: LibPebbleCoroutineScope,
     private val systemContacts: SystemContacts,
 ) : Contacts {
-    override fun getContactsWithCounts(searchTerm: String, onlyNotified: Boolean): PagingSource<Int, ContactWithCount> {
-        return contactDao.getContactsWithCountFlow(searchTerm.ifEmpty { null }, onlyNotified)
+    override fun getContactsWithCounts(
+        searchTerm: String,
+        onlyNotified: Boolean,
+        onlyWithPhoneNumber: Boolean,
+    ): PagingSource<Int, ContactWithCount> {
+        return contactDao.getContactsWithCountFlow(searchTerm.ifEmpty { null }, onlyNotified, onlyWithPhoneNumber)
     }
 
     override fun getContact(id: String): Flow<ContactWithCount?> {

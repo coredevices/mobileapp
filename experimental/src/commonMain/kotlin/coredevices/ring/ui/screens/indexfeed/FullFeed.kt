@@ -461,17 +461,7 @@ private fun ImessageRecordingRow(
         if (chips.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(colors.redSurface),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    RingGlyph(sizeDp = 13, color = colors.primary)
-                }
-                Spacer(Modifier.width(6.dp))
+                AssistantAvatar()
                 FlowRow(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -494,17 +484,7 @@ private fun ImessageRecordingRow(
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
                 if (chips.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(colors.redSurface),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        RingGlyph(sizeDp = 13, color = colors.primary)
-                    }
-                    Spacer(Modifier.width(6.dp))
+                    AssistantAvatar()
                 } else {
                     Spacer(Modifier.width(32.dp))
                 }
@@ -529,8 +509,12 @@ private fun ImessageRecordingRow(
         // 4. Optional assistant reply bubble (left-aligned, after chips).
         if (!assistantReply.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Spacer(Modifier.width(32.dp))
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+                if (chips.isEmpty() && actionError.isNullOrBlank()) {
+                    AssistantAvatar()
+                } else {
+                    Spacer(Modifier.width(32.dp))
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.85f)
@@ -551,6 +535,22 @@ private fun ImessageRecordingRow(
             }
         }
     }
+}
+
+@Composable
+private fun AssistantAvatar() {
+    val colors = IndexTheme.colors
+    Box(
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(colors.redSurface),
+        contentAlignment = Alignment.Center,
+    ) {
+        RingGlyph(sizeDp = 13, color = colors.primary)
+    }
+    Spacer(Modifier.width(6.dp))
 }
 
 private class RecordingTimestampRevealState {

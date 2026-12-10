@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.Launch
 import androidx.compose.material.icons.automirrored.filled.List
@@ -177,8 +178,6 @@ import coreapp.pebble.generated.resources.settings_enable_weather
 import coreapp.pebble.generated.resources.settings_enable_weather_desc
 import coreapp.pebble.generated.resources.settings_error_starting_download
 import coreapp.pebble.generated.resources.settings_error_try_again
-import coreapp.pebble.generated.resources.settings_foreground_service
-import coreapp.pebble.generated.resources.settings_foreground_service_desc
 import coreapp.pebble.generated.resources.settings_gender
 import coreapp.pebble.generated.resources.settings_health_platform_sync_desc
 import coreapp.pebble.generated.resources.settings_gender_female
@@ -285,6 +284,17 @@ import coreapp.pebble.generated.resources.settings_section_about
 import coreapp.pebble.generated.resources.settings_section_appearance
 import coreapp.pebble.generated.resources.settings_section_battery
 import coreapp.pebble.generated.resources.settings_section_calendar
+import coreapp.pebble.generated.resources.settings_section_chat
+import coreapp.pebble.generated.resources.chat_favourites
+import coreapp.pebble.generated.resources.chat_favourites_desc
+import coreapp.pebble.generated.resources.chat_replies
+import coreapp.pebble.generated.resources.chat_replies_desc
+import coreapp.pebble.generated.resources.chat_sms_permission_missing
+import coreapp.pebble.generated.resources.chat_setup
+import coreapp.pebble.generated.resources.chat_setup_desc
+import coreapp.pebble.generated.resources.chat_shortcut_test
+import coreapp.pebble.generated.resources.chat_shortcut_testing
+import coreapp.pebble.generated.resources.chat_shortcut_working
 import coreapp.pebble.generated.resources.settings_section_connectivity
 import coreapp.pebble.generated.resources.settings_section_debug
 import coreapp.pebble.generated.resources.settings_section_defaults
@@ -382,6 +392,7 @@ import coreapp.pebble.generated.resources.wispr_flow_logo_black
 import coreapp.pebble.generated.resources.wispr_flow_logo_white
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.automatic
+import coreapp.util.generated.resources.permission_description_send_sms
 import coreapp.util.generated.resources.cancel
 import coreapp.util.generated.resources.ok
 import coredevices.CoreBackgroundSync
@@ -436,6 +447,7 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
 import dev.gitlive.firebase.crashlytics.crashlytics
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.ConnectedPebble
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.database.entity.HRMonitoringInterval
@@ -510,6 +522,7 @@ enum class Section(val title: StringResource, val icon: ImageVector) {
     Plugins(Res.string.settings_section_plugins, Icons.Default.Power),
     Battery(Res.string.settings_section_battery, Icons.Default.BatteryFull),
     Calendar(Res.string.settings_section_calendar, Icons.Default.CalendarMonth),
+    Chat(Res.string.settings_section_chat, Icons.AutoMirrored.Filled.Chat),
     Health(Res.string.health, Icons.AutoMirrored.Filled.DirectionsRun),
     Speech(Res.string.settings_section_speech, Icons.Default.Mic),
     Display(Res.string.settings_section_display, Icons.Default.DarkMode), // watch only
@@ -779,6 +792,12 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     val appContext = koinInject<AppContext>()
     val appVersion = koinInject<CoreAppVersion>()
     val platform = koinInject<Platform>()
+    val chatAvailability by libPebble.chatAvailability.collectAsState()
+    var chatShortcutTesting by remember { mutableStateOf(false) }
+    var showChatSetupDialog by remember { mutableStateOf(false) }
+    if (showChatSetupDialog) {
+        ChatSetupDialog(onDismissRequest = { showChatSetupDialog = false })
+    }
     val modelManager: ModelManager = koinInject()
     val nextBugReportContext: NextBugReportContext = koinInject()
     val appUpdate: AppUpdate = koinInject()
@@ -1248,10 +1267,72 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     topLevelType = TopLevelType.Phone,
                     section = Section.Notifications,
                     action = {
-                        nav.navigateTo(PebbleNavBarRoutes.CannedRepliesRoute)
+                        nav.navigateTo(PebbleNavBarRoutes.CannedRepliesRoute())
                     },
                     show = { pebbleFeatures.supportsNotificationFiltering() },
                 ) },
+                basicSettingsActionItem(
+                    title = SettingsText(Res.string.chat_setup),
+                    description = SettingsText(Res.string.chat_setup_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    action = { showChatSetupDialog = true },
+                    show = { platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut },
+                ),
+                navBarNav?.let { nav -> basicSettingsActionItem(
+                    title = SettingsText(Res.string.chat_favourites),
+                    description = SettingsText(Res.string.chat_favourites_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    action = { nav.navigateTo(PebbleNavBarRoutes.ChatContactsRoute) },
+                    show = { chatAvailability != ChatAvailability.Unsupported },
+                ) },
+                navBarNav?.let { nav -> basicSettingsActionItem(
+                    title = SettingsText(Res.string.chat_replies),
+                    description = SettingsText(Res.string.chat_replies_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    action = { nav.navigateTo(PebbleNavBarRoutes.CannedRepliesRoute(chat = true)) },
+                    show = { chatAvailability != ChatAvailability.Unsupported },
+                ) },
+                navBarNav?.let { nav -> basicSettingsActionItem(
+                    title = SettingsText(Res.string.chat_sms_permission_missing),
+                    description = SettingsText(UtilRes.string.permission_description_send_sms),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    action = { nav.navigateTo(PebbleNavBarRoutes.PermissionsRoute) },
+                    badge = if (coreConfig.hidePermissionWarningBadges) null else "1",
+                    show = { Permission.SendSms in missingPermissions },
+                ) },
+                SettingsItem(
+                    title = SettingsText(Res.string.chat_shortcut_test),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    show = { platform == Platform.IOS && chatAvailability == ChatAvailability.Ready },
+                    isDebugSetting = false,
+                    item = {
+                        ListItem(
+                            headlineContent = { Text(stringResource(Res.string.chat_shortcut_test)) },
+                            supportingContent = {
+                                Text(
+                                    stringResource(if (chatShortcutTesting) Res.string.chat_shortcut_testing else Res.string.chat_shortcut_working),
+                                    fontSize = 12.sp,
+                                )
+                            },
+                            shadowElevation = ELEVATION,
+                            modifier = Modifier.clickable(enabled = !chatShortcutTesting) {
+                                scope.launch {
+                                    chatShortcutTesting = true
+                                    try {
+                                        libPebble.testChatShortcut()
+                                    } finally {
+                                        chatShortcutTesting = false
+                                    }
+                                }
+                            },
+                        )
+                    },
+                ),
                 basicSettingsToggleItem(
                     title = SettingsText(Res.string.settings_always_send_notifications),
                     description = SettingsText(Res.string.settings_always_send_notifications_desc),
@@ -2639,21 +2720,6 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                     isDebugSetting = true,
-                ),
-                basicSettingsToggleItem(
-                    title = SettingsText(Res.string.settings_foreground_service),
-                    description = SettingsText(Res.string.settings_foreground_service_desc),
-                    topLevelType = TopLevelType.Phone,
-                    section = Section.General,
-                    checked = coreConfig.androidForegroundServiceForWatchConnectionV2,
-                    onCheckChanged = {
-                        coreConfigHolder.update(
-                            coreConfig.copy(
-                                androidForegroundServiceForWatchConnectionV2 = it,
-                            )
-                        )
-                    },
-                    show = { pebbleFeatures.supportsForegroundService() },
                 ),
                 navBarNav?.let {basicSettingsActionItem(
                     title = SettingsText("Show Watch Onboarding"),

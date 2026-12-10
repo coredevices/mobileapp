@@ -18,6 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 internal data class SystemContact(
     val name: String,
     val key: String,
+    val hasPhoneNumber: Boolean,
 )
 
 internal interface SystemContacts {
@@ -80,8 +81,12 @@ internal class PhoneContactsSyncer(
         existingContacts.forEach { existingContact ->
             val matchingNewContact = newContacts.find { it.key == existingContact.lookupKey }
             if (matchingNewContact != null) {
-                if (existingContact.name != matchingNewContact.name) {
-                    contactDao.insertOrUpdate(existingContact.copy(name = matchingNewContact.name))
+                if (existingContact.name != matchingNewContact.name ||
+                    existingContact.hasPhoneNumber != matchingNewContact.hasPhoneNumber
+                ) {
+                    contactDao.insertOrUpdate(
+                        existingContact.copy(name = matchingNewContact.name, hasPhoneNumber = matchingNewContact.hasPhoneNumber)
+                    )
                 }
             } else {
                 contactDao.delete(existingContact.lookupKey)
@@ -100,4 +105,5 @@ internal fun SystemContact.asEntity(): ContactEntity = ContactEntity(
     name = name,
     muteState = MuteState.Never,
     vibePatternName = null,
+    hasPhoneNumber = hasPhoneNumber,
 )

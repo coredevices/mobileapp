@@ -53,6 +53,8 @@ import coreapp.pebble.generated.resources.canned_replies_reply_label
 import coreapp.pebble.generated.resources.canned_replies_add
 import coreapp.pebble.generated.resources.canned_replies_unsaved_title
 import coreapp.pebble.generated.resources.canned_replies_unsaved_message
+import coreapp.pebble.generated.resources.chat_replies
+import coreapp.pebble.generated.resources.chat_replies_header
 import coreapp.pebble.generated.resources.canned_replies_discard
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.cancel
@@ -66,16 +68,16 @@ private const val MAX_RESPONSE_LENGTH = 30
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun CannedRepliesScreen(nav: NavBarNav, topBarParams: TopBarParams) {
+fun CannedRepliesScreen(nav: NavBarNav, topBarParams: TopBarParams, chat: Boolean = false) {
     LaunchedEffect(Unit) {
         topBarParams.searchAvailable(null)
         topBarParams.actions {}
-        topBarParams.title(getString(Res.string.canned_replies_title))
+        topBarParams.title(getString(if (chat) Res.string.chat_replies else Res.string.canned_replies_title))
     }
 
     val libPebble = rememberLibPebble()
     val config by libPebble.config.collectAsState()
-    val saved = config.notificationConfig.cannedResponses
+    val saved = if (chat) config.notificationConfig.chatCannedResponses else config.notificationConfig.cannedResponses
 
     val responses = remember(saved) { mutableStateListOf(*saved.toTypedArray()) }
     val responseKeys = remember { mutableStateListOf(*Array(saved.size) { it }) }
@@ -121,9 +123,11 @@ fun CannedRepliesScreen(nav: NavBarNav, topBarParams: TopBarParams) {
         }
         libPebble.updateConfig(
             config.copy(
-                notificationConfig = config.notificationConfig.copy(
-                    cannedResponses = trimmed,
-                ),
+                notificationConfig = if (chat) {
+                    config.notificationConfig.copy(chatCannedResponses = trimmed)
+                } else {
+                    config.notificationConfig.copy(cannedResponses = trimmed)
+                },
             ),
         )
         dirty = false
@@ -168,7 +172,7 @@ fun CannedRepliesScreen(nav: NavBarNav, topBarParams: TopBarParams) {
         ) {
             item(key = "header") {
                 Text(
-                    text = stringResource(Res.string.canned_replies_header),
+                    text = stringResource(if (chat) Res.string.chat_replies_header else Res.string.canned_replies_header),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),

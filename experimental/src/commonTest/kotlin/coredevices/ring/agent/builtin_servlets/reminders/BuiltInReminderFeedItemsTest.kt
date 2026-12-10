@@ -162,6 +162,27 @@ class BuiltInReminderFeedItemsTest {
     }
 
     @Test
+    fun reminderKeepsItsPlace() = runBlocking {
+        val (feedItems, itemDao) = fixture()
+        feedItems.createFeedItem(
+            itemId = "item-computer",
+            title = "Send the deck when I'm back at my computer",
+            deadline = null,
+            listId = null,
+            notifyBefore = null,
+            source = null,
+            place = "computer",
+        )
+        val item = itemDao.items.values.single().toDocument()
+        assertNull(item.dueAt)
+        assertEquals(listOf(LIST_TODOS_ID), item.parentListIds)
+        val meta = item.metadata
+        assertTrue(meta is ItemMetadata.Reminder)
+        assertEquals("computer", meta.place)
+        assertNull(meta.shownAt)
+    }
+
+    @Test
     fun searchForListMatchesByTitle() = runBlocking {
         val (feedItems, _) = fixture()
         val entry = feedItems.searchForList("shopping").single()

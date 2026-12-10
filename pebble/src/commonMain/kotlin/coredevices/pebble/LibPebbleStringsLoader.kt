@@ -46,6 +46,16 @@ import coreapp.pebble.generated.resources.watch_result_deleted
 import coreapp.pebble.generated.resources.watch_result_dismissed
 import coreapp.pebble.generated.resources.watch_result_disliked
 import coreapp.pebble.generated.resources.watch_result_failed
+import coreapp.pebble.generated.resources.watch_result_sent
+import coreapp.pebble.generated.resources.watch_action_reply
+import coreapp.pebble.generated.resources.watch_chat_cant_reply
+import coreapp.pebble.generated.resources.watch_chat_message_not_sent
+import coreapp.pebble.generated.resources.watch_chat_message_sent
+import coreapp.pebble.generated.resources.watch_chat_sending
+import coreapp.pebble.generated.resources.watch_chat_not_set_up
+import coreapp.pebble.generated.resources.chat_shortcut_broken_body
+import coreapp.pebble.generated.resources.chat_shortcut_broken_title
+import coreapp.pebble.generated.resources.chat_shortcut_trigger
 import coreapp.pebble.generated.resources.watch_result_liked
 import coreapp.pebble.generated.resources.watch_result_marked_read
 import coreapp.pebble.generated.resources.watch_result_marked_unread
@@ -96,6 +106,16 @@ class LibPebbleStringsLoader(private val appContext: AppContext) {
             resultMuted = getString(Res.string.watch_result_muted),
             resultRemoved = getString(Res.string.watch_result_removed),
             resultFailed = getString(Res.string.watch_result_failed),
+            resultSent = getString(Res.string.watch_result_sent),
+            chatNotSetUp = getString(Res.string.watch_chat_not_set_up),
+            chatCantReply = getString(Res.string.watch_chat_cant_reply),
+            chatSending = getString(Res.string.watch_chat_sending),
+            chatMessageSent = getString(Res.string.watch_chat_message_sent),
+            chatMessageNotSent = getString(Res.string.watch_chat_message_not_sent),
+            actionReply = getString(Res.string.watch_action_reply),
+            chatShortcutTrigger = getString(Res.string.chat_shortcut_trigger),
+            chatShortcutBrokenTitle = getString(Res.string.chat_shortcut_broken_title),
+            chatShortcutBrokenBody = getString(Res.string.chat_shortcut_broken_body),
             resultUnsupported = getString(Res.string.watch_result_unsupported),
             resultAccepted = getString(Res.string.watch_result_accepted),
             resultMaybe = getString(Res.string.watch_result_maybe),

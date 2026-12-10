@@ -13,6 +13,8 @@ import io.rebble.libpebblecommon.connection.DisplayedNotificationReplyResult
 import io.rebble.libpebblecommon.connection.NotificationReplies
 import kotlin.time.Clock
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class ReplyToWatchNotificationTool(
     private val notificationReplies: NotificationReplies,
@@ -64,7 +66,10 @@ class ReplyToWatchNotificationTool(
     }
 
     private fun failure(message: String, llmRecoverable: Boolean = false) = ToolCallResult(
-        "{\"success\": false, \"error_message\": \"$message\"}",
+        buildJsonObject {
+            put("success", false)
+            put("error_message", message)
+        }.toString(),
         SemanticResult.GenericFailure(message, llmRecoverable = llmRecoverable)
     )
 }

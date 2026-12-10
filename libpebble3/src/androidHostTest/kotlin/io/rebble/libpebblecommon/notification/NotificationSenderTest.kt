@@ -26,6 +26,12 @@ class NotificationSenderTest {
     }
 
     @Test
+    fun messageCountSuffixIsStripped() {
+        assertEquals("Famille", stripMessageCount("Famille (3 messages)"))
+        assertEquals("Team (2023)", stripMessageCount("Team (2023)"))
+    }
+
+    @Test
     fun blankConversationTitleIsIgnored() {
         assertEquals(
             "Anna",

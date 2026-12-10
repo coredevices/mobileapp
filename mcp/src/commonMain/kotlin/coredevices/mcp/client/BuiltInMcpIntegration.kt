@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonElement
 
 open class BuiltInMcpIntegration(override val name: String, val tools: List<McpTool>) : McpIntegration {
     private val toolMap: Map<String, McpTool> = tools.associateBy { it.definition.name }
+    override val toolSummaryLength: Int get() = Int.MAX_VALUE
     override suspend fun connect() {
         // no-op
     }

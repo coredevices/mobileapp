@@ -25,9 +25,10 @@ internal interface ContactDao {
             "LEFT JOIN NotificationEntity ne ON ne.people LIKE '%' || a.lookupKey || '%' " +
             "WHERE (:searchTerm IS NULL OR name LIKE '%' || :searchTerm || '%') " +
             "AND (:onlyNotified = 0 OR (ne.id IS NOT NULL)) " +
+            "AND (:onlyWithPhoneNumber = 0 OR a.hasPhoneNumber = 1) " +
             "GROUP BY a.lookupKey " +
             "ORDER BY a.name ASC")
-    fun getContactsWithCountFlow(searchTerm: String?, onlyNotified: Boolean): PagingSource<Int, ContactWithCount>
+    fun getContactsWithCountFlow(searchTerm: String?, onlyNotified: Boolean, onlyWithPhoneNumber: Boolean): PagingSource<Int, ContactWithCount>
 
     @Query("SELECT a.*, COUNT(ne.id) as count " +
             "FROM ContactEntity a " +

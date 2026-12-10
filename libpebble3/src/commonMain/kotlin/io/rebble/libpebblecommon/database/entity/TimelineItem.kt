@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.database.entity
 import androidx.room.Embedded
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.MillisecondDuration
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
@@ -34,8 +35,7 @@ import kotlin.uuid.Uuid
     onlyInsertAfter = true,
     windowAfterSecs = 1 * 60 * 60 * 24, // 1 day
     windowBeforeSecs = -1,
-    /** Watch cleans these up itself - never send deletions */
-    sendDeletions = false,
+    sendDeletions = SendDeletions.ExplicitOnly,
     manualSync = false,
 )
 public data class TimelineNotification internal constructor(
@@ -60,7 +60,7 @@ public data class TimelineNotification internal constructor(
     windowBeforeSecs = 5 * 60 * 60 * 24, // 3 days
     windowAfterSecs = 1 * 60 * 60 * 24, // 1 day
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 public data class TimelinePin internal constructor(
@@ -78,7 +78,7 @@ public data class TimelinePin internal constructor(
     windowBeforeSecs = 5 * 60 * 60 * 24, // 3 days
     windowAfterSecs = 1 * 60 * 60 * 24, // 1 day
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 public data class TimelineReminder internal constructor(

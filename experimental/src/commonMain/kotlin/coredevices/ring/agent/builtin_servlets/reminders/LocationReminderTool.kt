@@ -27,7 +27,7 @@ class LocationReminderTool(
     @ToolDefinition(servlet = ReminderServlet.NAME, name = LocationReminderTool.TOOL_NAME, description = TOOL_DESCRIPTION)
     @Serializable
     private data class RemindArgs(
-        @ToolParam("The location or place the user wants to be reminded when they arrive at")
+        @ToolParam("Exactly one of the saved place names, or 'computer' for the user's computer.")
         val place: String,
         @ToolParam("The message to remind the user e.g. 'Buy more milk'")
         val message: String,
@@ -37,11 +37,11 @@ class LocationReminderTool(
     data class RemindResult(
         val success: Boolean,
         val errorMessage: String? = null,
-        val reminderId: String? = null
+        val reminderId: String? = null,
     )
 
     override suspend fun getExtraContext(): String = buildString {
-        appendLine("When the user specifies to be reminded at a place in the list below and not a time, create a location reminder.")
+        appendLine("When the user wants to be reminded at a place rather than a time, create a location reminder. Valid places are the saved places below (notify on arrival) and 'computer' (shown on the user's computer).")
         appendLine("<valid_reminder_places>")
         val locations = geofenceLocationRepository.getAllFlow().first()
         if (locations.isNotEmpty()) {
@@ -59,20 +59,21 @@ class LocationReminderTool(
         val args = JsonSnake.decodeFromString<RemindArgs>(jsonInput)
             .let { it.copy(message = it.message.capitalizeFirstWord()) }
         val locations = geofenceLocationRepository.getAllFlow().first()
-        val location = locations.firstOrNull { it.name.trim().equals(args.place.trim(), ignoreCase = true) }
-            ?: return ToolCallResult(
-                JsonSnake.encodeToString(
-                    RemindResult(
-                        success = false,
-                        errorMessage = "Unknown place '${args.place}'. Valid places: " +
-                            locations.joinToString { "'${it.name}'" }.ifEmpty { "none set up" } + "."
-                    )
-                ),
-                SemanticResult.GenericFailure("Unknown place '${args.place}'", llmRecoverable = locations.isNotEmpty())
+        val place = args.place.trim()
+        val isComputer = place.equals(COMPUTER, ignoreCase = true)
+        val location = if (isComputer) null else locations.firstOrNull { it.name.trim().equals(place, ignoreCase = true) }
+        if (location == null && !isComputer) {
+            val error = "Unknown place '${args.place}'. Valid places: " +
+                (locations.map { it.name } + COMPUTER).joinToString { "'$it'" } + "."
+            return ToolCallResult(
+                JsonSnake.encodeToString(RemindResult(success = false, errorMessage = error)),
+                SemanticResult.GenericFailure(error, llmRecoverable = true)
             )
+        }
 
         return try {
-            val reminderId = reminders.createGeofenceReminder(args.message, location, context.itemSource())
+            val reminderId = location?.let { reminders.createGeofenceReminder(args.message, it, context.itemSource()) }
+                ?: reminders.createReminder(args.message, deadline = null, listId = null, notifyBefore = null, source = context.itemSource(), place = COMPUTER)
             ToolCallResult(
                 JsonSnake.encodeToString(RemindResult(success = true, reminderId = reminderId)),
                 SemanticResult.TaskCreation(title = args.message, deadline = null)
@@ -88,7 +89,9 @@ class LocationReminderTool(
 
     companion object {
         const val TOOL_NAME = "create_location_reminder"
-        const val TOOL_DESCRIPTION = "Set a reminder that notifies the user when they arrive at a preset place."
+        const val TOOL_DESCRIPTION = "Set a reminder for when the user is at a place instead of at a time: one of their saved places (notifies on arrival) or their computer."
         private val logger = Logger.withTag("LocationReminderTool")
     }
 }
+
+private const val COMPUTER = "computer"

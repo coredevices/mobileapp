@@ -11,6 +11,7 @@ import io.rebble.libpebblecommon.database.entity.NotificationAppItem
 import io.rebble.libpebblecommon.database.entity.NotificationAppItemDao
 import io.rebble.libpebblecommon.database.entity.NotificationAppItemSyncEntity
 import io.rebble.libpebblecommon.database.entity.asNotificationAppItem
+import io.rebble.libpebblecommon.database.entity.watchHasPhoneOwnedParts
 import io.rebble.libpebblecommon.packets.blobdb.BlobResponse
 import io.rebble.libpebblecommon.services.blobdb.DbWrite
 import kotlinx.coroutines.flow.Flow
@@ -113,7 +114,6 @@ internal interface NotificationAppRealDao : NotificationAppItemDao {
         })
     }
 
-    @Transaction
     override suspend fun handleWrite(write: DbWrite, transport: String, params: ValueParams): BlobResponse.BlobStatus {
         val writeItem = write.asNotificationAppItem()
         if (writeItem == null) {
@@ -136,16 +136,25 @@ internal interface NotificationAppRealDao : NotificationAppItemDao {
                 rulesUpdated = existingItem?.rulesUpdated ?: writeItem.rulesUpdated,
                 channelGroups = existingItem?.channelGroups ?: writeItem.channelGroups,
             )
-            insertOrReplace(itemToSave)
-            markSyncedToWatch(
+            // Outside the transaction: value() reads other tables.
+            val watchIsCurrent = itemToSave.value(params)?.let { watchHasPhoneOwnedParts(it, write.value) } == true
+            saveWatchWrite(
+                itemToSave,
                 NotificationAppItemSyncEntity(
                     recordId = writeItem.packageName,
                     transport = transport,
-                    watchSynchHashcode = writeItem.recordHashCode(),
+                    // Otherwise the record stays dirty, so the phone re-sends what the watch is missing.
+                    watchSynchHashcode = if (watchIsCurrent) itemToSave.recordHashCode() else writeItem.recordHashCode(),
                 )
             )
         }
         return BlobResponse.BlobStatus.Success
+    }
+
+    @Transaction
+    suspend fun saveWatchWrite(item: NotificationAppItem, sync: NotificationAppItemSyncEntity) {
+        insertOrReplace(item)
+        markSyncedToWatch(sync)
     }
 
     companion object {

@@ -158,6 +158,9 @@ class PebbleAppDelegate(
                 }
             }
             GlobalScope.launch {
+                languagePackRepository.autoUpdate(libPebble.watches)
+            }
+            GlobalScope.launch {
                 // Ticks so that the auto-update window opening is noticed.
                 val ticks = flow {
                     while (true) {

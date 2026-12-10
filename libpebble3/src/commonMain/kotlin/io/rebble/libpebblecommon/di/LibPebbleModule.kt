@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.di
 
+import io.rebble.libpebblecommon.chat.ChatManager
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
 import io.rebble.libpebblecommon.BleConfigFlow
@@ -405,6 +406,9 @@ internal fun initKoin(
                 single { get<Database>().watchPrefDao() }
                 single { get<Database>().weatherAppDao() }
                 single { get<Database>().appPrefsDao() }
+                single { get<Database>().chatContactDao() }
+                single { get<Database>().chatRepliesDao() }
+                singleOf(::ChatManager)
                 singleOf(::LegacyBtClassicMigrator)
                 singleOf(::RespectDoNotDisturbMigrator)
                 singleOf(::WatchManager) binds arrayOf(WatchConnector::class, Watches::class)
@@ -429,6 +433,7 @@ internal fun initKoin(
                         get(),
                         get(),
                         get(), // lockerPluginLoader
+                        get(),
                         get(),
                         get(),
                         get(),

@@ -55,6 +55,7 @@ internal class SystemService(
     ConnectedPebble.Debug, ConnectedPebble.Time {
     private val logger = Logger.withTag("SystemService")
     private val lastSentTimezoneId: AtomicReference<String> = AtomicReference(TimeZone.currentSystemDefault().id)
+    private val lastSentUtcOffsetMinutes: AtomicReference<Long?> = AtomicReference(null)
 
     // The watch RTC crystal drifts; re-sync periodically while connected.
     private val timeSyncInterval = 1.hours
@@ -69,6 +70,7 @@ internal class SystemService(
     private var firmwareUpdateStatusResponseCallback: CompletableDeferred<SystemMessage.FirmwareUpdateStatusResponse>? =
         null
     private var pongCallback: CompletableDeferred<PingPong.Pong>? = null
+    private var getTimeCallback: CompletableDeferred<TimeMessage.GetTimeResponse>? = null
 
     suspend fun requestWatchVersion(): WatchInfo {
         val callback = CompletableDeferred<WatchVersionResponse>()
@@ -180,7 +182,7 @@ internal class SystemService(
         scope.launch {
             while (true) {
                 delay(timeSyncInterval)
-                updateTime()
+                updateTimeIfWatchDrifted()
             }
         }
         scope.launch {
@@ -220,6 +222,11 @@ internal class SystemService(
                         pongCallback = null
                     }
 
+                    is TimeMessage.GetTimeResponse -> {
+                        getTimeCallback?.complete(packet)
+                        getTimeCallback = null
+                    }
+
                     is TimeMessage.GetTimeUtcRequest-> {
                         updateTime()
                     }
@@ -240,6 +247,7 @@ internal class SystemService(
         val timeUtcSeconds = (time + 500.milliseconds).epochSeconds
         val tzOffsetMinutes = timeZone.offsetAt(time).totalSeconds.seconds.inWholeMinutes
         logger.v("time=$time timeZone=$timeZone timeUtcSeconds=$timeUtcSeconds tzOffsetMinutes=$tzOffsetMinutes")
+        lastSentUtcOffsetMinutes.store(tzOffsetMinutes)
         protocolHandler.send(
             TimeMessage.SetUTC(
                 unixTime = timeUtcSeconds.toUInt(),
@@ -247,6 +255,31 @@ internal class SystemService(
                 timeZoneName = timeZone.id,
             )
         )
+    }
+
+    // A SetUTC queued just before iOS suspends the app can arrive minutes later, setting a stale
+    // time, so only send one when the watch is actually off, and read the clock after it replies.
+    private suspend fun updateTimeIfWatchDrifted() {
+        val callback = CompletableDeferred<TimeMessage.GetTimeResponse>()
+        getTimeCallback = callback
+        protocolHandler.send(TimeMessage.GetTimeRequest())
+        val response = withTimeoutOrNull(GET_TIME_TIMEOUT) { callback.await() }
+        if (response == null) {
+            logger.w("No GetTimeResponse from watch")
+            return
+        }
+        val now = Clock.System.now()
+        val drift = now - Instant.fromEpochSeconds(response.time.get().toLong())
+        val timeZone = TimeZone.currentSystemDefault()
+        val tzOffsetMinutes = timeZone.offsetAt(now).totalSeconds.seconds.inWholeMinutes
+        val zoneUnchanged = timeZone.id == lastSentTimezoneId.load() &&
+            tzOffsetMinutes == lastSentUtcOffsetMinutes.load()
+        if (drift.absoluteValue < MAX_WATCH_TIME_DRIFT && zoneUnchanged) {
+            logger.d("Watch time drift=$drift, not updating")
+            return
+        }
+        logger.d("Watch time drift=$drift zoneUnchanged=$zoneUnchanged")
+        updateTime()
     }
 
     override suspend fun updateTimeIfNeeded() {
@@ -261,6 +294,8 @@ internal class SystemService(
 }
 
 private val FIRMWARE_UPDATE_STATUS_TIMEOUT = 15.seconds
+private val GET_TIME_TIMEOUT = 10.seconds
+private val MAX_WATCH_TIME_DRIFT = 2.seconds
 
 private val FIRMWARE_VERSION_REGEX = Regex("v?([0-9]+)\\.([0-9]+)(?:\\.([0-9]+))?(?:-(.*))?")
 

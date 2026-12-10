@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.locker
 
+import io.rebble.libpebblecommon.chat.chatSupported
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
@@ -246,6 +247,12 @@ internal class Locker internal constructor(
         }.await()
     }
 
+    override suspend fun setAppHiddenInLauncher(id: Uuid, hidden: Boolean) {
+        val entry = lockerEntryDao.getEntry(id) ?: return
+        if (entry.systemApp || entry.hiddenInLauncher == hidden) return
+        lockerEntryDao.insertOrReplaceAndOrder(entry.copy(hiddenInLauncher = hidden), config.value.lockerSyncLimitV2)
+    }
+
     override suspend fun waitUntilAppSyncedToWatch(id: Uuid, identifier: PebbleIdentifier, timeout: Duration): Boolean {
         logger.v { "waitUntilAppSyncedToWatch $id" }
         try {
@@ -439,6 +446,7 @@ internal class Locker internal constructor(
                     active = existing.active,
                     grantedPermissions = existing.grantedPermissions,
                     watchPermissions = existing.watchPermissions,
+                    hiddenInLauncher = existing.hiddenInLauncher,
                 ).let { if (new.manifestVersion == null) it.withAppInfoOf(existing) else it }
                 if (newWithExistingLocalProps != existing && !existing.sideloaded) {
                     newWithExistingLocalProps
@@ -498,8 +506,12 @@ internal class Locker internal constructor(
             else -> AppType.Watchapp
         }
         val lockerEntry = pbwApp.toLockerEntry(clock.now(), orderIndexForInsert(type)).let { new ->
+            val existing = lockerEntryDao.getEntry(new.id)
             // A permissions-only change doesn't make the watch reload the binary
-            new.copy(watchPermissions = lockerEntryDao.getEntry(new.id)?.watchPermissions ?: 0)
+            new.copy(
+                watchPermissions = existing?.watchPermissions ?: 0,
+                hiddenInLauncher = existing?.hiddenInLauncher ?: false,
+            )
         }
         lockerPBWCache.deleteApp(lockerEntry.id)  // Clear old version(s) if re-sideloading
         pbwApp.source().buffered().use {
@@ -620,6 +632,7 @@ internal class Locker internal constructor(
             .map { it.id }
         val systemAppsToInsert =
             SystemApps.entries.filter { force || !lockerApps.contains(it.uuid) }
+                .filter { it != SystemApps.Chat || chatSupported() }
                 .map { systemApp ->
                     LockerEntry(
                         id = systemApp.uuid,
@@ -644,8 +657,22 @@ internal class Locker internal constructor(
                     )
                 }
 
-        if (systemAppsToInsert.isNotEmpty()) {
-            lockerEntryDao.insertOrReplaceAndOrder(systemAppsToInsert, config.value.lockerSyncLimitV2)
+        val syncLimit = config.value.lockerSyncLimitV2
+        if (force || lockerApps.isEmpty()) {
+            if (systemAppsToInsert.isNotEmpty()) {
+                lockerEntryDao.insertOrReplaceAndOrder(systemAppsToInsert, syncLimit)
+            }
+            return
+        }
+        // An app new in this version goes where a fresh install puts it: before the next system app,
+        // wherever the user has moved that one.
+        systemAppsToInsert.forEach { entry ->
+            val next = findSystemApp(entry.id)?.nextInstalled(lockerApps)
+            if (next != null) {
+                lockerEntryDao.insertBefore(entry, next.uuid, syncLimit)
+            } else {
+                lockerEntryDao.insertOrReplaceAndOrder(entry, syncLimit)
+            }
         }
     }
 
@@ -741,6 +768,7 @@ internal fun LockerEntry.wrap(config: WatchConfigFlow): LockerWrapper? {
         sideloaded = sideloaded,
         configurable = configurable,
         sync = orderIndex < config.value.lockerSyncLimitV2,
+        hiddenInLauncher = hiddenInLauncher,
         hasPlugin = hasLoadablePlugin(),
     )
 }
@@ -748,6 +776,12 @@ internal fun LockerEntry.wrap(config: WatchConfigFlow): LockerWrapper? {
 internal fun LockerEntry.hasLoadablePlugin(): Boolean = pluginManifest != null && !isLegacy(manifestVersion)
 
 internal fun findSystemApp(uuid: Uuid): SystemApps? = SystemApps.entries.find { it.uuid == uuid }
+
+/** The system app of the same type that a fresh install puts right after this one, if installed. */
+internal fun SystemApps.nextInstalled(installed: Collection<Uuid>): SystemApps? =
+    SystemApps.entries
+        .filter { it.type == type && it.uuid in installed && it.defaultOrder > defaultOrder }
+        .minByOrNull { it.defaultOrder }
 
 /** For a store that doesn't send appinfo fields: keeps what the pbw gave us. */
 internal fun LockerEntry.withAppInfoOf(existing: LockerEntry) = copy(

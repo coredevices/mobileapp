@@ -10,8 +10,6 @@ import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.bt.ble.pebble.LEConstants.BOND_BONDED
 import io.rebble.libpebblecommon.connection.bt.ble.pebble.LEConstants.BOND_NONE
 import io.rebble.libpebblecommon.connection.bt.ble.pebble.LEConstants.UNBOND_REASON_AUTH_CANCELLED
-import io.rebble.libpebblecommon.connection.bt.ble.pebble.LEConstants.UNBOND_REASON_AUTH_FAILED
-import io.rebble.libpebblecommon.connection.bt.ble.pebble.LEConstants.UNBOND_REASON_AUTH_REJECTED
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -66,6 +64,12 @@ class RealIndexPairing(
         return image == IndexImage.Primary
     }
 
+    /** Whether the ring's latest advertisement says it holds a bond, which a pairable ring holds with some other device. */
+    private fun advertisesBond(device: PairableIndexDevice): Boolean {
+        val scanned = deviceRepo.rings.value.getByIDNamePair(device.identifier, device.name) as? PairableIndexDevice
+        return (scanned ?: device).isPairedToAnotherDevice
+    }
+
     /** Runs the bond attempt, aborting it if the ring leaves its primary image while it is open. */
     private suspend fun requestPairing(device: PairableIndexDevice): PairingRequestResult =
         coroutineScope {
@@ -101,24 +105,9 @@ class RealIndexPairing(
                 }
                 if (result.bondState == BOND_NONE) {
                     logger.e { "Pairing failed for device ${device.identifier.asString}, bondState=${result.bondState}, unbondReason=${result.unbondReason}" }
-                    return@withTimeout when (result.unbondReason) {
-                        UNBOND_REASON_AUTH_FAILED -> {
-                            logger.i { "Authentication failed when pairing with device ${device.identifier.asString}, assuming already paired" }
-                            PairingRequestResult.RingAlreadyPaired
-                        }
-                        UNBOND_REASON_AUTH_REJECTED -> {
-                            logger.i { "Device ${device.identifier.asString} rejected pairing request, assuming already paired" }
-                            PairingRequestResult.RingAlreadyPaired
-                        }
-                        UNBOND_REASON_AUTH_CANCELLED -> {
-                            logger.i { "User cancelled pairing request for device ${device.identifier.asString}" }
-                            PairingRequestResult.UserRejected
-                        }
-                        else -> {
-                            logger.w { "Unknown pairing failure for device ${device.identifier.asString}, unbondReason=${result.unbondReason}" }
-                            PairingRequestResult.Error(Exception("Pairing failed with unbondReason ${result.unbondReason}"))
-                        }
-                    }
+                    val ringHoldsBond = advertisesBond(device)
+                    logger.i { "Pairing failure for device ${device.identifier.asString}: ring advertises a bond=$ringHoldsBond" }
+                    return@withTimeout pairingFailureFor(result.unbondReason, ringHoldsBond)
                 } else if (!isPrimaryImage(device)) {
                     logger.e { "Device ${device.identifier.asString} took the bonding write on a non-primary image, no bond exists" }
                     return@withTimeout PairingRequestResult.NotPrimaryImage
@@ -178,6 +167,17 @@ class RealIndexPairing(
             }
         }
     }
+}
+
+/**
+ * Android gives the same unbond reason for a ring that refused because it is bonded elsewhere,
+ * a dropped or timed-out link, and on some phones the user's own cancel, and which reason that
+ * is differs per vendor. Only the bond the ring advertises tells "already paired" apart.
+ */
+internal fun pairingFailureFor(unbondReason: Int?, ringHoldsBond: Boolean): PairingRequestResult = when {
+    unbondReason == UNBOND_REASON_AUTH_CANCELLED -> PairingRequestResult.UserRejected
+    ringHoldsBond -> PairingRequestResult.RingAlreadyPaired
+    else -> PairingRequestResult.Error(Exception("Pairing failed with unbondReason $unbondReason"))
 }
 
 sealed interface PairingRequestResult {

@@ -12,6 +12,8 @@ import coredevices.pebble.services.PEBBLE_FEED_URL
 import coredevices.pebble.services.REBBLE_FEED_URL
 import coredevices.pebble.ui.NavBarRoute
 import coredevices.pebble.ui.PebbleNavBarRoutes
+import coredevices.pebble.ui.Section
+import coredevices.pebble.ui.TopLevelType
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.ConnectedPebble
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
@@ -433,6 +435,13 @@ class RealPebbleDeepLinkHandler(
         return when (path.removePrefix("/").removeSuffix("/")) {
             "index" -> {
                 _navigateToPebbleDeepLink.value = PebbleDeepLink(PebbleNavBarRoutes.IndexRoute)
+                true
+            }
+
+            "chat" -> {
+                _navigateToPebbleDeepLink.value = PebbleDeepLink(
+                    PebbleNavBarRoutes.WatchSettingsCategoryRoute(Section.Chat.name, TopLevelType.Phone.name)
+                )
                 true
             }
 

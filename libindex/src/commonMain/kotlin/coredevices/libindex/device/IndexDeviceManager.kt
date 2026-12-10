@@ -13,6 +13,7 @@ import coredevices.libindex.di.LibIndexCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Instant
 
 class IndexDeviceManager(
     private val satelliteManager: KMPHaversineSatelliteManager,
@@ -40,6 +42,7 @@ class IndexDeviceManager(
 ): Rings {
     private val _rings = MutableStateFlow(emptyList<IndexDevice>())
     override val rings: IndexDevices = _rings
+    val keyMissingEvents: Flow<IndexIdentifier> = associations?.keyMissingEvents ?: emptyFlow()
 
     override fun warnIfNoCompanionAssociations() {
         associations?.warnIfNoCompanionAssociations()
@@ -64,6 +67,8 @@ class IndexDeviceManager(
                     name = existing.name,
                     rssi = existing.rssi,
                     currentImage = existing.currentImage,
+                    pairingKeyHash = existing.pairingKeyHash,
+                    receivedAt = existing.lastAdvertisedAt,
                 ),
                 pairingState = pairingState,
             )
@@ -172,6 +177,10 @@ class IndexDeviceManager(
             .onEach { (old, new) ->
                 logger.d { "Paired ring changed from $old to $new" }
                 prefs.setRingPairingKeyHash(null)
+                if (old != null && new == null) {
+                    logger.d { "Ring unpaired, retiring in-flight transfers" }
+                    transferRepo.markTransfersAsPreviousIndexIteration()
+                }
                 // remove old if it isnt the same as new, otherwise keep it to avoid UI flickering
                 if (old != null && old != new) {
                     logger.d { "Removing old from list" }
@@ -188,9 +197,8 @@ class IndexDeviceManager(
                     )
                     _rings.update { prev -> prev.upsertRing(known) }
                 }
-                if (prefs.scanByPairedAddress.value) {
-                    satelliteManager.notifyPairedSatelliteChanged()
-                }
+                // Also makes the library let go of the old ring, whatever the scan mode.
+                satelliteManager.notifyPairedSatelliteChanged()
             }.launchIn(scope)
         satelliteManager.lastRing
             .flatMapLatest { satellite ->
@@ -307,6 +315,8 @@ data class IndexScanResult(
     val rssi: Int,
     val currentImage: IndexImage,
     val manufacturerData: ByteArray? = null,
+    val pairingKeyHash: Int? = null,
+    val receivedAt: Instant? = null,
 )
 
 internal data class StoredPairing(val id: String?, val name: String?)

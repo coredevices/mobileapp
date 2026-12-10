@@ -7,12 +7,16 @@ import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.connection.PebbleIdentifier
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.dao.LockerEntryRealDao
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntry
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
 import io.rebble.libpebblecommon.locker.AppType
 import io.rebble.libpebblecommon.packets.AppReorderRequest
 import io.rebble.libpebblecommon.services.AppReorderService
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -25,6 +29,7 @@ internal class AppOrderManager(
     identifier: PebbleIdentifier,
     private val settings: Settings,
     private val lockerDao: LockerEntryRealDao,
+    private val chatRepliesDao: ChatRepliesEntryDao,
     private val connectionScope: ConnectionCoroutineScope,
     private val watchConfigFlow: WatchConfigFlow,
     private val service: AppReorderService,
@@ -47,6 +52,15 @@ internal class AppOrderManager(
                 resendOrderAfterWatchRepopulated()
             }
             watchOrderChanges()
+        }
+        // The watch drops UUIDs it can't resolve when it stores the order, and Chat only exists
+        // there once its replies record has synced.
+        connectionScope.launch {
+            chatRepliesDao.existsOnWatch(transport, ChatRepliesEntry.KEY)
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { updateOrder() }
         }
     }
 

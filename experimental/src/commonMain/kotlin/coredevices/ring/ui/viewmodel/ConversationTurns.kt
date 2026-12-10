@@ -12,8 +12,11 @@ import coreapp.ring.generated.resources.tool_call_read_sources
 import coreapp.ring.generated.resources.tool_call_reading_sources
 import coreapp.ring.generated.resources.tool_calls_called
 import coreapp.ring.generated.resources.tool_calls_calling
+import coredevices.indexai.data.entity.AnswerSource
 import coredevices.indexai.data.entity.ConversationMessageEntity
 import coredevices.indexai.data.entity.MessageRole
+import coredevices.indexai.data.entity.MessageTag
+import coredevices.indexai.data.entity.answerTag
 import coredevices.indexai.data.entity.RecordingEntryEntity
 import coredevices.mcp.client.LazyLoadingMcpSession
 import coredevices.mcp.data.SemanticResult
@@ -44,12 +47,34 @@ sealed class ConversationTurn {
 
 sealed class AssistantPart {
     data class Reply(val text: String) : AssistantPart()
+    /** A search answer: [headline] is the answer in one line and [detail] what follows it, if anything. */
+    data class Answer(val headline: String, val detail: String, val sites: List<CitedSite>) : AssistantPart() {
+        val text: String get() = listOf(headline, detail).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
     /** Calls whose result is shown as a chip. */
     data class Actions(val actions: List<RecordingAction>) : AssistantPart()
     /** Intermediate calls (lookups with no user-facing result), shown collapsed. */
     data class ToolCalls(val steps: List<ToolCallStep>) : AssistantPart()
     /** A call the agent is waiting for the user to allow or deny. */
     data class Confirmation(val callId: String, val request: SemanticResult.RequiresConfirmation) : AssistantPart()
+}
+
+/** A site an answer cites: [url] is the first page found on it. */
+data class CitedSite(val name: String, val url: String, val favicon: String?)
+
+fun citedSites(sources: List<AnswerSource>): List<CitedSite> = sources
+    .groupBy { source -> source.siteName?.takeIf { it.isNotBlank() } ?: hostOf(source.url) }
+    .map { (name, pages) -> CitedSite(name, pages.first().url, pages.firstNotNullOfOrNull { it.favicon }) }
+
+private const val MAX_CITED_SITES = 6
+
+private fun hostOf(url: String): String =
+    url.substringAfter("://").substringBefore('/').removePrefix("www.")
+
+private fun answerPart(content: String, tag: MessageTag.AnswerResponse): AssistantPart.Answer {
+    val headline = tag.cliffsnotes?.takeIf { content.startsWith(it) } ?: content
+    val sites = citedSites(tag.sources).take(MAX_CITED_SITES)
+    return AssistantPart.Answer(headline, content.removePrefix(headline).trim(), sites)
 }
 
 /** One intermediate tool call; [done] once its result message exists, [summary] from its result if any. */
@@ -151,7 +176,10 @@ fun conversationTurns(
             }
             MessageRole.assistant -> {
                 if (doc.language_model_used?.startsWith(IndexAgentCactus.LANGUAGE_MODEL_PREFIX) == true) offline = true
-                doc.content?.trim()?.takeIf { it.isNotBlank() }?.let { parts += AssistantPart.Reply(it) }
+                doc.content?.trim()?.takeIf { it.isNotBlank() }?.let { content ->
+                    val searchAnswer = doc.answerTag?.takeIf { it.cliffsnotes != null || it.sources.isNotEmpty() }
+                    parts += searchAnswer?.let { answerPart(content, it) } ?: AssistantPart.Reply(content)
+                }
                 for (call in doc.tool_calls.orEmpty()) {
                     val action = actionsByCall[call.id]
                     val confirmation = action?.result?.confirmationRequest

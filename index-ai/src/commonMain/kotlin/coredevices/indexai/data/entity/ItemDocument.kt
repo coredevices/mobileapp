@@ -49,6 +49,10 @@ data class ItemDocument(
             /** Lead time (ms) before [dueAt] at which an extra early "heads-up"
              *  notification was scheduled, or null if none. */
             val notifyBeforeMillis: Long? = null,
+            /** Where to be reminded, as the user said it ("home", "Safeway"). For "computer" the
+             *  desktop app pops it up and sets [shownAt] (epoch ms), so only one computer does. */
+            val place: String? = null,
+            val shownAt: Long? = null,
         ) : ItemMetadata
 
         @Serializable

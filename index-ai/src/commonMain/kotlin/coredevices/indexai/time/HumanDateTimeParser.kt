@@ -362,16 +362,18 @@ class HumanDateTimeParser(
         // through the plain/comma connector must carry its own marker (am/pm, :mm, noon).
         dayWordTimePattern.find(input)?.let { match ->
             val date = parseDayWord(match.groupValues[1]) ?: return null
-            val time = parseTimeString(match.groupValues[3], allowBareHour = match.groupValues[2].isNotEmpty())
+            val timeStr = match.groupValues[3]
+            val time = parseTimeString(timeStr, allowBareHour = match.groupValues[2].isNotEmpty())
                 ?: return null
-            return InterpretedDateTime.AbsoluteDateTime(LocalDateTime(date, time))
+            return InterpretedDateTime.AbsoluteDateTime(LocalDateTime(date, pmIfPassed(date, time, timeStr)))
         }
 
         timeDayWordPattern.find(input)?.let { match ->
             val date = parseDayWord(match.groupValues[3]) ?: return null
-            val time = parseTimeString(match.groupValues[2], allowBareHour = match.groupValues[1].isNotEmpty())
+            val timeStr = match.groupValues[2]
+            val time = parseTimeString(timeStr, allowBareHour = match.groupValues[1].isNotEmpty())
                 ?: return null
-            return InterpretedDateTime.AbsoluteDateTime(LocalDateTime(date, time))
+            return InterpretedDateTime.AbsoluteDateTime(LocalDateTime(date, pmIfPassed(date, time, timeStr)))
         }
 
         monthDayTimePattern.find(input)?.let { match ->
@@ -451,6 +453,16 @@ class HumanDateTimeParser(
         } else {
             parsed
         }
+    }
+
+    /** A time today with no am/pm that has already passed is read as pm, if that is still ahead. */
+    private fun pmIfPassed(date: LocalDate, time: LocalTime, timeStr: String): LocalTime {
+        val now = currentDateTime
+        if (date != now.date || time >= now.time || time.hour !in 1..11 || amPmPattern.containsMatchIn(timeStr)) {
+            return time
+        }
+        val pm = LocalTime(time.hour + 12, time.minute)
+        return if (pm >= now.time) pm else time
     }
 
     private fun parseAbsoluteTime(input: String): InterpretedDateTime.AbsoluteTime? {

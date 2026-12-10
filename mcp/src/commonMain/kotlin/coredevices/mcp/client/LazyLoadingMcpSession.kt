@@ -126,7 +126,7 @@ class LazyLoadingMcpSession(
         }
         val byGroup = matches.groupBy { it.group }.entries.joinToString("\n") { (group, hits) ->
             val state = if (group in loadedGroups) "already loaded" else "load with $LOAD_TOOLS_NAME group='$group'"
-            "- $group ($state): " + hits.joinToString(", ") { catalog.describeTool(it.tool.tool.definition) }
+            "- $group ($state): " + hits.joinToString(", ") { catalog.describeTool(it.tool) }
         }
         return ToolCallResult("Matching tools by group:\n$byGroup", summary)
     }
@@ -152,7 +152,6 @@ class LazyLoadingMcpSession(
 internal class ToolCatalog(
     tools: List<McpSessionTool>,
     private val samplesPerGroup: Int = SAMPLES_PER_GROUP,
-    private val sampleDescriptionLength: Int = SAMPLE_DESCRIPTION_LENGTH,
 ) {
     val groups: Map<String, List<McpSessionTool>> = tools.groupBy { it.integrationName }
     private val definitions = tools.definitions()
@@ -178,7 +177,7 @@ internal class ToolCatalog(
                         addJsonObject {
                             put("name", tool.tool.definition.name)
                             tool.tool.definition.description?.trim()?.takeIf(String::isNotEmpty)?.let {
-                                put("description", shorten(it, sampleDescriptionLength))
+                                put("description", shorten(it, tool.summaryLength))
                             }
                         }
                     }
@@ -196,16 +195,17 @@ internal class ToolCatalog(
             }
         }.filter { it.score > 0 }.sortedByDescending { it.score }.take(limit)
 
-    fun describeTool(tool: Tool): String {
-        val description = tool.description?.trim().orEmpty()
-        if (description.isEmpty()) return tool.name
-        return "${tool.name} (${shorten(description, sampleDescriptionLength)})"
+    fun describeTool(tool: McpSessionTool): String {
+        val definition = tool.tool.definition
+        val description = definition.description?.trim().orEmpty()
+        if (description.isEmpty()) return definition.name
+        return "${definition.name} (${shorten(description, tool.summaryLength)})"
     }
 
     private fun describeGroup(tools: List<McpSessionTool>): String {
         val description = groupDescription(tools)
         val samples = sample(tools).joinToString(", ") {
-            if (description != null) it.tool.definition.name else describeTool(it.tool.definition)
+            if (description != null) it.tool.definition.name else describeTool(it)
         }
         val remaining = tools.size - minOf(tools.size, samplesPerGroup)
         val more = if (remaining > 0) " and $remaining more" else ""
@@ -235,7 +235,6 @@ internal class ToolCatalog(
 
     companion object {
         const val SAMPLES_PER_GROUP = 3
-        const val SAMPLE_DESCRIPTION_LENGTH = 50
         const val GROUP_DESCRIPTION_LENGTH = 200
         const val SEARCH_RESULT_LIMIT = 10
         private const val NAMESPACE_SEPARATOR = "__"

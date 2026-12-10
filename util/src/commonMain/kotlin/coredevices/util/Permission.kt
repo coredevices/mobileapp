@@ -8,6 +8,7 @@ enum class Permission {
     ReadCallLog,
     Calendar,
     Contacts,
+    SendSms,
     ReadPhoneState,
     ReadNotifications,
     RecordAudio,

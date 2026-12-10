@@ -1433,6 +1433,7 @@ fun AppImage(entry: CommonApp, modifier: Modifier, size: Dp) {
                     SystemApps.Tictoc -> "drawable/tictoc.png"
                     SystemApps.Timeline -> "drawable/timeline.png"
                     SystemApps.Kickstart -> "drawable/kickstart.png"
+                    SystemApps.Chat -> "drawable/chat.png"
                 }
                 Res.getUri(resUri)
             }

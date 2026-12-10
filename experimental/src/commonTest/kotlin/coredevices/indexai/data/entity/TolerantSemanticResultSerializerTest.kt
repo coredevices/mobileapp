@@ -101,6 +101,29 @@ class TolerantSemanticResultSerializerTest {
     }
 
     @Test
+    fun answerSourcesDecodeOnTheFirestorePath() {
+        val msg = decode(
+            ConversationMessageDocument.serializer(),
+            mapOf(
+                "role" to "assistant",
+                "content" to "Sunny",
+                "message_tags" to listOf(
+                    mapOf(
+                        "type" to "AnswerResponse",
+                        "sources" to listOf(
+                            mapOf("title" to "Forecast", "siteName" to "Weather", "url" to "https://weather.example/today"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(MessageTag.AnswerResponse(sources = listOf(AnswerSource("Forecast", "Weather", "https://weather.example/today")))),
+            msg.messageTags,
+        )
+    }
+
+    @Test
     fun legacyTaskCreationWithLocalReminderIdStillDecodes() {
         // TaskCreation dropped `local_reminder_id`; older records still carry it and must decode.
         val msg = decodeTree<ConversationMessageDocument>(

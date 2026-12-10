@@ -64,6 +64,11 @@ import coredevices.pebble.ui.PermissionsIntroContent
 import coredevices.pebble.ui.rememberSettingsItemsState
 import coredevices.pebble.ui.SnackbarDisplay
 import coredevices.pebble.ui.setHasSeenPermissionsIntro
+import coredevices.pebble.ui.ChatSetupDialog
+import coredevices.pebble.ui.setHasSeenChatSetup
+import coredevices.pebble.Platform
+import io.rebble.libpebblecommon.chat.ChatAvailability
+import io.rebble.libpebblecommon.connection.LibPebble
 import coredevices.ring.agent.integrations.GTasksIntegration
 import coredevices.ring.agent.integrations.NotionIntegration
 import coredevices.ring.database.MusicControlMode
@@ -123,6 +128,8 @@ import coreapp.composeapp.generated.resources.setup_encrypt_on
 import coreapp.composeapp.generated.resources.setup_error_try_later
 import coreapp.composeapp.generated.resources.setup_finish
 import coreapp.composeapp.generated.resources.setup_index_agent
+import coreapp.composeapp.generated.resources.setup_messaging
+import coreapp.composeapp.generated.resources.onboarding_setup_messaging
 import coreapp.composeapp.generated.resources.setup_index_agent_sub
 import coreapp.composeapp.generated.resources.setup_local_stt_unsupported
 import coreapp.composeapp.generated.resources.setup_platform_stt_body
@@ -179,6 +186,9 @@ internal fun SetupStep(
     val coreConfigHolder: CoreConfigHolder = koinInject()
     val coreConfig by coreConfigHolder.config.collectAsState()
     val appSettings: Settings = koinInject()
+    val platform: Platform = koinInject()
+    val chatAvailability by koinInject<LibPebble>().chatAvailability.collectAsState()
+    var showChatSetupDialog by remember { mutableStateOf(false) }
     val modelManager: ModelManager = koinInject()
     val coreUser by Firebase.auth.authStateChanged
         .map { it?.emailOrNull }
@@ -373,6 +383,21 @@ internal fun SetupStep(
                         PermissionsIntroContent(rememberSettingsItemsState(navBarNav = null, snackbarDisplay = snackbarDisplay))
                     }
                 }
+            }
+        }
+
+        if (platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut) {
+            LaunchedEffect(Unit) { appSettings.setHasSeenChatSetup(true) }
+            NumberedSection(num = ++section, title = stringResource(Res.string.setup_messaging)) {
+                OutlinedPillButton(
+                    text = stringResource(Res.string.onboarding_setup_messaging),
+                    onClick = { showChatSetupDialog = true },
+                )
+            }
+        }
+        if (showChatSetupDialog) {
+            AppTheme {
+                ChatSetupDialog(onDismissRequest = { showChatSetupDialog = false })
             }
         }
 

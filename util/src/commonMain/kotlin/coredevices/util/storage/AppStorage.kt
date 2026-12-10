@@ -2,7 +2,8 @@ package coredevices.util.storage
 
 import io.rebble.libpebblecommon.connection.AppContext
 
-data class StorageUsage(val label: String, val bytes: Long)
+/** [parts] splits [bytes] by top-level entry. */
+data class StorageUsage(val label: String, val bytes: Long, val parts: List<StorageUsage> = emptyList())
 
 /**
  * On-disk size of the app's own container, by top-level directory. Walks the tree, so it blocks —
@@ -10,10 +11,20 @@ data class StorageUsage(val label: String, val bytes: Long)
  */
 expect fun AppContext.appStorageBreakdown(): List<StorageUsage>
 
+private const val MAX_STORAGE_PARTS = 10
+
 fun formatStorageSummary(usage: List<StorageUsage>): String = buildString {
     append("\nStorage usage:")
     usage.sortedByDescending { it.bytes }.forEach {
         append("\n  ${it.label}: ${formatBytes(it.bytes)}")
+        val parts = it.parts.filter { part -> part.bytes > 0 }.sortedByDescending { part -> part.bytes }
+        parts.take(MAX_STORAGE_PARTS).forEach { part ->
+            append("\n    ${part.label}: ${formatBytes(part.bytes)}")
+        }
+        val others = parts.drop(MAX_STORAGE_PARTS)
+        if (others.isNotEmpty()) {
+            append("\n    others (${others.size}): ${formatBytes(others.sumOf { part -> part.bytes })}")
+        }
     }
     append("\n  total: ${formatBytes(usage.sumOf { it.bytes })}")
 }

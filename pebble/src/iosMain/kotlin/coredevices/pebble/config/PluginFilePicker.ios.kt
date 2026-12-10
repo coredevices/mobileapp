@@ -64,7 +64,7 @@ internal actual suspend fun pickPluginFile(
             pickerDelegate = delegate
             picker.delegate = delegate
             cont.invokeOnCancellation { pickerDelegate = null }
-            topmostViewController(uiContext.viewController).presentViewController(picker, animated = true, completion = null)
+            topmostViewController(uiContext.viewController)?.presentViewController(picker, animated = true, completion = null)
         }
     }
 }
@@ -93,12 +93,12 @@ private fun bookmark(url: NSURL): String? {
 
 // Compose renders dialogs in their own, higher UIWindow; presenting from the root VC would land
 // the picker behind one.
-private fun topmostViewController(fallback: UIViewController): UIViewController {
+internal fun topmostViewController(fallback: UIViewController? = null): UIViewController? {
     val window = UIApplication.sharedApplication.windows
         .filterIsInstance<UIWindow>()
         .filter { !it.hidden }
         .maxByOrNull { it.windowLevel }
-    var controller = window?.rootViewController ?: fallback
+    var controller = window?.rootViewController ?: fallback ?: return null
     while (true) controller = controller.presentedViewController ?: break
     return controller
 }

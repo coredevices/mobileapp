@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.database.entity
 import co.touchlab.kermit.Logger
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.SystemAppIDs.HEALTH_APP_UUID
 import io.rebble.libpebblecommon.SystemAppIDs.QUIET_TIME_TOGGLE_UUID
@@ -53,7 +54,7 @@ public fun watchReceivesWatchPrefs(capabilities: Set<ProtocolCapsFlag>, config: 
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 internal data class WatchPrefItem(

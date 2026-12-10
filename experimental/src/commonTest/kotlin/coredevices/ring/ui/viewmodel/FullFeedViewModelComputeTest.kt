@@ -4,6 +4,7 @@ package coredevices.ring.ui.viewmodel
 
 import coredevices.indexai.data.entity.LocalRecording
 import coredevices.indexai.data.entity.MessageRole
+import coredevices.indexai.data.entity.MessageTag
 import coredevices.indexai.data.entity.RecordingEntryEntity
 import coredevices.indexai.data.entity.RecordingEntryStatus
 import coredevices.indexai.database.dao.RecordingToolMessage
@@ -29,13 +30,14 @@ class FullFeedViewModelComputeTest {
         entries: List<RecordingEntryEntity> = emptyList(),
         items: List<CachedItem> = emptyList(),
         query: String = "",
+        extraMessages: List<RecordingToolMessage> = emptyList(),
     ) = FullFeedViewModel.compute(
         recordings = listOf(recording),
         items = items,
         lists = emptyList(),
         entries = entries,
         query = query,
-        toolMessages = results.mapIndexed { i, r -> toolMessage(r, "call-$i", 10L + i) },
+        toolMessages = results.mapIndexed { i, r -> toolMessage(r, "call-$i", 10L + i) } + extraMessages,
     )
 
     private fun rowOf(state: FullFeedViewModel.UiState) =
@@ -54,6 +56,26 @@ class FullFeedViewModelComputeTest {
         assertEquals(listOf("Added to Notes to self", "Call mom"), row.chips.map { it.label })
         assertEquals("item-1", row.chips.first().itemId)
         assertEquals("Garage offline", row.actionError)
+    }
+
+    @Test
+    fun searchAnswerIsAReplyOfItsCliffsnotesInPlaceOfAChip() {
+        fun answer(tag: MessageTag.AnswerResponse) = RecordingToolMessage(
+            1, 20, MessageRole.assistant, null, null, null,
+            content = "It is 5pm.\n\nSunset is at 6.", messageTags = listOf(tag),
+        )
+        val search = rowOf(
+            compute(
+                SemanticResult.ListItemCreation("milk"),
+                extraMessages = listOf(answer(MessageTag.AnswerResponse(cliffsnotes = "It is 5pm."))),
+            )
+        )
+        assertEquals("It is 5pm.", search.assistantReply)
+        assertEquals(listOf("Added to Notes to self"), search.chips.map { it.label })
+
+        val plain = rowOf(compute(extraMessages = listOf(answer(MessageTag.AnswerResponse()))))
+        assertNull(plain.assistantReply)
+        assertEquals(listOf("Answered"), plain.chips.map { it.label })
     }
 
     @Test

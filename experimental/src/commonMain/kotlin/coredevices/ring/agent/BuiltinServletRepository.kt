@@ -19,6 +19,7 @@ import coredevices.ring.agent.builtin_servlets.notifications.ReplyToWatchNotific
 import coredevices.ring.agent.builtin_servlets.notes.NoteServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ListServlet
 import coredevices.ring.agent.builtin_servlets.reminders.ReminderServlet
+import coredevices.ring.agent.integrations.providers.IntegrationProviderRepository
 import coredevices.ring.database.Preferences
 import coredevices.util.PermissionRequester
 import coredevices.util.Platform
@@ -59,8 +60,7 @@ internal fun builtinServletDefinitions(
         ),
         McpServerDefinition(
             name = MessagingServlet.name,
-            title = "Beeper Messaging",
-            unavailableReason = androidOnly
+            title = "Messaging",
         ),
         McpServerDefinition(
             name = NotificationReplyServlet.NAME,
@@ -77,6 +77,8 @@ internal fun builtinServletDefinitions(
 class BuiltinServletRepository: KoinComponent, ServletRepository {
     private val platform: Platform by inject()
     private val settings: Settings by inject()
+    private val providerRepository: IntegrationProviderRepository by inject()
+    private val libPebble: LibPebble by inject()
 
     /**
      * Includes servlets unavailable on this platform so settings can show them greyed out.
@@ -90,21 +92,21 @@ class BuiltinServletRepository: KoinComponent, ServletRepository {
     override fun resolveName(name: String): McpIntegration? {
         return when (name) {
             NoteServlet.NAME -> NoteServlet(
-                createNoteTool = CreateNoteTool(get()),
-                providers = get(),
+                createNoteTool = CreateNoteTool(providerRepository),
+                providers = providerRepository,
             )
             ClockServlet.name -> ClockServlet.takeIf { clockUnavailableReason() == null }
             JsServlet.name -> JsServlet
-            ReminderServlet.NAME -> ReminderServlet(get(), get())
-            ListServlet.NAME -> ListServlet(get())
+            ReminderServlet.NAME -> ReminderServlet(providerRepository, get())
+            ListServlet.NAME -> ListServlet(providerRepository)
             CalendarServlet.NAME -> CalendarServlet(
                 connected = phoneCalendarConnected(get<Preferences>(), get<PermissionRequester>()),
                 calendar = get<LibPebble>(),
             )
-            MessagingServlet.name -> MessagingServlet.takeIf { platform.isAndroid }
-            NotificationReplyServlet.NAME -> NotificationReplyServlet(
-                replyTool = ReplyToWatchNotificationTool(get<LibPebble>())
-            ).takeIf { platform.isAndroid }
+            MessagingServlet.name -> MessagingServlet
+            NotificationReplyServlet.NAME -> libPebble.takeIf { platform.isAndroid }?.let {
+                NotificationReplyServlet(replyTool = ReplyToWatchNotificationTool(it), notificationReplies = it)
+            }
             BugReportServlet.NAME -> BugReportServlet(CreateBugReportTool(get())).takeIf { settings.showDebugOptions() }
             else -> null
         }

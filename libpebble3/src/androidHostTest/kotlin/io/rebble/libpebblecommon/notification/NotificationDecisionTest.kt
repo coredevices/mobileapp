@@ -22,6 +22,8 @@ import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -57,6 +59,7 @@ class NotificationDecisionTest {
         name = "Contact",
         muteState = muteState,
         vibePatternName = null,
+        hasPhoneNumber = false,
     )
 
     private fun notification(
@@ -135,6 +138,17 @@ class NotificationDecisionTest {
         val first = notification(body = "Image", messageKey = "1000|Image", imageAspect = null)
         val second = notification(body = "Image", messageKey = "1000|Image", imageAspect = 9u)
         assertEquals(SendToWatch, decide(second, inflight = listOf(first)))
+    }
+
+    @Test
+    fun `only a repost that gains a photo replaces the previous item`() {
+        val textOnly = notification(body = "Image", messageKey = "1000|Image")
+        val withPhoto = notification(body = "Image", messageKey = "1000|Image", imageAspect = 9u)
+        val otherMessage = notification(body = "Image", messageKey = "2000|Image", imageAspect = 9u)
+        assertTrue(withPhoto.addsImageTo(textOnly))
+        assertFalse(textOnly.addsImageTo(withPhoto))
+        assertFalse(withPhoto.addsImageTo(withPhoto))
+        assertFalse(otherMessage.addsImageTo(textOnly))
     }
 
     @Test

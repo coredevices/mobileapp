@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import co.touchlab.kermit.Logger
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
@@ -33,7 +34,7 @@ import kotlin.time.Instant
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = false,
 )
 public data class NotificationAppItem internal constructor(
@@ -137,7 +138,16 @@ public data class NotificationAppItem internal constructor(
             }
         }.map { it.asAttribute() }
         
-        val entity = NotificationAppBlobItem(attributes = attributesList)
+        // While Chat can send, Messages notifications on iOS get a Reply action.
+        val messagesReply = if (packageName == ChatRepliesEntry.MESSAGES_APP_ID) {
+            params.chatRepliesDao?.let { runBlocking { it.getEntry(ChatRepliesEntry.KEY) } }
+                ?.replyAction(
+                    ChatRepliesEntry.MESSAGES_REPLY_ACTION_ID,
+                    TimelineActionType.AncsResponse,
+                    title = params.strings?.value?.actionReply,
+                )
+        } else null
+        val entity = NotificationAppBlobItem(attributes = attributesList, actions = listOfNotNull(messagesReply))
         return entity.toBytes()
     }
 
@@ -262,3 +272,22 @@ internal fun DbWrite.asNotificationAppItem(): NotificationAppItem? {
 
 private fun SFixedList<Attribute>.get(attribute: TimelineAttribute): UByteArray? =
     list.find { it.attributeId.get() == attribute.id }?.content?.get()
+
+private val PHONE_OWNED_ATTRIBUTES = listOf(
+    TimelineAttribute.VibrationPattern,
+    TimelineAttribute.BackgroundColor,
+    TimelineAttribute.Icon,
+    TimelineAttribute.NotificationFilteringRules,
+)
+
+/** Whether the watch's copy of an app's prefs has everything only the phone sets: actions, vibration, colour, icon and rules. */
+internal fun watchHasPhoneOwnedParts(phoneValue: UByteArray, watchValue: UByteArray): Boolean {
+    val phone = NotificationAppBlobItem().apply { fromBytes(DataBuffer(phoneValue)) }
+    val watch = NotificationAppBlobItem().apply { fromBytes(DataBuffer(watchValue)) }
+    fun NotificationAppBlobItem.attribute(attribute: TimelineAttribute) = attributes.get(attribute)?.toList()
+        // The watch keeps an empty rules list where the phone sends none.
+        ?.takeUnless { attribute == TimelineAttribute.NotificationFilteringRules && it == listOf<UByte>(0u) }
+    fun NotificationAppBlobItem.actionBytes() = actions.map { it.toBytes().toList() }
+    return PHONE_OWNED_ATTRIBUTES.all { phone.attribute(it) == watch.attribute(it) } &&
+        phone.actionBytes() == watch.actionBytes()
+}

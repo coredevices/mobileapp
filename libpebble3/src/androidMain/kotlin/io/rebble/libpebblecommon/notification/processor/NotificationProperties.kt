@@ -10,10 +10,11 @@ internal enum class NotificationProperties(
     val addShowsUserInterfaceActions: Boolean = false,
     val showLocalOnlyNotifications: Boolean = false,
     val allowDuplicates: Boolean = false,
+    val conversationTitleHasMessageCount: Boolean = false,
 ) {
     Gmail(pkgName = "com.google.android.gm", color = TimelineColor.Red, icon = TimelineIcon.NotificationGmail),
     GoogleQuickSearchBox(pkgName = "com.google.android.googlequicksearchbox", color = TimelineColor.BlueMoon, icon = null),
-    Whatsapp(pkgName = "com.whatsapp", color = TimelineColor.IslamicGreen, icon = TimelineIcon.NotificationWhatsapp),
+    Whatsapp(pkgName = "com.whatsapp", color = TimelineColor.IslamicGreen, icon = TimelineIcon.NotificationWhatsapp, conversationTitleHasMessageCount = true),
     GoogleTalk(pkgName = "com.google.android.talk", color = TimelineColor.JaegerGreen, icon = null),
     AndroidVending(pkgName = "com.android.vending", color = TimelineColor.JaegerGreen, icon = null),
     FacebookMessenger(pkgName = "com.facebook.orca", color = TimelineColor.BlueMoon, icon = TimelineIcon.NotificationFacebookMessenger),

@@ -67,17 +67,15 @@ class PebbleBackgroundManager(
         combine(
             commonPrefs.ringPaired,
             libIndex.rings,
-            coreConfigFlow.flow,
             libPebble.bluetoothEnabled,
             libPebble.watches,
-        ) { ringPaired, rings, config, btState, watches ->
+        ) { ringPaired, rings, btState, watches ->
             val ringRecover = rings.any { it is DiscoveredIndexDevice && it.isFailsafe }
             if (ringRecover) {
                 holdIndexEnabled = true
             }
             val ringActive = (ringPaired != null || ringRecover || holdIndexEnabled) && btState.enabled()
-            val watchKeepAlive = config.androidForegroundServiceForWatchConnectionV2 &&
-                btState.enabled() &&
+            val watchKeepAlive = btState.enabled() &&
                 watches.any { it is ActiveDevice }
             ringActive || watchKeepAlive
         }

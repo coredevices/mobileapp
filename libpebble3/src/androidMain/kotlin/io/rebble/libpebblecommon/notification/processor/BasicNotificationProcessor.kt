@@ -94,7 +94,9 @@ internal class BasicNotificationProcessor(
             key = sbn.key,
             title = title,
             body = body,
-            sender = sbn.extractSender(),
+            sender = sbn.extractSender(
+                conversationTitleHasMessageCount = appProperties?.conversationTitleHasMessageCount == true,
+            ),
             icon = icon,
             // Clamp to postTime so messaging apps that set `when` to thread-start time
             // don't get filtered out by BlobDB's `onlyInsertAfter` sync threshold (MOB-7284).

@@ -51,15 +51,25 @@ abstract class BuiltInReminderIntegration : ReminderIntegration, KoinComponent {
         listId: String?,
         notifyBefore: Duration?,
         source: ItemSource?,
+    ): String = createReminder(title, deadline, listId, notifyBefore, source, place = null)
+
+    suspend fun createReminder(
+        title: String,
+        deadline: Instant?,
+        listId: String?,
+        notifyBefore: Duration?,
+        source: ItemSource?,
+        place: String?,
     ): String {
         require(deadline == null || deadline > Clock.System.now()) { "Time must be in the future" }
-        schedulingBlocker(isGeofence = false)?.let { error(it) }
+        // Nothing is scheduled without a time, so no permission is needed.
+        if (deadline != null) schedulingBlocker(isGeofence = false)?.let { error(it) }
 
         val itemId = feedItems.newItemId()
         scheduler.scheduleReminder(itemId, title, deadline, notifyBefore)
         db.localReminderDao().upsert(LocalReminderData(itemId, deadline, title, notifyBefore?.inWholeMilliseconds))
         try {
-            feedItems.createFeedItem(itemId, title, deadline, listId, notifyBefore, source)
+            feedItems.createFeedItem(itemId, title, deadline, listId, notifyBefore, source, place)
         } catch (e: Exception) {
             cancelReminder(itemId)
             throw e
@@ -77,7 +87,7 @@ abstract class BuiltInReminderIntegration : ReminderIntegration, KoinComponent {
             LocalReminderData(itemId, time = null, message = title, geofenceLocationId = location.id)
         )
         try {
-            feedItems.createFeedItem(itemId, title, deadline = null, listId = null, notifyBefore = null, source = source)
+            feedItems.createFeedItem(itemId, title, deadline = null, listId = null, notifyBefore = null, source = source, place = location.name)
         } catch (e: Exception) {
             cancelReminder(itemId)
             throw e

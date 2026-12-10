@@ -20,11 +20,8 @@ class NenyaSystemOneAgent(
 ) : SystemOneAgent {
     override suspend fun decide(state: JsonElement, questions: List<SystemOneQuestion<*>>): SystemOneAnswers {
         val result = nenyaClient.decide(state, questions.associate { it.name to it.toWire() }, model)
-        val response = result.response
-            ?: throw SystemOneException("Decision request failed: ${result.statusCode}")
-        if (!response.success) {
-            throw SystemOneException("Decision request failed: ${response.message}")
-        }
+        val response = result.response?.takeIf { result.succeeded }
+            ?: throw SystemOneException("Decision request failed: ${result.describeFailure()}")
         return SystemOneAnswers.of(questions, response.answers.mapValues { it.value.toAnswer() })
     }
 }

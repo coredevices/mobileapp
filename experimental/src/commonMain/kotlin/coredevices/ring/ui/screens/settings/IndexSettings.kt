@@ -670,6 +670,21 @@ fun IndexSettings(coreNav: CoreNav) {
                         onClick = { coreNav.navigateTo(RingRoutes.RingSyncInspector) },
                     )
                 }
+                if (platform.isAndroid) {
+                    item {
+                        SettingsRow(
+                            title = "Remove bond when ring is reset",
+                            onClick = {
+                                coreConfigHolder.update(coreConfig.copy(disableStaleRingBondRemoval = !coreConfig.disableStaleRingBondRemoval))
+                            },
+                        ) {
+                            Switch(
+                                checked = !coreConfig.disableStaleRingBondRemoval,
+                                onCheckedChange = { coreConfigHolder.update(coreConfig.copy(disableStaleRingBondRemoval = !it)) }
+                            )
+                        }
+                    }
+                }
             }
             item {
                 Spacer(Modifier.height(32.dp))

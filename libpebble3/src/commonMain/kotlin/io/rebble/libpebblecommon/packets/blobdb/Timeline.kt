@@ -166,7 +166,8 @@ public enum class TimelineActionType(public val value: UByte) {
     OpenWatchapp(0x07u),
     Empty(0x08u),
     Remove(0x09u),
-    OpenPin(0x0au);
+    OpenPin(0x0au),
+    AncsResponse(0x0du);
 
     public companion object {
         public fun fromValue(value: UByte): TimelineActionType {
@@ -234,6 +235,9 @@ internal open class TimelineAction internal constructor(message: Message) : Pebb
 
     enum class Message(val value: UByte) {
         InvokeAction(0x02u),
+
+        /** The same as [InvokeAction], for an action on an ANCS notification. */
+        InvokeAncsAction(0x03u),
         DisplayedItem(0x04u),
         ActionResponse(0x11u)
     }
@@ -241,9 +245,10 @@ internal open class TimelineAction internal constructor(message: Message) : Pebb
     internal class InvokeAction internal constructor(
         itemID: Uuid = Uuid.NIL,
         actionID: UByte = 0u,
-        attributes: List<Attribute> = listOf()
+        attributes: List<Attribute> = listOf(),
+        message: Message = Message.InvokeAction,
     ) : TimelineAction(
-        Message.InvokeAction
+        message
     ) {
         internal val itemID: SUUID = SUUID(m, itemID)
         internal val actionID: SUByte = SUByte(m, actionID)
@@ -312,6 +317,7 @@ public enum class TimelineAttribute(public val id: UByte, public val maxLength: 
     ShortSubtitle(0x24u, 64),
     Timestamp(0x25u),
     DisplayTime(0x26u),
+    Address(0x27u, 64),
     MuteDayOfWeek(40u),
     MuteExpiration(50u),
     SubtitleTemplateString(0x2Fu, 150),
@@ -336,6 +342,10 @@ internal fun timelinePacketsRegister() {
         TimelineAction.endpoint,
         TimelineAction.Message.InvokeAction.value
     ) { TimelineAction.InvokeAction() }
+    PacketRegistry.register(
+        TimelineAction.endpoint,
+        TimelineAction.Message.InvokeAncsAction.value
+    ) { TimelineAction.InvokeAction(message = TimelineAction.Message.InvokeAncsAction) }
     PacketRegistry.register(
         TimelineAction.endpoint,
         TimelineAction.Message.DisplayedItem.value

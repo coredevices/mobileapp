@@ -8,7 +8,7 @@ import io.rebble.libpebblecommon.util.stripBidiIsolates
  * Who the notification is from, so the watch can group its history by conversation: the
  * conversation title when set, otherwise the sender of the newest incoming message.
  */
-internal fun StatusBarNotification.extractSender(): String? {
+internal fun StatusBarNotification.extractSender(conversationTitleHasMessageCount: Boolean): String? {
     val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         ?: return null
     val user = style.user
@@ -17,12 +17,19 @@ internal fun StatusBarNotification.extractSender(): String? {
         person != null && person != user
     }
     val sender = selectSender(
-        conversationTitle = style.conversationTitle,
+        conversationTitle = style.conversationTitle?.let {
+            if (conversationTitleHasMessageCount) stripMessageCount(it) else it
+        },
         isGroupConversation = style.isGroupConversation,
         newestIncomingSender = newestIncoming?.person?.name,
     )
     return stripBidiIsolates(sender)?.trim()?.takeIf { it.isNotEmpty() }
 }
+
+// e.g. "Family (3 messages)", localized
+internal fun stripMessageCount(title: CharSequence): String = title.replace(MESSAGE_COUNT_SUFFIX, "")
+
+private val MESSAGE_COUNT_SUFFIX = Regex("""\s*\(\d+ [^()\d]+\)$""")
 
 internal fun selectSender(
     conversationTitle: CharSequence?,

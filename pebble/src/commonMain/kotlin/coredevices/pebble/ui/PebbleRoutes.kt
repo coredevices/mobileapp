@@ -120,7 +120,13 @@ object PebbleNavBarRoutes {
     data class PermissionHoldersRoute(val permission: String) : NavBarRoute
 
     @Serializable
-    data object CannedRepliesRoute : NavBarRoute
+    data class CannedRepliesRoute(val chat: Boolean = false) : NavBarRoute
+
+    @Serializable
+    data object ChatContactsRoute : NavBarRoute
+
+    @Serializable
+    data object ChatAddContactRoute : NavBarRoute
 
     @Serializable
     data object NavBarTabsRoute : NavBarRoute
@@ -367,7 +373,18 @@ fun NavGraphBuilder.addNavBarRoutes(
     }
     composable<PebbleNavBarRoutes.CannedRepliesRoute> {
         screen(it) { topBarParams ->
-            CannedRepliesScreen(nav, topBarParams)
+            val route: PebbleNavBarRoutes.CannedRepliesRoute = it.toRoute()
+            CannedRepliesScreen(nav, topBarParams, chat = route.chat)
+        }
+    }
+    composable<PebbleNavBarRoutes.ChatContactsRoute> {
+        screen(it) { topBarParams ->
+            ChatContactsScreen(nav, topBarParams)
+        }
+    }
+    composable<PebbleNavBarRoutes.ChatAddContactRoute> {
+        screen(it) { topBarParams ->
+            ChatAddContactScreen(nav, topBarParams)
         }
     }
     composable<PebbleNavBarRoutes.NavBarTabsRoute> {

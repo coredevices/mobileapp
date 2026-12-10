@@ -54,6 +54,7 @@
     <!-- Ring connection state -->
     <string name="watches_ring_ready">Ready</string>
     <string name="watches_ring_pairing_failure">Pairing failure</string>
+    <string name="watches_ring_pairing_incomplete">Pairing incomplete. Press button on device &amp; try again.</string>
     <string name="watches_ring_pairing">Pairing...</string>
     <!-- Button: pair the ring -->
     <string name="watches_ring_pair">Pair</string>
@@ -187,6 +188,7 @@
     <string name="locker_add_app_failed">Failed to add app</string>
     <string name="locker_add_to_watch">Add To Watch</string>
     <string name="locker_move_to_top">Move To Top</string>
+    <string name="locker_show_in_launcher">Show in watch launcher</string>
     <string name="locker_settings_page_broken">This app's settings page may not work any more</string>
     <string name="locker_screenshot">Screenshot</string>
     <string name="locker_property_companion">COMPANION</string>
@@ -1140,8 +1142,6 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_sign_in_pebble_desc">Sign in to backup your Pebble account to backup apps, settings, etc</string>
     <string name="settings_sign_out_rebble">Sign Out - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Sign out of your Rebble account</string>
-    <string name="settings_foreground_service">Foreground Service</string>
-    <string name="settings_foreground_service_desc">Show foreground service notification to keep app alive in background</string>
     <string name="settings_download_in_background">Download in Background</string>
     <string name="settings_download_in_background_desc">When an app you've used gets an update, download it in the background so it is ready for next launch</string>
     <string name="settings_wifi_only">Wi-Fi Only</string>
@@ -1449,6 +1449,19 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_result_muted">Muted</string>
     <string name="watch_result_removed">Removed</string>
     <string name="watch_result_failed">Failed</string>
+    <string name="watch_result_sent">Sent</string>
+    <string name="watch_chat_not_set_up">Set up Chat in the Pebble app</string>
+    <string name="watch_chat_cant_reply">Can't reply to this conversation</string>
+    <string name="watch_chat_sending">Sending…</string>
+    <!-- Watch notification when a message that showed "Sending…" finishes -->
+    <string name="watch_chat_message_sent">Message sent</string>
+    <string name="watch_chat_message_not_sent">Message not sent</string>
+    <!-- Action on iPhone Messages notifications on the watch -->
+    <string name="watch_action_reply">Reply</string>
+    <!-- Body of a silent notification that starts the iOS Chat shortcut; removed as soon as it runs -->
+    <string name="chat_shortcut_trigger">Pebble Chat</string>
+    <string name="chat_shortcut_broken_title">Chat stopped working</string>
+    <string name="chat_shortcut_broken_body">Set up messaging again in the Pebble app's settings.</string>
     <string name="watch_result_unsupported">Unsupported</string>
     <string name="watch_result_accepted">Accepted</string>
     <string name="watch_result_maybe">Maybe</string>
@@ -1487,4 +1500,30 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="find_phone_notification_title">Finding your phone</string>
     <string name="find_phone_notification_body">Ringing from your watch</string>
     <string name="find_phone_notification_stop">Stop</string>
+
+    <!-- Chat (the watch app for sending text messages) -->
+    <string name="settings_section_chat">Chat</string>
+    <string name="chat_favourites">Contacts</string>
+    <string name="chat_favourites_desc">Who you can message from the Chat app on your watch</string>
+    <string name="chat_favourites_empty">Add the people you want to message from your watch.</string>
+    <string name="chat_add_contact">Add contact</string>
+    <string name="chat_add_selected">Add (%1$d)</string>
+    <string name="chat_replies">Replies</string>
+    <string name="chat_replies_desc">Offered when you send a message from your watch</string>
+    <string name="chat_sms_permission_missing">SMS permission missing</string>
+    <string name="chat_replies_header">These replies are offered in the Chat app on your watch.</string>
+    <string name="chat_setup">Set up messaging</string>
+    <string name="chat_setup_complete">Message is set up!</string>
+    <string name="chat_setup_desc">Send iMessages from your watch</string>
+    <string name="chat_setup_intro">Send iMessages from the Chat app on your watch, and reply to Messages notifications.</string>
+    <string name="chat_setup_install">1. Tap Install Shortcut. Shortcuts opens: tap Add Shortcut there, then come back to the Pebble app.</string>
+    <string name="chat_setup_install_button">Install Shortcut</string>
+    <string name="chat_setup_enable">2. On the Automation screen, toggle “When I get a notification from Pebble” to on, then come back to the Pebble app.</string>
+    <string name="chat_setup_enable_button">Open Shortcuts</string>
+    <string name="chat_setup_test">3. Tap Test messaging. If you are asked to allow access to Messages, allow it. Nothing is sent.</string>
+    <string name="chat_setup_done">Messaging is set up! You can now send iMessages and reply from your watch!</string>
+    <string name="chat_shortcut_test">Test messaging</string>
+    <string name="chat_shortcut_testing">Testing…</string>
+    <string name="chat_shortcut_working">Working</string>
+    <string name="chat_shortcut_not_working">Not working: check the Pebble Chat shortcut is installed and turned on.</string>
 </resources>

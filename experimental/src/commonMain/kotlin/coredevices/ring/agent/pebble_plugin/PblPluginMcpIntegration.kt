@@ -57,6 +57,7 @@ class PblPluginMcpIntegration(
 
     val pluginUuid get() = plugin.pluginUuid
     override val description: String? get() = plugin.description.takeIf { it.isNotBlank() }
+    override val toolSummaryLength: Int get() = 300
 
     inner class PebblePluginActionMcpTool(private val declaration: ActionDeclaration): McpTool {
         override val definition: Tool = declaration.toToolDefinition()

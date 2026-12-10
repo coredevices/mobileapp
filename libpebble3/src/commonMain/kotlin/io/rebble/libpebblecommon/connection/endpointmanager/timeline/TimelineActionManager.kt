@@ -4,10 +4,12 @@ import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.calendar.PlatformCalendarActionHandler
+import io.rebble.libpebblecommon.chat.ChatManager
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.TimelinePinRealDao
 import io.rebble.libpebblecommon.database.dao.TimelineReminderRealDao
 import io.rebble.libpebblecommon.database.entity.BaseAction
+import io.rebble.libpebblecommon.database.entity.ChatRepliesEntry
 import io.rebble.libpebblecommon.database.entity.PluginActionRef
 import io.rebble.libpebblecommon.database.entity.TimelineNotification
 import io.rebble.libpebblecommon.database.entity.TimelinePin
@@ -55,6 +57,7 @@ internal class TimelineActionManager(
     private val pluginRegistry: PluginRegistry,
     private val pluginClient: PluginClient,
     private val strings: LibPebbleStringsFlow,
+    private val chatManager: ChatManager,
 ) {
     companion object {
         private val logger = Logger.withTag(TimelineActionManager::class.simpleName!!)
@@ -166,7 +169,10 @@ internal class TimelineActionManager(
             // Per-item overrides take precedence over the default pin/notification dispatch
             // so callers can swap in custom behavior without touching the DB-backed model.
             actionOverrides.actionHandlerOverrides[itemId]?.get(actionId)?.invoke(invocation.attributes)
-                ?: run {
+                ?: (if (invocation.ancs) {
+                    if (actionId == ChatRepliesEntry.MESSAGES_REPLY_ACTION_ID) chatManager.startMessagesReply(itemId, invocation.attributes) else failedResult()
+                } else chatManager.sendMessagesReply(itemId, invocation.attributes))
+                ?: if (itemId == ChatManager.SEND_SMS_ITEM_ID) chatManager.sendFromWatch(invocation.attributes) else run {
                     val pin = pinDao.getEntry(itemId)
                     val reminder = if (pin == null) reminderDao.getEntry(itemId) else null
                     if (pin != null) {

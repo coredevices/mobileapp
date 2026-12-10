@@ -104,6 +104,25 @@ class XMLHTTPRequestManagerTest {
     }
 
     @Test
+    fun repeatedResponseHeadersAreJoinedNotOverwritten() = runTest {
+        responseHeaders = headersOf(
+            HttpHeaders.SetCookie to listOf(
+                "A=1; Expires=Thu, 01 Jan 2027 00:00:00 GMT; Path=/",
+                "B=2; Path=/; HttpOnly",
+            ),
+            HttpHeaders.ContentType to listOf("application/json"),
+        )
+        val result = Json.decodeFromString<JsonObject>(manager(mutableListOf()).request(async = false) as String)
+        val headers = result["headers"] as JsonObject
+
+        assertEquals(
+            "A=1; Expires=Thu, 01 Jan 2027 00:00:00 GMT; Path=/, B=2; Path=/; HttpOnly",
+            headers["set-cookie"]!!.jsonPrimitive.content,
+        )
+        assertEquals("application/json", headers["content-type"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun aSyncRequestIsAnsweredByTheSendCall() = runTest {
         val evals = mutableListOf<String>()
         val result = Json.decodeFromString<JsonObject>(manager(evals).request(async = false) as String)

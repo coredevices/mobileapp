@@ -101,10 +101,10 @@ class HumanDateTimeParserOutOfSampleTest {
 
         // ===== C. "at <bare hour>" next to a day word (consistency bug) =====
         case("at 9 tomorrow", dt(1, 16, 9, 0))
-        case("at 4 today", dt(1, 15, 4, 0))
+        case("at 4 today", dt(1, 15, 16, 0))
         case("at 6 friday", dt(1, 17, 6, 0))
-        case("at 2 o'clock today", dt(1, 15, 2, 0))
-        case("today at 2 o'clock", dt(1, 15, 2, 0))
+        case("at 2 o'clock today", dt(1, 15, 14, 0))
+        case("today at 2 o'clock", dt(1, 15, 14, 0))
 
         // ===== D. period-separated clock times =====
         case("2.30pm", Want.Time(LocalTime(14, 30), amPmExplicit = true))
@@ -116,7 +116,7 @@ class HumanDateTimeParserOutOfSampleTest {
 
         // ===== E. duplicated day word (LLM stutter tolerance) =====
         case("tomorrow at 5pm tomorrow", dt(1, 16, 17, 0))
-        case("today at 2 o'clock today", dt(1, 15, 2, 0))
+        case("today at 2 o'clock today", dt(1, 15, 14, 0))
         case("today 3pm today", dt(1, 15, 15, 0))
 
         // ===== F. day-of-month date forms =====

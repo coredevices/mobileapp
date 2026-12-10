@@ -70,6 +70,7 @@ class ItemFactory {
         dueAt: Instant?,
         toolCallId: String?,
         notifyBeforeMillis: Long? = null,
+        place: String? = null,
     ): ItemDocument = createItem(
         createdAt = createdAt,
         title = title,
@@ -81,6 +82,7 @@ class ItemFactory {
             repeat = "one_time",
             notification = "push",
             notifyBeforeMillis = notifyBeforeMillis,
+            place = place,
         ),
     )
 

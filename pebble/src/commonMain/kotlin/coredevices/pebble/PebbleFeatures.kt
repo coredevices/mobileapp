@@ -16,7 +16,6 @@ class PebbleFeatures(
     fun supportsCompanionDeviceManager(): Boolean = platform == Platform.Android
     fun supportsVibePatterns(): Boolean = platform == Platform.Android
     fun supportsLinkingToOsBtSettings(): Boolean = platform == Platform.Android
-    fun supportsForegroundService(): Boolean = platform == Platform.Android
     fun supportsRestartingGattServerAfterBtPowerOn(): Boolean = platform == Platform.IOS
     fun supportsBleAutoConnect(): Boolean = platform == Platform.Android
     fun supportsMusic(): Boolean = platform == Platform.Android

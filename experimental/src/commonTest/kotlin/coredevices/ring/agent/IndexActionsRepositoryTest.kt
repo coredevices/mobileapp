@@ -103,7 +103,8 @@ class IndexActionsRepositoryTest {
         assertTrue(MessagingServlet.name in ios)
 
         assertNull(android.getValue(MessagingServlet.name).unavailableReason)
-        assertEquals(ANDROID_ONLY_REASON, ios.getValue(MessagingServlet.name).unavailableReason)
+        assertNull(ios.getValue(MessagingServlet.name).unavailableReason)
+        assertEquals(ANDROID_ONLY_REASON, ios.getValue(NotificationReplyServlet.NAME).unavailableReason)
         assertNull(android.getValue(ClockServlet.name).unavailableReason)
         assertTrue(ios.getValue(ClockServlet.name).available)
         assertTrue(ios.getValue(NoteServlet.NAME).available)
@@ -116,9 +117,9 @@ class IndexActionsRepositoryTest {
     @Test
     fun androidOnlyActionsSurfaceTheirReasonOnIos() = runTest {
         val actions = Fixture(isAndroid = false).repo.actions.first()
-        val messaging = actions.single { it.name == MessagingServlet.name }
-        assertEquals(ANDROID_ONLY_REASON, messaging.disabledReason)
-        assertEquals(false, messaging.enabled)
+        val reply = actions.single { it.name == NotificationReplyServlet.NAME }
+        assertEquals(ANDROID_ONLY_REASON, reply.disabledReason)
+        assertEquals(false, reply.enabled)
     }
 
     @Test
@@ -227,18 +228,6 @@ class IndexActionsRepositoryTest {
 
         assertNull(actions.single { it.name == NoteServlet.NAME }.disabledReason)
         assertNull(actions.single { it.name == CalendarServlet.NAME }.disabledReason)
-    }
-
-    @Test
-    fun beingOnIosOutranksTheBeeperReason() = runTest {
-        val actions = Fixture(
-            isAndroid = false,
-            beeperUnavailable = "Beeper isn't installed on this phone",
-        ).repo.actions.first()
-
-        val messaging = actions.single { it.name == MessagingServlet.name }
-        assertEquals(ANDROID_ONLY_REASON, messaging.disabledReason)
-        assertEquals(false, messaging.enabled)
     }
 
     @Test

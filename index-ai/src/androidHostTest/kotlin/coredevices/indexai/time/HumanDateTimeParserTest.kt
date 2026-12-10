@@ -1171,6 +1171,37 @@ class HumanDateTimeParserTest {
     }
 
     @Test
+    fun testTodayPassedTimeWithoutAmPmIsPm() {
+        // Reference clock is 10:30
+        for (input in listOf("today at 3:00", "at 3 today", "3:00 today")) {
+            val result = parser.parse(input)
+            assertIs<InterpretedDateTime.AbsoluteDateTime>(result, input)
+            assertEquals(LocalDateTime(2025, 1, 15, 15, 0), result.dateTime, input)
+        }
+    }
+
+    @Test
+    fun testTodayTimeKeptWhenNotPassedOrExplicit() {
+        val cases = mapOf(
+            "today at 11:00" to LocalDateTime(2025, 1, 15, 11, 0),
+            "today at 3am" to LocalDateTime(2025, 1, 15, 3, 0),
+            "tomorrow at 3:00" to LocalDateTime(2025, 1, 16, 3, 0),
+        )
+        for ((input, expected) in cases) {
+            val result = parser.parse(input)
+            assertIs<InterpretedDateTime.AbsoluteDateTime>(result, input)
+            assertEquals(expected, result.dateTime, input)
+        }
+    }
+
+    @Test
+    fun testTodayTimeKeptWhenPmHasAlsoPassed() {
+        val result = parserAt(LocalDateTime(2025, 1, 15, 16, 0)).parse("today at 3:00")
+        assertIs<InterpretedDateTime.AbsoluteDateTime>(result)
+        assertEquals(LocalDateTime(2025, 1, 15, 3, 0), result.dateTime)
+    }
+
+    @Test
     fun testAbsoluteDateTimeAt3pmTomorrow() {
         val result = parser.parse("at 3pm tomorrow")
         assertIs<InterpretedDateTime.AbsoluteDateTime>(result)

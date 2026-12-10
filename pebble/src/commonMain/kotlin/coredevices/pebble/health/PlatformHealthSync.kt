@@ -23,6 +23,8 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -131,11 +133,17 @@ class PlatformHealthSync(
     }
 
     private suspend fun syncStepsAndHeartRate() {
+        val now = Clock.System.now()
+        val maxTimestamp = (now + 1.days).epochSeconds
+        if (tracker.lastSyncedStepsTimestamp > maxTimestamp) {
+            // HealthKit doesn't dedupe re-written records
+            tracker.lastSyncedStepsTimestamp = now.epochSeconds
+        }
         val lastTimestamp = tracker.lastSyncedStepsTimestamp
         val latestTimestamp = healthDataApi.getLatestTimestamp() ?: return
         if (latestTimestamp <= lastTimestamp) return
 
-        val records = healthDataApi.getHealthDataAfter(lastTimestamp)
+        val records = healthDataApi.getHealthDataAfter(lastTimestamp).filter { it.timestamp <= maxTimestamp }
         if (records.isEmpty()) return
 
         // Health Connect rejects any single insert over 5MB.

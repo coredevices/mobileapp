@@ -173,6 +173,18 @@ class IndexFeedViewModelComputeTest {
     }
 
     @Test
+    fun searchAnswerShowsItsCliffsnotes() {
+        val answer = RecordingToolMessage(
+            1, 5, MessageRole.assistant, null, null, null,
+            content = "It is 5pm.\n\nSunset is at 6.",
+            messageTags = listOf(MessageTag.AnswerResponse(cliffsnotes = "It is 5pm.")),
+        )
+        val peek = compute(extraMessages = listOf(answer)).recordings.single()
+        assertEquals("It is 5pm.", peek.primaryChip)
+        assertFalse(peek.orphan)
+    }
+
+    @Test
     fun doneChecklistItemsAreLeftOutOfTheListCardPreview() {
         val list = CachedList(firestoreId = "list-1", title = "Groceries", listKind = "checklist")
         fun item(id: String, title: String, done: Boolean) = CachedItem(

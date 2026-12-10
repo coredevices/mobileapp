@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import co.touchlab.kermit.Logger
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
+import coredev.SendDeletions
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
 import io.rebble.libpebblecommon.database.dao.ValueParams
@@ -26,7 +27,7 @@ private val logger = Logger.withTag("LockerEntry")
     windowBeforeSecs = -1,
     windowAfterSecs = -1,
     onlyInsertAfter = false,
-    sendDeletions = true,
+    sendDeletions = SendDeletions.All,
     manualSync = true,
 )
 internal data class LockerEntry(
@@ -68,6 +69,8 @@ internal data class LockerEntry(
     /** Below 2 is a legacy app. */
     @ColumnInfo(defaultValue = "1")
     val manifestVersion: Int = 1,
+    @ColumnInfo(defaultValue = "0")
+    val hiddenInLauncher: Boolean = false,
 ) : BlobDbItem {
     override fun key(): UByteArray = SUUID(StructMapper(), id).toBytes()
 
@@ -92,9 +95,12 @@ internal data class LockerEntry(
         result = 31 * result + (sideloadeTimestamp?.hashCode() ?: 0)
         result = 31 * result + platforms.recordHashCode()
         result = 31 * result + watchPermissions
+        result = 31 * result + hiddenInLauncher.hashCode()
         return result
     }
 }
+
+private const val PROCESS_INFO_VISIBILITY_HIDDEN = 0x2u
 
 internal fun LockerEntry.asMetadata(platform: WatchType, watchPermissions: UInt? = null): AppMetadata? {
     // Pick the best-matching variant for this watch.
@@ -118,7 +124,8 @@ internal fun LockerEntry.asMetadata(platform: WatchType, watchPermissions: UInt?
     }
     return AppMetadata(
         uuid = id,
-        flags = entryPlatform.processInfoFlags.toUInt(),
+        flags = entryPlatform.processInfoFlags.toUInt()
+            .let { if (hiddenInLauncher) it or PROCESS_INFO_VISIBILITY_HIDDEN else it },
         icon = entryPlatform.pbwIconResourceId.toUInt(),
         // Wire protocol uses one byte per version component, so clamp any
         // value > 255 instead of throwing — apps with three-digit version

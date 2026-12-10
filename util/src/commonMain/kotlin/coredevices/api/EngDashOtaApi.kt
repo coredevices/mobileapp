@@ -22,6 +22,7 @@ interface EngDashOtaApi {
 
 class EngDashOtaApiImpl(
     private val baseUrl: String = BASE_URL,
+    private val appVersion: String? = null,
 ) : ApiClient(CommonBuildKonfig.USER_AGENT_VERSION), EngDashOtaApi {
     /**
      * Get the latest firmware
@@ -42,6 +43,9 @@ class EngDashOtaApiImpl(
             }
             deviceMac?.let {
                 parameter("device_mac", it)
+            }
+            appVersion?.let {
+                parameter("app_version", it)
             }
         }
 

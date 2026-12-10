@@ -17,6 +17,7 @@ import coredevices.ring.database.room.RingDatabase
 import coredevices.ring.encryption.EncryptionKeyManager
 import coredevices.ring.model.CactusModelProvider
 import coredevices.ring.service.BackgroundRingService
+import coredevices.ring.service.BrokenRingPairingDetector
 import coredevices.ring.service.PlatformIndexNotificationManager
 import coredevices.ring.service.RingOta
 import coredevices.ring.service.RingSync
@@ -60,8 +61,9 @@ actual val platformRingModule = module {
     single {
         val prefs = get<Preferences>()
         val ringOTA = get<RingOta>()
+        val brokenRingPairing = get<BrokenRingPairingDetector>()
         KMPHaversineSatelliteManager(
-            pairedSatelliteIdProvider = { prefs.ringPaired.value },
+            pairedSatelliteIdProvider = { prefs.ringPaired.value?.takeIf { brokenRingPairing.allowsConnection() } },
             debugDelegate = get(),
             hacksDelegate = get(),
             collectionIndexStorage = get(),

@@ -49,6 +49,7 @@ class BuiltInReminderFeedItems(
         listId: String?,
         notifyBefore: Duration?,
         source: ItemSource?,
+        place: String? = null,
     ) {
         val createdAt = source?.createdAt ?: Clock.System.now()
         val item = if (listId != null) {
@@ -69,6 +70,7 @@ class BuiltInReminderFeedItems(
                 dueAt = deadline,
                 toolCallId = source?.toolCallId,
                 notifyBeforeMillis = notifyBefore?.inWholeMilliseconds,
+                place = place,
             )
         }
         itemRepository.setItem(itemId, item)

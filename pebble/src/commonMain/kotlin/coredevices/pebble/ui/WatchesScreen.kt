@@ -96,6 +96,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -192,6 +193,7 @@ import coreapp.pebble.generated.resources.watches_ring_pair
 import coreapp.pebble.generated.resources.watches_ring_paired_to_other_phone
 import coreapp.pebble.generated.resources.watches_ring_pairing
 import coreapp.pebble.generated.resources.watches_ring_pairing_failure
+import coreapp.pebble.generated.resources.watches_ring_pairing_incomplete
 import coreapp.pebble.generated.resources.watches_ring_pairing_issue_detected
 import coreapp.pebble.generated.resources.watches_ring_production_test_mode
 import coreapp.pebble.generated.resources.watches_ring_ready
@@ -256,6 +258,9 @@ import coredevices.libindex.device.IndexPairingState
 import coredevices.libindex.device.InterviewedIndexDevice
 import coredevices.libindex.device.KnownIndexDevice
 import coredevices.libindex.device.PairableIndexDevice
+import coredevices.libindex.device.isPairedToAnotherDevice
+import coredevices.libindex.device.needsButtonPress
+import coredevices.libindex.device.ADVERTISEMENT_STALE_AFTER
 import coredevices.libindex.device.PairingRequestResult
 import coredevices.libindex.device.RSSIMeasurement
 import coredevices.libindex.device.RepairableIndexDevice
@@ -1015,6 +1020,19 @@ fun RingItem(
     var companionApproved by remember(ring.identifier) {
         mutableStateOf(companionDevice.hasApprovedDevice(ring.identifier))
     }
+    // Each advertisement replaces the row's device, which restarts this wait.
+    val lastAdvertisedAt = (ring as? PairableIndexDevice)?.lastAdvertisedAt
+    val advertisementStale by produceState(
+        initialValue = (ring as? PairableIndexDevice)?.needsButtonPress(Clock.System.now()) == true,
+        lastAdvertisedAt,
+    ) {
+        val sinceHeard = lastAdvertisedAt?.let { Clock.System.now() - it }
+        value = sinceHeard != null && sinceHeard >= ADVERTISEMENT_STALE_AFTER
+        if (sinceHeard != null && !value) {
+            delay(ADVERTISEMENT_STALE_AFTER - sinceHeard)
+            value = true
+        }
+    }
     ListItem(
         headlineContent = {
             Text(
@@ -1028,7 +1046,13 @@ fun RingItem(
                 ring is DiscoveredIndexDevice -> when (ring.currentImage) {
                     IndexImage.Failsafe -> stringResource(Res.string.watches_ring_failsafe_mode)
                     IndexImage.ProductionTest -> stringResource(Res.string.watches_ring_production_test_mode)
-                    IndexImage.Primary -> stringResource(Res.string.watches_ring_available_to_pair)
+                    IndexImage.Primary -> when {
+                        ring is PairableIndexDevice && ring.isPairedToAnotherDevice -> stringResource(Res.string.watches_ring_paired_to_other_phone)
+                        // Mid-pairing the ring is connected, so it is quiet without having gone dark.
+                        advertisementStale && (ring as? PairableIndexDevice)?.pairingState != IndexPairingState.Pairing ->
+                            stringResource(Res.string.watches_ring_pairing_incomplete)
+                        else -> stringResource(Res.string.watches_ring_available_to_pair)
+                    }
                 }
                 ring is InterviewedIndexDevice && ring.updating -> stringResource(Res.string.watches_ring_updating)
                 coreConfig.disableRingBluetoothSync -> stringResource(Res.string.watches_ring_bluetooth_sync_disabled)
@@ -1045,9 +1069,13 @@ fun RingItem(
                 // warning clears if the user approved it.
                 when (ring) {
                     is PairableIndexDevice -> {
-                        when (ring.pairingState) {
+                        when (val pairingState = ring.pairingState) {
                             is IndexPairingState.Error -> Text(
-                                text = stringResource(Res.string.watches_ring_pairing_failure),
+                                text = if ((pairingState.error as? IndexPairingResult.PairingFailure)?.cause is PairingRequestResult.RingAlreadyPaired) {
+                                    stringResource(Res.string.watches_ring_pairing_failure)
+                                } else {
+                                    stringResource(Res.string.watches_ring_pairing_incomplete)
+                                },
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 14.sp,
                                 modifier = Modifier.padding(vertical = 3.dp),
@@ -1237,7 +1265,7 @@ fun RingItem(
                         Text(stringResource(Res.string.watches_ring_ios_step3))
                         Text(stringResource(Res.string.watches_ring_ios_step4))
                     } else {
-                        Text(stringResource(Res.string.watches_ring_paired_to_other_phone))
+                        Text("This device is already paired to another phone.")
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(stringResource(Res.string.watches_ring_reset_and_retry))
                     }

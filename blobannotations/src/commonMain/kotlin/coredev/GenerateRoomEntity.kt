@@ -11,11 +11,17 @@ annotation class GenerateRoomEntity(
     val windowAfterSecs: Long,
     /** Only process inserts for records with [timestamp] after :insertOnlyAfterMs */
     val onlyInsertAfter: Boolean,
-    /** Send deletions to watch? We never want to e.g. for notifications */
-    val sendDeletions: Boolean,
+    val sendDeletions: SendDeletions,
     /** The DAO maintains `sync` itself; the record-level insertOrReplace isn't generated. */
     val manualSync: Boolean,
 )
+
+enum class SendDeletions {
+    Never,
+    /** Only records deleted with markForDeletion; ones that age out of the window stay on the watch. */
+    ExplicitOnly,
+    All,
+}
 
 // TODO move somewhere better
 enum class BlobDatabase(

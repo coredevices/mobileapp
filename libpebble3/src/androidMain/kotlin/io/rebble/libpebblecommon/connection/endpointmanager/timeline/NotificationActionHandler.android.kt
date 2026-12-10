@@ -15,6 +15,7 @@ import io.rebble.libpebblecommon.connection.NotificationReplies
 import io.rebble.libpebblecommon.database.entity.BaseAction
 import io.rebble.libpebblecommon.database.entity.MuteState
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.AndroidPebbleNotificationListenerConnection
+import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotification
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotificationAction
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotificationAction.SemanticAction
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
@@ -60,12 +61,9 @@ internal class AndroidNotificationActionHandler(
         text: String,
         at: Instant
     ): DisplayedNotificationReplyResult {
-        val notification = displayedItemAt(displayedItems.value, at)
-            ?.let { notificationListenerConnection.getNotification(it) }
+        val notification = displayedNotificationAt(at)
             ?: return DisplayedNotificationReplyResult.NoNotificationDisplayed
-        val replyAction = notification.actions.firstOrNull {
-            it.type == LibPebbleNotificationAction.ActionType.Reply
-        }
+        val replyAction = notification.replyAction()
         val replyInput = replyAction?.remoteInput?.remoteInput
             ?: return DisplayedNotificationReplyResult.NotReplyable
         val fillIntent = Intent()
@@ -78,6 +76,15 @@ internal class AndroidNotificationActionHandler(
             ?: return DisplayedNotificationReplyResult.Failed
         return DisplayedNotificationReplyResult.Sent(title = notification.title)
     }
+
+    override fun canReplyToDisplayedNotification(at: Instant): Boolean =
+        displayedNotificationAt(at)?.replyAction()?.remoteInput?.remoteInput != null
+
+    private fun displayedNotificationAt(at: Instant) =
+        displayedItemAt(displayedItems.value, at)?.let { notificationListenerConnection.getNotification(it) }
+
+    private fun LibPebbleNotification.replyAction() =
+        actions.firstOrNull { it.type == LibPebbleNotificationAction.ActionType.Reply }
 
     //TODO: Set from e.g. notification service
     fun setActionHandlers(itemId: Uuid, actionHandlers: Map<UByte, LibPebbleNotificationAction>) {

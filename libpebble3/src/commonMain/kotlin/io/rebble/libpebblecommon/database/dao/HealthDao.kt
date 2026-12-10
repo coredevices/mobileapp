@@ -136,6 +136,9 @@ internal interface HealthDao {
     @Query("DELETE FROM health_data WHERE timestamp < :expirationTimestamp")
     suspend fun deleteExpiredHealthData(expirationTimestamp: Long): Int
 
+    @Query("DELETE FROM health_data WHERE timestamp > :timestamp")
+    suspend fun deleteHealthDataAfter(timestamp: Long): Int
+
     @Query("DELETE FROM overlay_data WHERE startTime < :expirationTimestamp")
     suspend fun deleteExpiredOverlayData(expirationTimestamp: Long): Int
 }

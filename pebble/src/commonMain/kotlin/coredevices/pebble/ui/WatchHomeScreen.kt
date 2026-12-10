@@ -98,6 +98,7 @@ import coredevices.libindex.device.InterviewedIndexDevice
 import coredevices.libindex.device.KnownIndexDevice
 import coredevices.pebble.PebbleDeepLinkHandler
 import coredevices.pebble.Platform
+import io.rebble.libpebblecommon.chat.ChatAvailability
 import coredevices.pebble.rememberLibPebble
 import coredevices.pebble.rememberWatches
 import coredevices.ui.M3Dialog
@@ -334,6 +335,7 @@ fun WatchHomeScreen(
                         is PebbleNavBarRoutes.AppstoreSettingsRoute -> WatchHomeNavTab.WatchFaces
                         is PebbleNavBarRoutes.IndexRoute -> WatchHomeNavTab.Index
                         is PebbleNavBarRoutes.WatchesRoute -> WatchHomeNavTab.Watches
+                        is PebbleNavBarRoutes.WatchSettingsCategoryRoute -> WatchHomeNavTab.Settings
                         else -> null
                     }
                     if (tab != null) {
@@ -441,6 +443,17 @@ fun WatchHomeScreen(
                 hasSeenPermissionsIntro = true
                 settings.setHasSeenPermissionsIntro(true)
             })
+        }
+        val chatAvailability by libPebble.chatAvailability.collectAsState()
+        var showChatSetup by remember { mutableStateOf(false) }
+        if (!startingOnboarding && hasSeenPermissionsIntro && !settings.hasSeenChatSetup() &&
+            platform == Platform.IOS && chatAvailability == ChatAvailability.NeedsShortcut
+        ) {
+            settings.setHasSeenChatSetup(true)
+            showChatSetup = true
+        }
+        if (showChatSetup) {
+            ChatSetupDialog(onDismissRequest = { showChatSetup = false })
         }
 
         Scaffold(

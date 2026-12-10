@@ -8,7 +8,6 @@ import coredevices.ring.agent.integrations.providers.IntegrationProviderReposito
 import coredevices.ring.agent.integrations.providers.IntegrationSupport
 import coredevices.ring.database.room.repository.GeofenceLocationRepository
 import io.rebble.libpebblecommon.plugin.PluginPermissions
-import kotlinx.coroutines.flow.first
 import kotlin.uuid.Uuid
 
 class ReminderServlet(
@@ -34,9 +33,7 @@ class ReminderServlet(
     // reminder provider is selected.
     override suspend fun getDisabledTools(): List<String> = buildList {
         val builtIn = providers.selectedReminderProvider.value.storesItemsLocally
-        if (!builtIn || geofenceLocationRepository.getAllFlow().first().isEmpty()) {
-            add(LocationReminderTool.TOOL_NAME)
-        }
+        if (!builtIn) add(LocationReminderTool.TOOL_NAME)
     }
 
     override suspend fun getExtraContext(sessionContext: SessionContext?): String? {

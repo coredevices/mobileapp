@@ -53,7 +53,7 @@ internal interface HealthSettingsEntryRealDao : HealthSettingsEntryDao {
                         ageYears = blob.ageYears.get().toInt(),
                         gender = HealthGender.entries.firstOrNull { it.value == blob.gender.get() }
                             ?: HealthGender.Other,
-                    ).encodeToString()
+                    ).withBirthYearFrom(ActivityPrefsValue.fromString(getEntry(key)?.value)).encodeToString()
                 }
                 "unitsDistance" -> {
                     val blob = DistanceUnitsBlobItem(imperialUnits = false)
