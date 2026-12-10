@@ -1,6 +1,8 @@
 package coredevices.pebble
 
 import co.touchlab.kermit.Logger
+import coreapp.pebble.generated.resources.Res
+import coreapp.pebble.generated.resources.firmware_update_watch_result_starting
 import com.russhwolf.settings.Settings
 import coredevices.analytics.CoreAnalytics
 import coredevices.analytics.heartbeatWatchConnectGoalName
@@ -38,6 +40,7 @@ import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.PebbleDevice
 import io.rebble.libpebblecommon.connection.Plugins
 import io.rebble.libpebblecommon.metadata.WatchHardwarePlatform
+import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
@@ -88,7 +91,10 @@ class PebbleAppDelegate(
         memfaultChunkQueue.startProcessing(GlobalScope)
         analyticsHeartbeatQueue.startProcessing(GlobalScope)
         permissionsRequester.init()
-        libPebble.setWatchNotificationActionHandler(FIRMWARE_UPDATE_NOW_WATCH_ACTION) { identifier ->
+        libPebble.setWatchNotificationActionHandler(
+            FIRMWARE_UPDATE_NOW_WATCH_ACTION,
+            successTitle = { getString(Res.string.firmware_update_watch_result_starting) },
+        ) { identifier ->
             firmwareUpdateUiTracker.updateWatchNow(libPebble, requireNotNull(identifier))
         }
         permissionRequestNotifier.registerWatchActions()

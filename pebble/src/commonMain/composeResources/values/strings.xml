@@ -1440,6 +1440,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_action_cancel">Cancel</string>
     <string name="watch_result_replied">Replied</string>
     <string name="watch_result_complete">Complete</string>
+    <string name="firmware_update_watch_result_starting">Starting update</string>
     <string name="watch_result_dismissed">Dismissed</string>
     <string name="watch_result_muted">Muted</string>
     <string name="watch_result_removed">Removed</string>

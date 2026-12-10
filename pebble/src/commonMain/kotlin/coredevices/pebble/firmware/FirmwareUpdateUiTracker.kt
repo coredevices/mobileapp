@@ -1,6 +1,8 @@
 package coredevices.pebble.firmware
 
 import co.touchlab.kermit.Logger
+import coreapp.pebble.generated.resources.Res
+import coreapp.pebble.generated.resources.firmware_update_watch_result_starting
 import com.russhwolf.settings.Settings
 import coredevices.util.CoreConfigFlow
 import coredevices.util.WatchNotificationAction
@@ -17,13 +19,14 @@ import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater.Firm
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 
 interface FirmwareUpdateUiTracker {
     fun didFirmwareUpdateCheckFromUi()
     fun shouldUiUpdateCheck(): Boolean
-    fun onConnectedWatch(watch: CommonConnectedDevice)
+    suspend fun onConnectedWatch(watch: CommonConnectedDevice)
     suspend fun updateWatchNow(libPebble: LibPebble, identifier: String)
 }
 
@@ -54,7 +57,7 @@ class RealFirmwareUpdateUiTracker(
         return shouldCheck
     }
 
-    override fun onConnectedWatch(watch: CommonConnectedDevice) {
+    override suspend fun onConnectedWatch(watch: CommonConnectedDevice) {
         if (watch.firmwareUpdateState is FirmwareUpdateStatus.Active) {
             logger.d { "Firmware update in progress; removing notification" }
             removeNotification(watch.identifier.asString)
@@ -111,8 +114,9 @@ class RealFirmwareUpdateUiTracker(
         )
     }
 
-    private fun notify(title: String, body: String, key: Int, identifier: PebbleIdentifier, showUpdateAction: Boolean) {
-        notifyFirmwareUpdate(appContext, title, body, key, identifier, showUpdateAction)
+    private suspend fun notify(title: String, body: String, key: Int, identifier: PebbleIdentifier, showUpdateAction: Boolean) {
+        val updateResultTitle = getString(Res.string.firmware_update_watch_result_starting)
+        notifyFirmwareUpdate(appContext, title, body, key, identifier, showUpdateAction, updateResultTitle)
         val actions = if (showUpdateAction) {
             listOf(WatchNotificationAction("Update Now", FIRMWARE_UPDATE_NOW_WATCH_ACTION, identifier.asString))
         } else {
@@ -169,6 +173,7 @@ expect fun notifyFirmwareUpdate(
     key: Int,
     identifier: PebbleIdentifier,
     showUpdateAction: Boolean,
+    updateResultTitle: String,
 )
 
 expect fun removeFirmwareUpdateNotification(appContext: AppContext, key: Int)

@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.os.bundleOf
 import co.touchlab.kermit.Logger
 import com.eygraber.uri.toAndroidUri
 import coredevices.pebble.RealPebbleDeepLinkHandler.Companion.NOTIFICATION_INTENT_URI_SHOW_WATCHES
@@ -17,6 +18,7 @@ import coredevices.util.R
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.PebbleIdentifier
+import io.rebble.libpebblecommon.notification.LibPebbleNotificationListener
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -29,6 +31,7 @@ actual fun notifyFirmwareUpdate(
     key: Int,
     identifier: PebbleIdentifier,
     showUpdateAction: Boolean,
+    updateResultTitle: String,
 ) {
     val context = appContext.context
     context.createFwupNotificationChannel()
@@ -79,7 +82,9 @@ actual fun notifyFirmwareUpdate(
             .extend(
                 NotificationCompat.WearableExtender()
                     .addAction(
-                        NotificationCompat.Action.Builder(null, "Update Now", updateIntentWatch).build()
+                        NotificationCompat.Action.Builder(null, "Update Now", updateIntentWatch)
+                            .addExtras(bundleOf(LibPebbleNotificationListener.EXTRA_WATCH_ACTION_RESULT_TITLE to updateResultTitle))
+                            .build()
                     )
             )
     }

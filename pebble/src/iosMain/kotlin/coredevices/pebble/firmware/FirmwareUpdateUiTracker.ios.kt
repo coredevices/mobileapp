@@ -16,6 +16,7 @@ actual fun notifyFirmwareUpdate(
     key: Int,
     identifier: PebbleIdentifier,
     showUpdateAction: Boolean,
+    updateResultTitle: String,
 ) {
     val content = UNMutableNotificationContent()
     content.setTitle(title)

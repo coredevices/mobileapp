@@ -22,6 +22,7 @@ class NotificationActionResultTest {
     private fun action(
         title: String = "Action",
         semanticAction: SemanticAction = SemanticAction.None,
+        resultTitle: String? = null,
     ) = LibPebbleNotificationAction(
         packageName = "com.example.app",
         title = title,
@@ -29,6 +30,7 @@ class NotificationActionResultTest {
         pendingIntent = null,
         remoteInput = null,
         type = ActionType.Generic,
+        resultTitle = resultTitle,
     )
 
     @Test
@@ -63,5 +65,15 @@ class NotificationActionResultTest {
         assertTrue(result.success)
         assertEquals(TimelineIcon.GenericConfirmation, result.icon)
         assertEquals("Complete", result.title)
+    }
+
+    @Test
+    fun `result title from the action overrides the semantic result`() {
+        val result = action(semanticAction = SemanticAction.Delete, resultTitle = "Starting update")
+            .genericActionResult(strings)
+
+        assertTrue(result.success)
+        assertEquals(TimelineIcon.GenericConfirmation, result.icon)
+        assertEquals("Starting update", result.title)
     }
 }

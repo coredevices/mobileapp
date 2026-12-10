@@ -248,6 +248,7 @@ internal fun LibPebbleNotificationAction.genericActionResult(strings: LibPebbleS
         title = title,
     )
 
+    resultTitle?.let { return result(TimelineIcon.GenericConfirmation, it) }
     return when (semanticAction) {
         SemanticAction.MarkAsRead -> result(TimelineIcon.NotificationGoogleInbox, strings.resultMarkedRead)
         SemanticAction.MarkAsUnread -> result(TimelineIcon.GenericEmail, strings.resultMarkedUnread)

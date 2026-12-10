@@ -139,7 +139,7 @@ private fun fakePebbleModule(appContext: AppContext) = module {
     val firmwareUpdateUiTracker = object : FirmwareUpdateUiTracker {
         override fun didFirmwareUpdateCheckFromUi() {}
         override fun shouldUiUpdateCheck(): Boolean = false
-        override fun onConnectedWatch(watch: CommonConnectedDevice) {}
+        override suspend fun onConnectedWatch(watch: CommonConnectedDevice) {}
         override suspend fun updateWatchNow(
             libPebble: LibPebble,
             identifier: String

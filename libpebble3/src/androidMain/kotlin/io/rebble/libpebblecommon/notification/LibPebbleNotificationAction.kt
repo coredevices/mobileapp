@@ -9,6 +9,7 @@ import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.entity.ChannelItem
 import io.rebble.libpebblecommon.database.entity.NotificationAppItem
+import io.rebble.libpebblecommon.notification.LibPebbleNotificationListener
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.util.stripBidiIsolates
@@ -27,6 +28,7 @@ internal data class LibPebbleNotificationAction(
     val remoteInput: ActionRemoteInput?,
     val type: ActionType,
     val channelId: String? = null,
+    val resultTitle: String? = null,
 ) {
     enum class ActionType {
         Generic,
@@ -83,7 +85,8 @@ internal data class LibPebbleNotificationAction(
                     ActionType.Reply
                 } else {
                     ActionType.Generic
-                }
+                },
+                resultTitle = action.extras.getString(LibPebbleNotificationListener.EXTRA_WATCH_ACTION_RESULT_TITLE),
             )
         }
 

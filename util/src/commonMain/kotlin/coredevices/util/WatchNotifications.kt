@@ -32,11 +32,15 @@ class NoOpWatchNotifier : WatchNotifier {
 }
 
 /** Registers a handler for [WatchNotificationAction]s with this [internalType]. */
-fun LibPebble.setWatchNotificationActionHandler(internalType: String, handler: suspend (data: String?) -> Unit) {
+fun LibPebble.setWatchNotificationActionHandler(
+    internalType: String,
+    successTitle: suspend () -> String = { "Done" },
+    handler: suspend (data: String?) -> Unit,
+) {
     setActionHandler(internalType) { data, _ ->
         try {
             handler(data)
-            TimelineActionResult(success = true, icon = TimelineIcon.GenericConfirmation, title = "Done")
+            TimelineActionResult(success = true, icon = TimelineIcon.GenericConfirmation, title = successTitle())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

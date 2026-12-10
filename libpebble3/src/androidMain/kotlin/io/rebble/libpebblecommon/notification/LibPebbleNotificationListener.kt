@@ -39,6 +39,9 @@ public class LibPebbleNotificationListener internal constructor() : Notification
     public companion object {
         private val logger = Logger.withTag("LibPebbleNotificationListener")
         public fun componentName(context: Context): ComponentName = ComponentName(context, LibPebbleNotificationListener::class.java)
+
+        /** Notification action extra: the text the watch shows after the action is invoked from it. */
+        public const val EXTRA_WATCH_ACTION_RESULT_TITLE: String = "io.rebble.libpebblecommon.WATCH_ACTION_RESULT_TITLE"
     }
 
     private var warnedAboutNotificationchannelsPermission = false
