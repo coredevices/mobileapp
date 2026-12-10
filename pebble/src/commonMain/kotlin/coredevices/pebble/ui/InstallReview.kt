@@ -153,6 +153,7 @@ import coreapp.pebble.generated.resources.plugin_permission_label_read_watch_set
 import coreapp.pebble.generated.resources.plugin_permission_label_show_notifications
 import coreapp.pebble.generated.resources.plugin_permission_label_timeline
 import coreapp.pebble.generated.resources.plugin_permission_label_watch_microphone
+import coreapp.pebble.generated.resources.plugin_permission_label_write_calendar
 import coreapp.pebble.generated.resources.plugin_permission_label_write_files
 import coreapp.pebble.generated.resources.plugin_permission_label_write_files_scope
 import coreapp.pebble.generated.resources.plugin_permission_label_write_watch_settings
@@ -524,14 +525,14 @@ private fun exfiltratingExplanation(key: String) = when (permissionOf(key)) {
     else -> Res.string.plugin_permission_exfiltrating_limited
 }
 
-private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermission>): ImageVector = when (permissionOf(key)) {
+internal fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermission>): ImageVector = when (permissionOf(key)) {
     PluginPermissions.INTERNET, PluginPermissions.GLOBAL_INTERNET -> Icons.Filled.Public
     PluginPermissions.LOCAL_NETWORK -> Icons.Filled.Router
     PluginPermissions.LOCATION -> Icons.Filled.LocationOn
     PluginPermissions.WATCH_MICROPHONE -> Icons.Filled.Mic
     PluginPermissions.HEALTH -> Icons.Filled.MonitorHeart
     PluginPermissions.NOTIFICATIONS -> Icons.Filled.Notifications
-    PluginPermissions.CALENDAR -> Icons.Filled.CalendarMonth
+    PluginPermissions.CALENDAR, PluginPermissions.WRITE_CALENDAR -> Icons.Filled.CalendarMonth
     PluginPermissions.CONTACTS -> Icons.Filled.Contacts
     PluginPermissions.TIMELINE -> Icons.Filled.ViewTimeline
     PluginPermissions.SHOW_NOTIFICATIONS -> Icons.Filled.NotificationsActive
@@ -549,10 +550,10 @@ private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermis
     else -> if (permissionKind(key, defined) == PermissionKind.Exfiltrating) Icons.Filled.CloudUpload else Icons.Filled.Extension
 }
 
-private class PermissionLabel(val resource: StringResource, vararg val args: Any)
+internal class PermissionLabel(val resource: StringResource, vararg val args: Any)
 
 /** Null when [key] is unknown, which is then shown as is. */
-private fun permissionLabelResource(key: String, defined: Map<String, PluginDefinedPermission>): PermissionLabel? = when (permissionOf(key)) {
+internal fun permissionLabelResource(key: String, defined: Map<String, PluginDefinedPermission>): PermissionLabel? = when (permissionOf(key)) {
     PluginPermissions.INTERNET -> domainOf(key)?.let { PermissionLabel(Res.string.plugin_permission_label_internet_domain, it) }
         ?: PermissionLabel(Res.string.plugin_permission_label_internet)
     PluginPermissions.LOCAL_NETWORK -> PermissionLabel(Res.string.plugin_permission_label_local_network)
@@ -563,6 +564,7 @@ private fun permissionLabelResource(key: String, defined: Map<String, PluginDefi
     PluginPermissions.NOTIFICATIONS -> packageOf(key)?.let { PermissionLabel(Res.string.plugin_permission_label_notifications_from, it) }
         ?: PermissionLabel(Res.string.plugin_permission_label_notifications)
     PluginPermissions.CALENDAR -> PermissionLabel(Res.string.plugin_permission_label_calendar)
+    PluginPermissions.WRITE_CALENDAR -> PermissionLabel(Res.string.plugin_permission_label_write_calendar)
     PluginPermissions.CONTACTS -> PermissionLabel(Res.string.plugin_permission_label_contacts)
     PluginPermissions.TIMELINE -> PermissionLabel(Res.string.plugin_permission_label_timeline)
     PluginPermissions.SHOW_NOTIFICATIONS -> PermissionLabel(Res.string.plugin_permission_label_show_notifications)

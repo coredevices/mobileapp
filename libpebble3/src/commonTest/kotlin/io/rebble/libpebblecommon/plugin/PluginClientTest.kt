@@ -2,6 +2,9 @@ package io.rebble.libpebblecommon.plugin
 
 import com.russhwolf.settings.MapSettings
 import io.rebble.libpebblecommon.LibPebbleAnalytics
+import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
+import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.entity.LockerAppPermission
 import io.rebble.libpebblecommon.permissions.APP
 import io.rebble.libpebblecommon.permissions.FakePermissionDao
@@ -12,6 +15,7 @@ import io.rebble.libpebblecommon.permissions.permissions
 import io.rebble.libpebblecommon.permissions.subject
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -24,11 +28,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 private val PLUGIN = Uuid.parse("00000000-0000-0000-0002-0000000000c1")
@@ -87,9 +94,17 @@ private class CountingAnalytics : LibPebbleAnalytics {
 }
 
 private val ARGS = JsonObject(mapOf("what" to JsonPrimitive("thing")))
+private val CALENDAR_ARGS = buildJsonObject {
+    put("title", "Lunch")
+    put("start", "2026-07-05T14:30:00Z")
+}
 private val APP_CALLER = PluginCaller.App(subject(), "App")
 
 class PluginClientTest {
+    private val calendarTime = object : TimeProvider {
+        override fun now(): Instant = Instant.fromEpochSeconds(0)
+    }
+    private val calendarStrings = LibPebbleStringsFlow(MutableStateFlow(LibPebbleStrings()))
     private val dao = FakePermissionDao()
     private val running = RunningApps(NoWatches)
     private val analytics = CountingAnalytics()
@@ -405,6 +420,46 @@ class PluginClientTest {
         assertEquals("App holds Notifications/com.maps, but weather/now needs Notifications", error.message)
     }
 
+    @Test
+    fun aCalendarActionWritesWhenTheAppHoldsWriteCalendar() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar, calendarStrings)
+        registry.registerPlugin(plugin)
+        dao.insertOrReplace(grantedRow(PluginPermissions.WRITE_CALENDAR))
+
+        val result = client.invoke(
+            APP_CALLER,
+            plugin.metadata,
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            CALENDAR_ARGS,
+        )
+
+        assertTrue(result.ok)
+        assertEquals("Added to calendar", result.text)
+        assertEquals(1, calendar.created.size)
+    }
+
+    @Test
+    fun aCalendarActionIsRefusedWithoutWriteCalendar() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+        val plugin = CalendarPlugin(FakeSystemCalendar(), FakeCalendarDao(), calendarTime, calendar, calendarStrings)
+        registry.registerPlugin(plugin)
+        dao.insertOrReplace(deniedRow(PluginPermissions.WRITE_CALENDAR))
+
+        val result = client.invoke(
+            APP_CALLER,
+            plugin.metadata,
+            CalendarPlugin.CREATE_EVENT_ACTION,
+            CALENDAR_ARGS,
+        )
+
+        assertEquals(PluginErrors.PERMISSION_DENIED, result.code)
+        assertTrue(calendar.created.isEmpty())
+    }
+
     private fun deniedRow(permission: String) =
         LockerAppPermission(APP, permission, granted = false, requestedAtMs = 1, decidedAtMs = 1)
+
+    private fun grantedRow(permission: String) =
+        LockerAppPermission(APP, permission, granted = true, requestedAtMs = 1, decidedAtMs = 1)
 }
