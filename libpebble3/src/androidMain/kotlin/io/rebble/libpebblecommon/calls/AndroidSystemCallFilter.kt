@@ -13,11 +13,10 @@ internal class AndroidSystemCallFilter(context: Context) : SystemCallFilter {
 
     override suspend fun allowsCall(number: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationManager.matchesCallFilter(Uri.fromParts("tel", number, null))
-            } else {
-                notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
-            }
+            // matchesCallFilter also fails while call effects are suppressed (our own "mute phone call sounds"), not only in DND
+            notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    notificationManager.matchesCallFilter(Uri.fromParts("tel", number, null)))
         } catch (e: SecurityException) {
             logger.w(e) { "Can't check call filter" }
             true
