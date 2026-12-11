@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_widget_description">Голосовая заметка</string>
+    <string name="reminders_widget_description">Предстоящие напоминания Index</string>
+    <string name="reminders_widget_title">Напоминания</string>
+    <string name="reminders_widget_empty">Нет предстоящих напоминаний</string>
+    <string name="reminders_widget_mark_done">Отметить %1$s как выполненное</string>
+    <string name="share_target_index_note">Заметка Index</string>
+    <string name="share_target_index_reminder">Напоминание Index</string>
+    <string name="share_to_index_note_done">Заметка добавлена в Index</string>
+    <string name="share_to_index_reminder_done">Напоминание добавлено в Index</string>
+    <string name="reminder_notification_done">Готово</string>
+    <string name="reminder_notification_channel">Напоминания</string>
+    <string name="reminder_notification_upcoming">Предстоящее напоминание</string>
+    <string name="reminder_notification_at_place">Напоминание: %1$s</string>
+    <string name="reminder_notification_title">Напоминание</string>
+    <string name="inference_channel_name">Обработка речи</string>
+    <string name="inference_notification_title">Обработка речи…</string>
+    <string name="index_transfer_channel_name">Записи Index</string>
+    <string name="index_action_channel_name">Действие Index</string>
+</resources>

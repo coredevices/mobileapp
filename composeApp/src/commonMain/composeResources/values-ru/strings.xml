@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bug report -->
+    <string name="bug_report_sign_in_required">Войдите, чтобы отправить отчёт об ошибке</string>
+    <string name="bug_report_creating">Создание отчёта об ошибке...</string>
+    <string name="bug_report_gathering_watch_logs">Сбор журналов часов</string>
+    <string name="bug_report_title">Отчёт об ошибке</string>
+    <string name="bug_report_share">Поделиться</string>
+    <string name="bug_report_success">Успешно</string>
+    <string name="bug_report_sent">Отчёт отправлен!</string>
+    <string name="bug_report_send">Отправить отчёт</string>
+    <string name="bug_report_send_icon">Отправить</string>
+    <string name="bug_report_describe">Опишите ошибку</string>
+    <!-- Followed by two choices: "Index bug" / "Watch bug" -->
+    <string name="bug_report_type_label">Это:</string>
+    <string name="bug_report_type_index">Ошибка Index</string>
+    <string name="bug_report_type_watch">Ошибка часов</string>
+    <string name="bug_report_must_sign_in">Чтобы отправить отчёт об ошибке, нужно войти</string>
+    <string name="bug_report_include_recording">Включить запись</string>
+    <string name="bug_report_include_recent_recordings">Включить последние записи</string>
+    <string name="bug_report_take_screenshot">Сделать снимок экрана часов</string>
+    <string name="bug_report_capturing_screenshot">Снимок экрана...</string>
+    <string name="bug_report_watch_screenshot">Снимок экрана часов</string>
+    <!-- Retake the watch screenshot -->
+    <string name="bug_report_retake">Переснять</string>
+    <string name="bug_report_how_to">Как составить хороший отчёт об ошибке</string>
+    <string name="bug_report_changelog_hint">Нажмите, чтобы узнать, что работает, а что ещё в разработке</string>
+    <string name="bug_report_logs_note">К отчёту будут приложены журналы и сведения об устройстве</string>
+    <string name="bug_report_follow_up_hint">Вы можете дополнить существующий отчёт, добавив журналы или информацию:</string>
+    <string name="bug_report_my_reports">Мои отчёты об ошибках</string>
+    <string name="bug_report_attach_files">Прикрепить файлы</string>
+    <string name="bug_report_remove_attachments">Удалить вложения</string>
+    <string name="bug_report_add_image">Добавить изображение</string>
+    <string name="bug_report_remove_images">Удалить изображения</string>
+    <string name="bug_report_clear_attachments">Очистить вложения</string>
+    <plurals name="bug_report_remove_files">
+        <item quantity="one">РЈРґР°Р»РёС‚СЊ %1$d С„Р°Р№Р»</item>
+        <item quantity="few">РЈРґР°Р»РёС‚СЊ %1$d С„Р°Р№Р»Р°</item>
+        <item quantity="many">РЈРґР°Р»РёС‚СЊ %1$d С„Р°Р№Р»РѕРІ</item>
+        <item quantity="other">РЈРґР°Р»РёС‚СЊ %1$d С„Р°Р№Р»Р°</item>
+    </plurals>
+    <string name="bug_report_attach_image">Прикрепить изображение</string>
+    <string name="bug_report_add_images">Добавить изображения</string>
+    <string name="bug_report_error_unknown">Неизвестная ошибка</string>
+    <string name="bug_report_error_auth">Не удалось войти. Войдите и повторите попытку.</string>
+    <string name="bug_report_error_fill_in">Перед отправкой заполните email и описание ошибки.</string>
+    <string name="bug_report_error_email">Введите корректный адрес email.</string>
+    <string name="bug_report_error_describe">Опишите возникшую ошибку.</string>
+    <string name="bug_report_error_submit_connection">Не удалось отправить отчёт. Проверьте подключение и повторите попытку.</string>
+    <string name="bug_report_error_submit_retry">Не удалось отправить отчёт. Повторите попытку.</string>
+    <string name="bug_report_error_network">Ошибка сети. Проверьте подключение и повторите попытку.</string>
+    <string name="bug_report_error_timeout">Время ожидания запроса истекло. Повторите попытку.</string>
+    <string name="bug_report_error_submit_later">Не удалось отправить отчёт. Повторите попытку позже.</string>
+    <string name="bug_report_error_no_id">Отчёт создан, но ID не получен</string>
+    <string name="bug_report_gathering_watch_logs_progress">Сбор журналов часов...</string>
+    <string name="bug_report_uploading_attachments">Отправка вложений</string>
+    <!-- %1$s is the error message -->
+    <string name="bug_report_failed">Не удалось отправить отчёт: %1$s</string>
+    <string name="bug_report_uploaded">Отчёт успешно отправлен!</string>
+    <string name="bug_report_error_unexpected">Произошла непредвиденная ошибка</string>
+    <string name="bug_report_error_prepare_connection">Не удалось подготовить файлы для отправки. Проверьте подключение и повторите попытку.</string>
+    <string name="bug_report_error_prepare_later">Не удалось подготовить файлы для отправки. Повторите попытку позже.</string>
+    <string name="bug_report_error_partial_upload">Не удалось отправить часть вложений (успешно %1$d из %2$d). Отчёт отправлен, но без всех вложений.</string>
+    <string name="bug_report_error_upload_network">Ошибка сети при отправке файлов. Проверьте подключение и повторите попытку.</string>
+    <string name="bug_report_error_upload_timeout">Время ожидания отправки файлов истекло. Повторите попытку при лучшем подключении.</string>
+    <string name="bug_report_error_upload_later">Не удалось отправить вложения. Повторите попытку позже.</string>
+    <string name="bug_report_list_sign_in">Войдите, чтобы просмотреть свои отчёты об ошибках</string>
+    <string name="bug_report_list_empty">Отчётов об ошибках нет</string>
+    <!-- Last message from a support agent; %1$s is the message text -->
+    <string name="bug_report_list_agent_message">Агент: %1$s</string>
+    <plurals name="bug_report_uploading_attachments_count">
+        <item quantity="one">Р—Р°РіСЂСѓР·РєР° РІР»РѕР¶РµРЅРёСЏ</item>
+        <item quantity="few">Р—Р°РіСЂСѓР·РєР° РІР»РѕР¶РµРЅРёР№</item>
+        <item quantity="many">Р—Р°РіСЂСѓР·РєР° РІР»РѕР¶РµРЅРёР№</item>
+        <item quantity="other">Р—Р°РіСЂСѓР·РєР° РІР»РѕР¶РµРЅРёР№</item>
+    </plurals>
+    <!-- %1$s is the bug report subject -->
+    <string name="bug_report_view_title">Отчёт: %1$s</string>
+    <string name="bug_report_view_attach_more_logs">Прикрепить ещё журналы</string>
+    <string name="bug_report_view_fetching_logs">Получение и отправка новых журналов</string>
+    <string name="bug_report_view_upload_more_logs">Отправить ещё журналы</string>
+    <string name="support_message_title">Сообщение поддержки Pebble</string>
+    <string name="support_chat_channel_name">Чат поддержки</string>
+    <!-- Web page screen titles -->
+    <string name="nav_alpha_test_instructions">Инструкции по альфа-тестированию</string>
+    <string name="nav_whats_new_app">Что нового в приложении</string>
+    <string name="nav_whats_new_pebbleos">Что нового в PebbleOS</string>
+    <string name="nav_getting_started">Начало работы и решение проблем</string>
+    <!-- Voice model update prompt -->
+    <string name="stt_update_title_downloading">Обновление голосовой модели</string>
+    <string name="stt_update_title_failed">Не удалось обновить</string>
+    <string name="stt_update_title">Обновление голосовой модели</string>
+    <string name="stt_update_later">Позже</string>
+    <!-- Button: update the voice model -->
+    <string name="stt_update_action">Обновить</string>
+    <string name="stt_update_downloading">Загрузка обновлённой модели. Это может занять несколько минут.</string>
+    <string name="stt_update_failed">Загрузка не завершилась. Проверьте подключение и повторите попытку.</string>
+    <string name="stt_update_body">Мы улучшили распознавание речи на устройстве. Обновите модель, чтобы продолжить расшифровку офлайн.</string>
+    <string name="stt_update_notification_title">Офлайн-распознавание речи</string>
+    <string name="stt_update_notification_body">Мы улучшили офлайн-распознавание речи. Откройте приложение, чтобы обновить модель.</string>
+    <!-- Speech model download dialog -->
+    <string name="speech_download_not_needed">Текущему движку речи загрузка не нужна.</string>
+    <string name="speech_download_model">Загрузить модель речи</string>
+    <string name="speech_download_scheduled">Загрузка запланирована. Чтобы она началась, нужно стабильное подключение без лимита трафика.</string>
+    <string name="speech_download_downloading">Загрузка офлайн-модели речи. Пока она не завершится, записи на этом телефоне нельзя расшифровать.</string>
+    <string name="speech_download_downloaded">Офлайн-модель речи загружена.</string>
+    <string name="speech_download_needed">Для офлайн-распознавания речи сначала нужно загрузить модель. Возможна плата за трафик, рекомендуется Wi-Fi.</string>
+    <!-- %1$s is the size in megabytes -->
+    <string name="speech_download_with_size">Скачать (%1$s МБ)</string>
+    <string name="speech_download_required">Требуется скачать</string>
+    <!-- Onboarding -->
+    <string name="onboarding_get_started">Начать</string>
+    <!-- Followed by device choices: Watch / Index 01 / Both -->
+    <string name="onboarding_i_have_a">У меня есть:</string>
+    <string name="onboarding_device_watch">Часы</string>
+    <!-- Device choice: both a watch and an Index 01 -->
+    <string name="onboarding_device_both">И то и другое</string>
+    <string name="onboarding_sign_in_body">Войдите, чтобы создать резервную копию аккаунта Pebble: приложений, настроек и другого</string>
+    <string name="onboarding_connect_pebble">Подключите Pebble!</string>
+    <!-- Android permission dialog button label; must match the system dialog wording -->
+    <string name="onboarding_android_location_highlight">При использовании приложения</string>
+    <!-- %1$s is the highlighted system button label -->
+    <string name="onboarding_android_location">Нажмите %1$s, чтобы получать точный прогноз погоды, время восхода и заката и другие данные</string>
+    <!-- Android system settings option label; must match the system wording -->
+    <string name="onboarding_android_background_location_highlight">Разрешить всегда</string>
+    <!-- %1$s is the highlighted system option label -->
+    <string name="onboarding_android_background_location">Нажмите %1$s, чтобы Pebble работал правильно, пока приложение в фоне</string>
+    <!-- iOS permission dialog button label; must match the system dialog wording -->
+    <string name="onboarding_ios_location_highlight">Разрешить при использовании приложения</string>
+    <!-- %1$s is the highlighted system button label -->
+    <string name="onboarding_ios_location">Нажмите %1$s, чтобы получать точную погоду и другие данные</string>
+    <!-- iOS permission dialog button label; must match the system dialog wording -->
+    <string name="onboarding_ios_background_location_highlight">Всегда разрешать</string>
+    <!-- %1$s is the highlighted system button label -->
+    <string name="onboarding_ios_background_location">Нажмите %1$s, чтобы Pebble работал правильно, пока приложение в фоне</string>
+    <!-- Watch onboarding -->
+    <string name="watch_onboarding_title">Приступим!</string>
+    <string name="watch_onboarding_waiting_restart">Ждём перезапуска Pebble..</string>
+    <string name="watch_onboarding_waiting_connect">Ждём подключения Pebble..</string>
+    <string name="watch_onboarding_checking_updates">Проверяем обновления PebbleOS..</string>
+    <string name="watch_onboarding_skip_setup">Пропустить настройку</string>
+    <string name="watch_onboarding_updating">Обновляем часы до последней версии PebbleOS...</string>
+    <string name="watch_onboarding_once_connected">Когда Pebble подключится, мы его настроим</string>
+    <string name="watch_onboarding_app_permissions">Разрешения приложения</string>
+    <string name="watch_onboarding_add_watchfaces">Добавьте циферблаты</string>
+    <string name="watch_onboarding_add_apps">Добавьте приложения</string>
+    <string name="watch_onboarding_more_apps">Больше приложений в магазине приложений Pebble!</string>
+    <string name="watch_onboarding_language_pack">Установите языковой пакет</string>
+    <!-- %1$s is a language name -->
+    <string name="watch_onboarding_installing_language">Установка %1$s</string>
+    <!-- %1$s is a language name -->
+    <string name="watch_onboarding_installed_language">Сейчас установлено: %1$s</string>
+    <string name="watch_onboarding_choose_language">Выбор языка</string>
+    <string name="watch_onboarding_configure_watch">Настройте часы</string>
+    <string name="watch_onboarding_speech_recognition">Распознавание речи</string>
+    <string name="watch_onboarding_configure_more">Остальное можно настроить в настройках</string>
+    <string name="watch_onboarding_finished">Готово</string>
+    <string name="watch_onboarding_add_failed">Не удалось добавить приложение</string>
+    <!-- Index 01 (ring) onboarding -->
+    <string name="ring_onboarding_welcome_title">Знакомьтесь: Index 01</string>
+    <string name="ring_onboarding_welcome_body">В ваших руках совершенно новый тип устройства. Index 01 не похоже ни на что, чем вы пользовались раньше. Уделите несколько минут, чтобы узнать, как оно работает и как получить от него максимум пользы.</string>
+    <string name="ring_onboarding_get_started">Начать</string>
+    <string name="ring_onboarding_sign_in_title">Войдите, чтобы продолжить</string>
+    <string name="ring_onboarding_sign_in_body">Для резервного копирования и работы агента Index 01 нужен аккаунт. Войдите, чтобы завершить настройку кольца.</string>
+    <!-- %1$s is an email address -->
+    <string name="ring_onboarding_signed_in_as">Вы вошли как %1$s</string>
+    <string name="ring_onboarding_exit">Выйти из знакомства</string>
+    <string name="ring_demo_not_working">Не работает? Сообщите об ошибке</string>
+    <string name="ring_demo_open_bug_report">Открыть отчёт об ошибке</string>
+    <string name="ring_demo_downloading_model">Загружаем речевую модель…</string>
+    <string name="ring_demo_wait_download">Дождитесь окончания загрузки, прежде чем пробовать.</string>
+    <string name="ring_demo_try_it">Попробуйте! Зажмите кнопку, говорите в кольцо, затем отпустите.</string>
+    <string name="ring_demo_receiving">Получаем запись...</string>
+    <string name="ring_demo_too_short">Запись слишком короткая! Попробуйте держать кнопку чуть дольше.</string>
+    <string name="ring_demo_transfer_failed">Не удалось передать</string>
+    <string name="ring_demo_no_action">Действий не выполнено</string>
+    <string name="ring_demo_thinking">Думаем...</string>
+    <!-- Index 01 onboarding FAQ -->
+    <string name="ring_faq_bug_question">Что, если я найду ошибку?</string>
+    <string name="ring_faq_bug_answer">Приложение ещё в разработке. Мы постоянно экспериментируем и создаём новые функции. Если возникнут проблемы, будем рады, если вы сообщите о них с как можно большими подробностями. Мы всё исправим как можно скорее.\n\nНастройки → Помощь → Сообщить об ошибке (обязательно выберите Index)</string>
+    <string name="ring_faq_listen_question">Оно слушает постоянно?</string>
+    <string name="ring_faq_listen_answer">Нет! Index 01 слушает, только пока вы держите кнопку. Когда вы отпустите её, запись обработает телефон, если он рядом.</string>
+    <string name="ring_faq_ask_question">Что можно записать?</string>
+    <string name="ring_faq_ask_answer">Записывайте заметки, добавляйте напоминания и задачи, ставьте таймеры и будильники — и всё остальное, что нужно запомнить! Двойное нажатие с удержанием — для коротких вопросов, ответ* придёт в уведомлении.\n\n*Пока бесплатно; цены могут измениться.</string>
+    <string name="ring_faq_mic_question">Где микрофон?</string>
+    <string name="ring_faq_mic_answer">Микрофон — это маленькое отверстие.\n\nПри записи держите кольцо в 5-10 см ото рта и надевайте его так, чтобы палец не закрывал отверстие.</string>
+    <string name="ring_faq_how_question">Как этим пользоваться?</string>
+    <string name="ring_faq_how_answer">Зажмите кнопку, говорите, затем отпустите. На кольце дважды мигнёт зелёный свет, а через 5-10 секунд на телефон придёт уведомление с расшифровкой.</string>
+    <string name="ring_faq_offline_question">А если я хочу оставить телефон дома?</string>
+    <string name="ring_faq_offline_answer">Index 01 хранит до 5 минут записей. Когда вернётесь к телефону, просто нажмите кнопку, чтобы разбудить кольцо, и записи синхронизируются автоматически!</string>
+    <string name="ring_faq_charge_question">Как его заряжать?</string>
+    <string name="ring_faq_charge_answer">Никак! Index 01 работает до двух лет (и дольше) при 20 шестисекундных записях в день.</string>
+    <string name="ring_faq_offline2_question">Можно ли пользоваться им без интернета или при плохой связи?</string>
+    <string name="ring_faq_offline2_answer">Да! Записи всегда сохраняются в Index 01 и синхронизируются с телефоном независимо от наличия интернета.\n\nЕсли выбрать дополнительное локальное распознавание речи и локальную модель ИИ, Index 01 сможет обрабатывать записи даже без сети. Для лучшего результата рекомендуем настроить облачную обработку с локальным резервом.</string>
+    <string name="ring_faq_continue_to_setup">Перейти к настройке</string>
+    <!-- Index 01 onboarding setup step -->
+    <string name="setup_local_stt_unsupported">Это устройство не поддерживает локальное распознавание речи</string>
+    <string name="setup_cloud_stt_sign_in">Чтобы использовать облачное распознавание речи, нужно войти в аккаунт</string>
+    <string name="setup_error_try_later">Произошла ошибка. Повторите попытку позже.</string>
+    <string name="setup_download_error">Не удалось начать загрузку. Повторите попытку позже.</string>
+    <string name="setup_platform_stt_title">Распознавание речи на устройстве</string>
+    <string name="setup_platform_stt_body">Использует встроенное распознавание речи Apple — загрузка не нужна. Звук обрабатывается на телефоне; если язык не поддерживается или распознавание на устройстве не удалось, используется облачная расшифровка.</string>
+    <!-- %1$s is a comma-separated list of languages -->
+    <string name="setup_platform_stt_languages">Поддерживаемые языки:\n%1$s</string>
+    <string name="setup_title">Настройка</string>
+    <string name="setup_speech_recognition">Распознавание речи</string>
+    <string name="setup_ring_button">Кнопка кольца</string>
+    <string name="setup_ring_button_sub">Выберите, что делает каждое нажатие. Это можно изменить позже в настройках Index.</string>
+    <string name="setup_app_permissions">Разрешения приложения</string>
+    <string name="setup_index_agent">Агент Index</string>
+    <string name="setup_index_agent_sub">Выберите, какие действия может выполнять Index и где сохраняются заметки и напоминания.</string>
+    <string name="setup_secondary_action">Дополнительное действие</string>
+    <string name="setup_secondary_action_sub">Нажмите перед удержанием, чтобы выполнить дополнительное голосовое действие.</string>
+    <!-- Secondary ring action option: no secondary action -->
+    <string name="setup_secondary_disabled">Отключено</string>
+    <string name="setup_backups">Резервные копии</string>
+    <string name="setup_backups_sub">Записи синхронизируются с облаком, чтобы вы могли восстановить их на новом телефоне. При желании включите шифрование для дополнительной приватности.</string>
+    <string name="setup_try_it_out">Попробовать</string>
+    <string name="setup_finish">Завершить настройку</string>
+    <string name="setup_change_later">Это можно изменить позже в настройках</string>
+    <string name="setup_backup_sign_in">Войдите, чтобы сохранять резервные копии записей.</string>
+    <string name="setup_cloud_backup">Облачное резервное копирование</string>
+    <string name="setup_cloud_backup_on">Записи синхронизируются с облаком</string>
+    <string name="setup_cloud_backup_off">Записи остаются только на этом устройстве</string>
+    <string name="setup_encrypt_backups">Шифровать резервные копии</string>
+    <string name="setup_encrypt_on">Только вы можете прочитать свои резервные копии</string>
+    <string name="setup_encrypt_off">Шифруйте данные Index, чтобы только вы могли их прочитать</string>
+    <string name="setup_encrypt_needs_backup">Включите облачное резервное копирование, чтобы настроить шифрование</string>
+    <string name="setup_stt_on_device">На устройстве</string>
+    <string name="setup_stt_on_device_sub">Рекомендуется — конфиденциально, остаётся на этом iPhone</string>
+    <string name="setup_stt_cloud_only">Только в облаке</string>
+    <string name="setup_stt_cloud_only_sub">Лучшее качество, требуется подключение</string>
+    <string name="setup_stt_cloud_fallback">Облако с локальным резервом</string>
+    <string name="setup_stt_cloud_fallback_sub">Рекомендуется, загрузка 400 МБ</string>
+    <string name="setup_stt_local_only">Только локально</string>
+    <string name="setup_stt_local_only_sub">Полная конфиденциальность, загрузка 400 МБ</string>
+    <string name="setup_supported_languages">Поддерживаемые языки</string>
+    <string name="sign_in_needs_restart">Для входа нужно перезапустить приложение. Закройте и откройте его снова, затем повторите попытку.</string>
+</resources>
