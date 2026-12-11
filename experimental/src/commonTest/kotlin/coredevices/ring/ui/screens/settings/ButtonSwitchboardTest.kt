@@ -43,14 +43,6 @@ class ButtonSwitchboardTest {
     }
 
     @Test
-    fun clicksStillReachTheAgentAndWebhookWithoutMusicControl() {
-        assertEquals(
-            listOf(GestureDestination.AgentCommand, GestureDestination.Webhook, GestureDestination.Nothing),
-            destinationsFor(GestureKind.Music, musicControl = false),
-        )
-    }
-
-    @Test
     fun recordingGesturesOfferEveryAgentRoute() {
         assertEquals(
             listOf(

@@ -106,12 +106,6 @@ class RingButtonViewModelTest {
     }
 
     @Test
-    fun musicEnabledFollowsThePlatform() = runTest {
-        assertTrue(Fixture(this, platformName = "Android 15").viewModel.musicEnabled)
-        assertFalse(Fixture(this, platformName = "iOS 18").viewModel.musicEnabled)
-    }
-
-    @Test
     fun agentDestinationsListInstalledPluginsThenTheStoresAndFollowRefresh() = withMain {
         val claude = FakeProvider("plugin:claude", "Claude")
         val codex = FakeProvider("plugin:codex", "Codex", authorized = false)
@@ -205,7 +199,6 @@ class RingButtonViewModelTest {
 
     private class Fixture(
         scope: TestScope,
-        platformName: String = "Android 15",
         providers: List<IntegrationProvider> = emptyList(),
         storePlugins: List<StorePlugin> = emptyList(),
     ) {
@@ -218,12 +211,11 @@ class RingButtonViewModelTest {
             webhooks,
             cactus,
             LibIndexCoroutineScope(StandardTestDispatcher(scope.testScheduler)),
-            FakePlatform(platformName),
             DestinationCatalog(
                 providers = IntegrationProviderRepository(
                     preferences = PreferencesImpl(MapSettings()),
                     plugins = FakePlugins(),
-                    platform = FakePlatform(platformName),
+                    platform = FakePlatform("Android 15"),
                     delegatedItems = DelegatedIntegrationItems(ItemFactory(), ItemRepository(FakeCachedItemDao(), cancelReminder = {})),
                     builtIn = listOf(FakeProvider("index", "Built-in", storesItemsLocally = true, supports = setOf(IntegrationSupport.Note))) + providers,
                 ),

@@ -55,7 +55,6 @@ internal val viewmodelModule = module {
             webhookPreferences = get(),
             cactusModelProvider = get(),
             appScope = get(),
-            platform = get(),
             destinations = get(),
         )
     }

@@ -44,7 +44,6 @@ fun RingButtonSection(coreNav: CoreNav, viewModel: RingButtonViewModel = koinVie
     ButtonSwitchboard(
         routes = gestureRoutes,
         commands = gestureCommands,
-        musicEnabled = viewModel.musicEnabled,
         webhookConfigFor = { webhookConfigs[it] ?: IndexWebhookConfig() },
         onSetRoute = viewModel::setGestureRoute,
         onSetCommand = viewModel::setGestureCommand,

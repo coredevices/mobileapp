@@ -56,7 +56,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -176,16 +175,12 @@ fun missingAgentRoute(current: GestureDestination, agents: List<DestinationItem>
     (current as? GestureDestination.AgentPlugin)
         ?.takeIf { route -> agents != null && agents.none { it is DestinationItem.Installed && it.route == route } }
 
-/** Agent plugins are not listed here: the sheet groups them under "Other agents" after [GestureDestination.LocalAgent].
- *  [musicControl] is false where the platform can't control media; clicks can still go to a webhook or agent command. */
-fun destinationsFor(
-    kind: GestureKind,
-    musicControl: Boolean = true,
-): List<GestureDestination> = when (kind) {
-    GestureKind.Music -> listOfNotNull(
-        GestureDestination.PlayPause.takeIf { musicControl },
-        GestureDestination.NextTrack.takeIf { musicControl },
-        GestureDestination.PreviousTrack.takeIf { musicControl },
+/** Agent plugins are not listed here: the sheet groups them under "Other agents" after [GestureDestination.LocalAgent]. */
+fun destinationsFor(kind: GestureKind): List<GestureDestination> = when (kind) {
+    GestureKind.Music -> listOf(
+        GestureDestination.PlayPause,
+        GestureDestination.NextTrack,
+        GestureDestination.PreviousTrack,
         GestureDestination.AgentCommand,
         GestureDestination.Webhook,
         GestureDestination.Nothing,
@@ -287,7 +282,6 @@ private val GestureDestination.icon: ImageVector
 internal fun ButtonSwitchboard(
     routes: Map<RingGesture, GestureDestination>,
     commands: Map<RingGesture, String>,
-    musicEnabled: Boolean,
     webhookConfigFor: (RingGesture) -> IndexWebhookConfig,
     onSetRoute: (RingGesture, GestureDestination) -> Unit,
     onSetCommand: (RingGesture, String) -> Unit,
@@ -309,10 +303,7 @@ internal fun ButtonSwitchboard(
     ) {
         RingGesture.entries.forEach { gesture ->
             val destination = routes[gesture] ?: GestureDestination.Nothing
-            val inert = !musicEnabled && destination is GestureDestination.Music &&
-                destination != GestureDestination.Webhook &&
-                destination != GestureDestination.AgentCommand
-            Column(modifier = Modifier.alpha(if (inert) 0.38f else 1f)) {
+            Column {
                 GestureRow(
                     gesture = gesture,
                     destination = destination,
@@ -339,7 +330,6 @@ internal fun ButtonSwitchboard(
             gesture = gesture,
             current = routes[gesture] ?: GestureDestination.Nothing,
             agentDestinations = agentDestinations,
-            musicControl = musicEnabled,
             command = commands[gesture].orEmpty(),
             onSetCommand = { onSetCommand(gesture, it) },
             webhookUrl = webhookConfigFor(gesture).takeIf { it.isActive }?.url,
@@ -536,7 +526,6 @@ private fun GestureDestinationSheet(
     gesture: RingGesture,
     current: GestureDestination,
     agentDestinations: List<DestinationItem>?,
-    musicControl: Boolean,
     command: String,
     onSetCommand: (String) -> Unit,
     webhookUrl: String?,
@@ -580,7 +569,7 @@ private fun GestureDestinationSheet(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             val agentTitles = agentDestinations.agentTitles()
             val missingAgent = missingAgentRoute(current, agentDestinations)
-            destinationsFor(gesture.kind, musicControl).forEach { option ->
+            destinationsFor(gesture.kind).forEach { option ->
                 SheetChoiceRow(
                     icon = option.icon,
                     title = option.optionLabel(agentTitles),

@@ -9,8 +9,6 @@ import coredevices.ring.external.indexwebhook.IndexWebhookPreferences
 import coredevices.ring.service.button.GestureDestination
 import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
-import coredevices.util.Platform
-import coredevices.util.isAndroid
 import coredevices.util.transcription.CactusModelPathProvider
 import io.rebble.libpebblecommon.permissions.InstallReview
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,13 +22,11 @@ class RingButtonViewModel(
     private val webhookPreferences: IndexWebhookPreferences,
     private val cactusModelProvider: CactusModelPathProvider,
     private val appScope: LibIndexCoroutineScope,
-    platform: Platform,
     private val destinations: DestinationCatalog,
 ) : ViewModel() {
     val gestureRoutes = gestureRouting.routes
     val gestureCommands = gestureRouting.commands
     val webhookConfigs = webhookPreferences.configs
-    val musicEnabled: Boolean = platform.isAndroid
 
     /** Every agent plugin a recording gesture could send to: installed ones, then the store's.
      *  Null until the first check completes, which can take a few seconds per unresponsive plugin. */
