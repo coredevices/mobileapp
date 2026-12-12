@@ -140,7 +140,7 @@ class WeatherFetcher(
         fetchWeather(GlobalScope)
     }
 
-    suspend fun fetchWeather(scope: CoroutineScope) = mutex.withLock {
+    suspend fun fetchWeather(scope: CoroutineScope): Unit = mutex.withLock {
         val weatherEnabled = coreConfigFlow.value.fetchWeather
         val pinsEnabled = coreConfigFlow.value.weatherPinsV2
         val units = weatherUnit(libPebble.weatherInFahrenheit().first())

@@ -247,7 +247,7 @@ private fun rememberReadings(source: SourceRef?): List<SourceInstance> {
     val readings by remember(source) {
         val plugin = source?.let { libPebble.sourcePlugin(it.category, it.item) }
         if (source == null || plugin == null) {
-            flowOf(source to emptyList())
+            flowOf(source to emptyList<SourceInstance>())
         } else {
             libPebble.observe(PluginCaller.Host(probe = true), plugin, source.category, source.item, iconPixelSize = PREVIEW_ICON_SIZE)
                 .filterIsInstance<SourceUpdate.Data>()

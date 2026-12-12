@@ -443,7 +443,7 @@ class Converters {
     }
 
     @TypeConverter
-    fun StringToRingTransferInfo(string: String?) = string?.let {
+    fun StringToRingTransferInfo(string: String?): RingTransferInfo? = string?.let {
         return@let try {
             JsonSnake.decodeFromString<RingTransferInfo>(it)
         } catch (e: SerializationException) {
