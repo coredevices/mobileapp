@@ -21,6 +21,10 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
+        exclusiveContent {
+            forRepository { maven("https://maven.repebble.com") }
+            filter { includeGroup("io.github.coredevices.kable") }
+        }
         maven(url = "https://jitpack.io")
         mavenLocal()
     }
