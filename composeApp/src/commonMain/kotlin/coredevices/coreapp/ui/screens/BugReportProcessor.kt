@@ -466,8 +466,10 @@ class BugReportProcessor(
                     size = summaryByteArray.size.toLong(),
                 )
                 zipFile.use {
-                    localAttachments.forEach {
-                        zipFile.addEntry(ZipEntry(it.fileName), { it.source().use { source -> source.readByteArray() } })
+                    localAttachments.forEach { attachment ->
+                        attachment.source().use { source ->
+                            zipFile.addEntry(ZipEntry(attachment.fileName), { source.readByteArray() })
+                        }
                     }
                 }
                 state.tryEmit(BugReportState.ReadyToShare(
