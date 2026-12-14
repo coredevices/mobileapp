@@ -3,14 +3,14 @@ android-compileSdk = "37"
 android-minSdk = "26"
 android-targetSdk = "36"
 agp = "9.5.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 jvm-toolchain = "17"
 ktor = "3.6.1"
 coroutine = "1.11.0"
 serialization = "1.13.0"
 sqlite = "2.7.1"
 kermit = "2.2.0"
-ksp = "2.3.5"
+ksp = "2.3.15"
 room = "2.8.5"
 okio = "3.18.2"
 kotlinx-io = "0.9.3"
@@ -20,7 +20,7 @@ atomicfu = "0.33.0"
 compose-multiplatform = "1.12.2"
 pebblekit = "1.3.2"
 settings = "1.3.0"
-kable = "0.46.0"
+kable = "0.46.1-core.1"
 kmpio = "0.3.2"
 androidx-core = "1.19.1"
 monitorVersion = "1.8.0"
@@ -51,7 +51,7 @@ webview = "2.0.3"
 coil = "3.6.3"
 uri = "0.0.21"
 algolia = "3.54.0"
-coredevices-speex = "c61d18a"
+coredevices-speex = "6b8ce14"
 mcp = "0.16.0"
 glance = "1.2.0"
 #noinspection GradleDependency
@@ -132,7 +132,7 @@ pebblekit = { module = "io.rebble.pebblekit2:server", version.ref = "pebblekit" 
 settings = { group = "com.russhwolf", name = "multiplatform-settings-no-arg", version.ref = "settings" }
 settings-test = { group = "com.russhwolf", name = "multiplatform-settings-test", version.ref = "settings" }
 settings-serialization = { group = "com.russhwolf", name = "multiplatform-settings-serialization", version.ref = "settings" }
-kable = { group = "com.juul.kable", name = "kable-core", version.ref = "kable" }
+kable = { group = "io.github.coredevices.kable", name = "kable-core", version.ref = "kable" }
 kmpio = { module = "io.github.skolson:kmp-io", version.ref = "kmpio" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-monitor = { group = "androidx.test", name = "monitor", version.ref = "monitorVersion" }
