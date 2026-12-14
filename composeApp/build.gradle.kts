@@ -12,10 +12,7 @@ plugins {
 }
 
 kotlin {
-    val xcodeExists = providers.exec {
-        isIgnoreExitValue = true
-        commandLine("which", "xcode-select")
-    }.result.get().exitValue == 0
+    val xcodeExists = System.getProperty("os.name").contains("mac", ignoreCase = true)
     val xcodeDir = if (xcodeExists) {
         providers.exec {
             commandLine("xcode-select", "-p")
