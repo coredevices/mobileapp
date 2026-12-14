@@ -125,6 +125,7 @@ kotlin {
             freeCompilerArgs += listOf(
                 "-Xdisable-phases=DevirtualizationAnalysis,DCEPhase"
             )
+            binaryOption("objcExportEntryPointsPath", project.file("objc-entry-points.txt").absolutePath)
             linkerOpts.addAll(listOf("-framework", "Accelerate"))
             val osName =
                 if (target.konanTarget.name.contains("simulator")) "iphonesimulator" else "iphoneos"

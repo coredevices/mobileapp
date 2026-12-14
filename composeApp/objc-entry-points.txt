@@ -1,0 +1,7 @@
+// Kotlin API exported to Swift. Members of a class are only exported if listed here, even when the
+// class itself is reachable from another entry point.
+callable coredevices.coreapp.IOSDelegate.*
+callable coredevices.coreapp.IOSDelegateShortcuts.*
+callable coredevices.coreapp.IOSDelegateShortcuts.IOSShortcutItem.*
+callable coredevices.coreapp.IOSDelegateShortcuts.IOSChatShortcutTask.*
+function coredevices.coreapp.MainViewController
