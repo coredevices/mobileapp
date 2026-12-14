@@ -171,6 +171,8 @@ class MainApplication : Application(), SingletonImageLoader.Factory, Configurati
                             "pss_kb" to info.pss,
                             "rss_kb" to info.rss,
                             "status" to info.status,
+                            "security_patch" to Build.VERSION.SECURITY_PATCH,
+                            "build_incremental" to Build.VERSION.INCREMENTAL,
                         )
                     )
                 }
