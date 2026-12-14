@@ -25,7 +25,8 @@ compose.resources {
 val ideSync = providers.systemProperty("idea.sync.active").orNull.toBoolean()
 
 kotlin {
-    val xcodeExists = providers.exec {
+    // `which` is not available on Windows, and Xcode only exists on macOS.
+    val xcodeExists = System.getProperty("os.name").startsWith("Mac", ignoreCase = true) && providers.exec {
         isIgnoreExitValue = true
         commandLine("which", "xcode-select")
     }.result.get().exitValue == 0
