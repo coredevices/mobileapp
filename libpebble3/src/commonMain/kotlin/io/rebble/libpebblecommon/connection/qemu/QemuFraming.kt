@@ -1,80 +1,104 @@
 package io.rebble.libpebblecommon.connection.qemu
 
+import kotlin.io.encoding.Base64
+
 /**
- * Framing for the QEMU serial channel: FE ED | protocol | length | payload | BE EF, big-endian.
- * See PebbleOS src/fw/drivers/qemu/qemu_serial_private.h.
+ * Binary frames on the PebbleOS serial console, between its text lines:
+ * `ESC _ <channel> <base64(seq, payload, crc32 LE)> ESC \`.
+ * See PebbleOS docs/subsystems/console.md and tools/libs/pbl-console.
  */
 internal object QemuFraming {
-    const val HEADER_SIGNATURE = 0xFEED
-    const val FOOTER_SIGNATURE = 0xBEEF
-    const val MAX_DATA_LEN = 2048
+    const val CHANNEL_ACK = 'A'
+    const val CHANNEL_PP = 'P'
+    const val MTU = 512
 
-    /** Carries raw Pebble Protocol. Other ids carry taps, battery, button presses etc. */
-    const val PROTOCOL_SPP = 1
-    const val PROTOCOL_BLUETOOTH_CONNECTION = 3
+    const val PP_DATA: Byte = 1
+    const val PP_OPEN: Byte = 2
+    const val PP_CLOSE: Byte = 3
 
-    fun frame(protocol: Int, payload: ByteArray): ByteArray {
-        val out = ByteArray(payload.size + 8)
-        out.putUShort(0, HEADER_SIGNATURE)
-        out.putUShort(2, protocol)
-        out.putUShort(4, payload.size)
-        payload.copyInto(out, 6)
-        out.putUShort(6 + payload.size, FOOTER_SIGNATURE)
-        return out
+    internal val START = byteArrayOf(0x1b, '_'.code.toByte())
+    internal val END = byteArrayOf(0x1b, '\\'.code.toByte())
+
+    fun frame(channel: Char, seq: Int, payload: ByteArray): ByteArray {
+        val body = byteArrayOf(seq.toByte()) + payload
+        val crc = crc32(body, crc32(byteArrayOf(channel.code.toByte())))
+        val encoded = Base64.encodeToByteArray(body + ByteArray(4) { (crc ushr (8 * it)).toByte() })
+        return START + byteArrayOf(channel.code.toByte()) + encoded + END
     }
 
-    private fun ByteArray.putUShort(offset: Int, value: Int) {
-        this[offset] = (value ushr 8).toByte()
-        this[offset + 1] = value.toByte()
+    private val crcTable = IntArray(256) { n ->
+        var c = n
+        repeat(8) { c = if (c and 1 != 0) (c ushr 1) xor 0xEDB88320.toInt() else c ushr 1 }
+        c
+    }
+
+    /** zlib's CRC-32, continuing from [crc]. */
+    fun crc32(bytes: ByteArray, crc: Int = 0): Int {
+        var c = crc.inv()
+        for (b in bytes) c = crcTable[(c xor b.toInt()) and 0xFF] xor (c ushr 8)
+        return c.inv()
     }
 }
 
-internal data class QemuFrame(val protocol: Int, val payload: ByteArray) {
-    override fun equals(other: Any?): Boolean =
-        other is QemuFrame && protocol == other.protocol && payload.contentEquals(other.payload)
+internal class QemuFrame(val channel: Char, val seq: Int, val payload: ByteArray)
 
-    override fun hashCode(): Int = 31 * protocol + payload.contentHashCode()
-}
-
-/**
- * Reassembles frames from a byte stream. The emulator splits the Pebble Protocol stream across
- * frames arbitrarily, so a frame is not a message and reads do not align to frame boundaries.
- */
+/** Picks frames out of the console byte stream, dropping log text and damaged frames. */
 internal class QemuFrameParser {
-    private val buffer = mutableListOf<Byte>()
+    private var buffer = ByteArray(0)
 
     fun feed(bytes: ByteArray): List<QemuFrame> {
-        buffer.addAll(bytes.asList())
+        buffer += bytes
         val frames = mutableListOf<QemuFrame>()
         while (true) {
-            val start = indexOfHeader() ?: run {
-                // A header can straddle two reads, so keep the last byte.
-                if (buffer.size > 1) buffer.subList(0, buffer.size - 1).clear()
+            val start = buffer.indexOf(QemuFraming.START)
+            if (start < 0) {
+                // A trailing ESC may start a frame.
+                buffer = if (buffer.lastOrNull() == QemuFraming.START[0]) byteArrayOf(0x1b) else ByteArray(0)
                 return frames
             }
-            if (start > 0) buffer.subList(0, start).clear()
-            if (buffer.size < 6) return frames
-            val protocol = readUShort(2)
-            val length = readUShort(4)
-            if (length > QemuFraming.MAX_DATA_LEN) {
-                buffer.subList(0, 2).clear()
+            buffer = buffer.copyOfRange(start, buffer.size)
+            val end = buffer.indexOf(QemuFraming.END, from = QemuFraming.START.size)
+            // A new frame starting first means this one was cut short.
+            val nextStart = buffer.indexOf(QemuFraming.START, from = QemuFraming.START.size)
+            if (nextStart >= 0 && (end < 0 || nextStart < end)) {
+                buffer = buffer.copyOfRange(nextStart, buffer.size)
                 continue
             }
-            val end = 6 + length + 2
-            if (buffer.size < end) return frames
-            val payload = ByteArray(length) { buffer[6 + it] }
-            buffer.subList(0, end).clear()
-            frames.add(QemuFrame(protocol, payload))
+            if (end < 0) {
+                if (buffer.size > MAX_FRAME) {
+                    buffer = buffer.copyOfRange(QemuFraming.START.size, buffer.size)
+                    continue
+                }
+                return frames
+            }
+            decode(buffer.copyOfRange(QemuFraming.START.size, end))?.let { frames.add(it) }
+            buffer = buffer.copyOfRange(end + QemuFraming.END.size, buffer.size)
         }
     }
 
-    private fun indexOfHeader(): Int? {
-        for (i in 0 until buffer.size - 1) {
-            if (buffer[i] == 0xFE.toByte() && buffer[i + 1] == 0xED.toByte()) return i
+    private fun decode(frame: ByteArray): QemuFrame? {
+        if (frame.isEmpty()) return null
+        val channel = frame[0].toInt().toChar()
+        val raw = try {
+            Base64.decode(frame, startIndex = 1)
+        } catch (e: IllegalArgumentException) {
+            return null
         }
-        return null
+        if (raw.size < 5) return null
+        val body = raw.copyOfRange(0, raw.size - 4)
+        val crc = (0 until 4).fold(0) { acc, i -> acc or ((raw[raw.size - 4 + i].toInt() and 0xFF) shl (8 * i)) }
+        if (crc != QemuFraming.crc32(body, QemuFraming.crc32(byteArrayOf(frame[0])))) return null
+        return QemuFrame(channel, body[0].toInt() and 0xFF, body.copyOfRange(1, body.size))
     }
 
-    private fun readUShort(offset: Int): Int =
-        ((buffer[offset].toInt() and 0xFF) shl 8) or (buffer[offset + 1].toInt() and 0xFF)
+    private fun ByteArray.indexOf(needle: ByteArray, from: Int = 0): Int {
+        for (i in from..size - needle.size) {
+            if (needle.indices.all { this[i + it] == needle[it] }) return i
+        }
+        return -1
+    }
+
+    private companion object {
+        val MAX_FRAME = QemuFraming.START.size + 1 + (1 + QemuFraming.MTU + 4 + 2) / 3 * 4 + QemuFraming.END.size
+    }
 }

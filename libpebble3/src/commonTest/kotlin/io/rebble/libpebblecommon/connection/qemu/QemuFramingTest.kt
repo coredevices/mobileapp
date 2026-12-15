@@ -5,71 +5,41 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class QemuFramingTest {
+    // From PebbleOS tools/libs/pbl-console/pblconsole/link.py encode_frame().
+    private val openFrame = "\u001b_PAAKOlvN9\u001b\\".encodeToByteArray()
+    private val dataFrame = "\u001b_PBwFoZWxsbx+Qzc4=\u001b\\".encodeToByteArray()
+
     @Test
-    fun `frame has the wire layout the firmware expects`() {
-        assertContentEquals(
-            byteArrayOf(0xFE.toByte(), 0xED.toByte(), 0, 1, 0, 2, 'h'.code.toByte(), 'i'.code.toByte(), 0xBE.toByte(), 0xEF.toByte()),
-            QemuFraming.frame(QemuFraming.PROTOCOL_SPP, "hi".encodeToByteArray()),
-        )
+    fun crcIsZlibs() {
+        assertEquals(0xCBF43926.toInt(), QemuFraming.crc32("123456789".encodeToByteArray()))
     }
 
     @Test
-    fun `round trips a frame`() {
-        val frames = QemuFrameParser().feed(QemuFraming.frame(1, "hello".encodeToByteArray()))
-        assertEquals(listOf(QemuFrame(1, "hello".encodeToByteArray())), frames)
+    fun encodesLikePblConsole() {
+        assertContentEquals(openFrame, QemuFraming.frame('P', 0, byteArrayOf(QemuFraming.PP_OPEN)))
+        assertContentEquals(dataFrame, QemuFraming.frame('P', 7, byteArrayOf(1) + "hello".encodeToByteArray()))
     }
 
     @Test
-    fun `reassembles a frame split across every possible read boundary`() {
-        val raw = QemuFraming.frame(1, "abcdef".encodeToByteArray())
-        for (split in 1 until raw.size) {
-            val parser = QemuFrameParser()
-            val got = parser.feed(raw.copyOfRange(0, split)) + parser.feed(raw.copyOfRange(split, raw.size))
-            assertEquals(listOf(QemuFrame(1, "abcdef".encodeToByteArray())), got, "split at $split")
-        }
-    }
-
-    @Test
-    fun `reads several frames from one chunk`() {
-        val raw = QemuFraming.frame(1, "aa".encodeToByteArray()) +
-                QemuFraming.frame(3, byteArrayOf(1)) +
-                QemuFraming.frame(1, "bb".encodeToByteArray())
-        assertEquals(
-            listOf(
-                QemuFrame(1, "aa".encodeToByteArray()),
-                QemuFrame(3, byteArrayOf(1)),
-                QemuFrame(1, "bb".encodeToByteArray()),
-            ),
-            QemuFrameParser().feed(raw),
-        )
-    }
-
-    @Test
-    fun `resyncs past garbage`() {
-        val raw = byteArrayOf(0x00, 0x11, 0x22) + QemuFraming.frame(1, "ok".encodeToByteArray())
-        assertEquals(listOf(QemuFrame(1, "ok".encodeToByteArray())), QemuFrameParser().feed(raw))
-    }
-
-    @Test
-    fun `keeps a header signature that straddles two reads`() {
-        val raw = QemuFraming.frame(1, "x".encodeToByteArray())
+    fun parsesFramesBetweenLogTextAcrossReads() {
+        val stream = "D app 12:00 foo.c:1> hi\r\n".encodeToByteArray() + dataFrame + "pbl> ".encodeToByteArray() + openFrame
         val parser = QemuFrameParser()
-        assertEquals(emptyList(), parser.feed(raw.copyOfRange(0, 1)))
-        assertEquals(listOf(QemuFrame(1, "x".encodeToByteArray())), parser.feed(raw.copyOfRange(1, raw.size)))
+        val frames = stream.toList().chunked(3).flatMap { parser.feed(it.toByteArray()) }
+        assertEquals(listOf('P', 'P'), frames.map { it.channel })
+        assertEquals(7, frames[0].seq)
+        assertContentEquals(byteArrayOf(1) + "hello".encodeToByteArray(), frames[0].payload)
+        assertContentEquals(byteArrayOf(QemuFraming.PP_OPEN), frames[1].payload)
     }
 
     @Test
-    fun `handles an empty payload`() {
-        assertEquals(listOf(QemuFrame(7, ByteArray(0))), QemuFrameParser().feed(QemuFraming.frame(7, ByteArray(0))))
+    fun dropsDamagedFrame() {
+        val damaged = dataFrame.copyOf().also { it[5] = 'A'.code.toByte() }
+        assertEquals(listOf(0), QemuFrameParser().feed(damaged + openFrame).map { it.seq })
     }
 
     @Test
-    fun `a frame is not a message - payloads concatenate into one stream`() {
-        // The firmware splits the Pebble Protocol stream across frames arbitrarily.
-        val message = ByteArray(100) { it.toByte() }
-        val raw = QemuFraming.frame(1, message.copyOfRange(0, 30)) +
-                QemuFraming.frame(1, message.copyOfRange(30, 100))
-        val payloads = QemuFrameParser().feed(raw).flatMap { it.payload.asList() }
-        assertContentEquals(message.asList(), payloads)
+    fun cutShortFrameDoesNotSwallowTheNext() {
+        val cut = dataFrame.copyOfRange(0, 8)
+        assertEquals(listOf(0), QemuFrameParser().feed(cut + openFrame).map { it.seq })
     }
 }

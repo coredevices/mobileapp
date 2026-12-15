@@ -13,7 +13,7 @@ import org.koin.core.component.inject
  *
  *     adb shell am broadcast -a coredevices.coreapp.ADD_QEMU_WATCH \
  *       -n coredevices.coreapp/coredevices.coreapp.debug.QemuSetupReceiver \
- *       --es host 127.0.0.1 --ei port 12344
+ *       --es host 127.0.0.1 --ei port 12345
  *
  * Guarded by android.permission.DUMP in the manifest, which only adb/shell and system hold, so no
  * installed app can reach it — safe to keep in release builds for CI.
@@ -32,6 +32,6 @@ class QemuSetupReceiver : BroadcastReceiver(), KoinComponent {
 
     companion object {
         private const val DEFAULT_HOST = "127.0.0.1"
-        private const val DEFAULT_PORT = 12344
+        private const val DEFAULT_PORT = 12345
     }
 }

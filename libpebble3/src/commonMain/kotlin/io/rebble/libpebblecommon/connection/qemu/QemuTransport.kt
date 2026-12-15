@@ -23,16 +23,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * Talks Pebble Protocol to a PebbleOS QEMU emulator over TCP, in place of a watch.
- *
- * The emulator has no Bluetooth stack — its BT driver is a stub that hands bytes straight to
- * comm_session — so this speaks the QEMU serial framing directly, the same way the legacy Android
- * app's QemuDeviceConnector did.
+ * Talks Pebble Protocol to a PebbleOS QEMU emulator over TCP, in place of a watch: a session on
+ * the emulator's serial console port, in [QemuFraming] frames on channel P.
  */
 internal class QemuTransport(
     private val identifier: PebbleSocketIdentifier,
@@ -43,6 +46,12 @@ internal class QemuTransport(
     private val _disconnected = CompletableDeferred<ConnectionFailureReason>()
     private var socket: Socket? = null
     private var selector: SelectorManager? = null
+    private var write: ByteWriteChannel? = null
+    private val writeLock = Mutex()
+    private val opened = CompletableDeferred<Unit>()
+    private val acked = MutableStateFlow<Int?>(null)
+    private var seq = 0
+    private var lastReceivedSeq: Int? = null
 
     override suspend fun connect(
         knownWatchProperties: KnownWatchProperties?,
@@ -59,7 +68,7 @@ internal class QemuTransport(
         selector = selectorManager
         val connected = try {
             withContext(Dispatchers.Default) {
-                aSocket(selectorManager).tcp().connect(host, port)
+                aSocket(selectorManager).tcp().connect(host, port) { noDelay = true }
             }
         } catch (e: CancellationException) {
             throw e
@@ -69,15 +78,31 @@ internal class QemuTransport(
             return PebbleConnectionResult.Failed(ConnectionFailureReason.SocketConnectionFailed)
         }
         socket = connected
+        write = connected.openWriteChannel(autoFlush = false)
+        connectionCoroutineScope.launch { readLoop(connected.openReadChannel()) }
 
-        val read = connected.openReadChannel()
-        val write = connected.openWriteChannel(autoFlush = false)
-
-        // The firmware discards SPP data unless a CommSession is open.
-        write.writeFrame(QemuFraming.PROTOCOL_BLUETOOTH_CONNECTION, byteArrayOf(1))
-
-        connectionCoroutineScope.launch { readLoop(read) }
-        connectionCoroutineScope.launch { writeLoop(write) }
+        val open = try {
+            // OPEN on an open session does nothing, so end any session a killed client left behind.
+            writeFrame(QemuFraming.CHANNEL_PP, 0, byteArrayOf(QemuFraming.PP_CLOSE))
+            // Repeats are harmless (seq 0), and so the answer can get lost too.
+            withTimeoutOrNull(OPEN_TIMEOUT) {
+                while (!opened.isCompleted) {
+                    writeFrame(QemuFraming.CHANNEL_PP, 0, byteArrayOf(QemuFraming.PP_OPEN))
+                    withTimeoutOrNull(RESEND_INTERVAL) { opened.await() }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "session open failed" }
+            null
+        }
+        if (open == null) {
+            logger.w { "no answer to the session open" }
+            cleanup()
+            return PebbleConnectionResult.Failed(ConnectionFailureReason.SocketConnectionFailed)
+        }
+        connectionCoroutineScope.launch { writeLoop() }
         return PebbleConnectionResult.Success(null)
     }
 
@@ -90,9 +115,10 @@ internal class QemuTransport(
                 if (count < 0) break
                 if (count == 0) continue
                 for (frame in parser.feed(buffer.copyOf(count))) {
-                    if (frame.protocol != QemuFraming.PROTOCOL_SPP) continue
-                    pebbleProtocolStreams.inboundPPBytes.writeByteArray(frame.payload)
-                    pebbleProtocolStreams.inboundPPBytes.flush()
+                    when (frame.channel) {
+                        QemuFraming.CHANNEL_ACK -> frame.payload.firstOrNull()?.let { acked.value = it.toInt() and 0xFF }
+                        QemuFraming.CHANNEL_PP -> if (!handlePebbleProtocol(frame)) return
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -104,13 +130,37 @@ internal class QemuTransport(
         }
     }
 
-    private suspend fun writeLoop(write: ByteWriteChannel) {
+    /** Returns false once the firmware has closed the session. */
+    private suspend fun handlePebbleProtocol(frame: QemuFrame): Boolean {
+        // Leftovers of an earlier client's session.
+        if (!opened.isCompleted && frame.payload.firstOrNull() != QemuFraming.PP_OPEN) return true
+        if (frame.seq != 0) {
+            writeFrame(QemuFraming.CHANNEL_ACK, 0, byteArrayOf(frame.seq.toByte()))
+            // A lost acknowledgment gets the frame repeated.
+            if (frame.seq == lastReceivedSeq) return true
+            lastReceivedSeq = frame.seq
+        }
+        when (frame.payload.firstOrNull()) {
+            QemuFraming.PP_OPEN -> opened.complete(Unit)
+            QemuFraming.PP_DATA -> {
+                pebbleProtocolStreams.inboundPPBytes.writeByteArray(frame.payload.copyOfRange(1, frame.payload.size))
+                pebbleProtocolStreams.inboundPPBytes.flush()
+            }
+            QemuFraming.PP_CLOSE -> {
+                logger.i { "the firmware ended the session" }
+                return false
+            }
+        }
+        return true
+    }
+
+    private suspend fun writeLoop() {
         try {
             pebbleProtocolStreams.outboundPPBytes.consumeAsFlow().collect { bytes ->
                 var offset = 0
                 while (offset < bytes.size) {
-                    val end = minOf(offset + QemuFraming.MAX_DATA_LEN, bytes.size)
-                    write.writeFrame(QemuFraming.PROTOCOL_SPP, bytes.copyOfRange(offset, end))
+                    val end = minOf(offset + QemuFraming.MTU - 1, bytes.size)
+                    sendAcked(byteArrayOf(QemuFraming.PP_DATA) + bytes.copyOfRange(offset, end))
                     offset = end
                 }
             }
@@ -123,9 +173,24 @@ internal class QemuTransport(
         }
     }
 
-    private suspend fun ByteWriteChannel.writeFrame(protocol: Int, payload: ByteArray) {
-        writeFully(QemuFraming.frame(protocol, payload))
-        flush()
+    /** The firmware takes one frame at a time: send, and repeat until acknowledged. */
+    private suspend fun sendAcked(payload: ByteArray) {
+        seq = seq % 255 + 1
+        val frameSeq = seq
+        acked.value = null
+        val done = withTimeoutOrNull(SEND_TIMEOUT) {
+            while (true) {
+                writeFrame(QemuFraming.CHANNEL_PP, frameSeq, payload)
+                if (withTimeoutOrNull(RESEND_INTERVAL) { acked.first { it == frameSeq } } != null) break
+            }
+        }
+        if (done == null) throw IllegalStateException("frame $frameSeq not acknowledged")
+    }
+
+    private suspend fun writeFrame(channel: Char, seq: Int, payload: ByteArray) = writeLock.withLock {
+        val channelOut = write ?: throw IllegalStateException("socket closed")
+        channelOut.writeFully(QemuFraming.frame(channel, seq, payload))
+        channelOut.flush()
     }
 
     /**
@@ -133,14 +198,34 @@ internal class QemuTransport(
      * scope is cancelled instead, so whichever of the two loops ends first closes it.
      */
     private fun cleanup() {
+        write = null
+        runCatching { socket?.takeIf { !it.isClosed }?.close() }
+        runCatching { selector?.close() }
+        // Last, so a reconnect doesn't find the single-client console still taken.
         _disconnected.complete(ConnectionFailureReason.SocketDisconnected)
-        socket?.takeIf { !it.isClosed }?.close()
-        socket = null
-        selector?.close()
-        selector = null
     }
 
-    override suspend fun disconnect(): Unit = cleanup()
+    override suspend fun disconnect() {
+        try {
+            if (opened.isCompleted) {
+                withTimeoutOrNull(RESEND_INTERVAL) {
+                    writeFrame(QemuFraming.CHANNEL_PP, 0, byteArrayOf(QemuFraming.PP_CLOSE))
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.d(e) { "session close not sent" }
+        } finally {
+            cleanup()
+        }
+    }
 
     override val disconnected: Deferred<ConnectionFailureReason> = _disconnected
+
+    private companion object {
+        val OPEN_TIMEOUT = 10.seconds
+        val RESEND_INTERVAL = 1.seconds
+        val SEND_TIMEOUT = 20.seconds
+    }
 }
