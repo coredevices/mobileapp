@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.chat
 
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
+import io.rebble.libpebblecommon.LibPebbleAnalytics
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -20,6 +21,8 @@ import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun chatSupported(): Boolean =
@@ -38,15 +41,24 @@ internal class IosChatPlatform(
     private val settings: Settings,
     private val strings: LibPebbleStringsFlow,
     private val scope: LibPebbleCoroutineScope,
+    private val analytics: LibPebbleAnalytics,
 ) : ChatPlatform {
     private val logger = Logger.withTag("IosChatPlatform")
-    private val queue = ShortcutTaskQueue(::postTrigger, ::removeTrigger)
+    private val queue = ShortcutTaskQueue(::postTrigger, ::removeTrigger, analytics)
     private var recheck: Job? = null
     private val _availability = MutableStateFlow(currentAvailability())
     override val availability: StateFlow<ChatAvailability> = _availability.asStateFlow()
 
-    private suspend fun run(op: String, number: String = "", text: String = "", bodyFilter: String = ""): ShortcutResult? =
-        if (chatSupported()) queue.run(op, number, text, bodyFilter) else null
+    private suspend fun run(
+        op: String,
+        number: String = "",
+        text: String = "",
+        bodyFilter: String = "",
+        messageLimit: Int? = null,
+        messagesBefore: Instant? = null,
+        withRecipients: Boolean = false,
+    ): ShortcutResult? =
+        if (chatSupported()) queue.run(op, number, text, bodyFilter, messageLimit, messagesBefore, withRecipients) else null
 
     /** Null if the shortcut didn't answer. */
     private suspend fun ping(pickupWait: Duration): Boolean? {
@@ -97,11 +109,22 @@ internal class IosChatPlatform(
         }
     }
 
-    // A read, so the Messages access prompt comes up during setup.
+    // A read, so the Messages access prompt comes up during setup. Only one message, so a phone with many
+    // conversations can still pass.
     override suspend fun testShortcut(): Boolean {
-        val read = run(ChatShortcutTask.OP_READ)
+        val started = TimeSource.Monotonic.markNow()
+        val read = run(ChatShortcutTask.OP_READ, text = READ_MESSAGES_ONLY, messageLimit = 1)
+        val duration = started.elapsedNow()
         logger.i { "Shortcut read: success=${read?.success} conversations=${read?.conversations?.size} messages=${read?.messages?.size}" }
-        return record(read?.takeIf { it.success }?.let(::isCurrent))
+        val works = read?.takeIf { it.success }?.let(::isCurrent)
+        val result = when {
+            read == null -> "not_picked_up"
+            !read.success -> "failed"
+            works == false -> "outdated"
+            else -> "success"
+        }
+        analytics.logEvent("chat_setup_test", mapOf("result" to result, "duration_ms" to duration.inWholeMilliseconds.toString()))
+        return record(works)
     }
 
     override suspend fun send(number: String, text: String): Boolean {
@@ -110,8 +133,11 @@ internal class IosChatPlatform(
         return result?.success == true
     }
 
-    override suspend fun readMessages(withConversations: Boolean, bodyFilter: String): ShortcutResult? {
-        val result = run(ChatShortcutTask.OP_READ, text = if (withConversations) "" else READ_MESSAGES_ONLY, bodyFilter = bodyFilter)
+    override suspend fun readMessages(bodyFilter: String, before: Instant?, limit: Int?): ShortcutResult? {
+        val result = run(
+            ChatShortcutTask.OP_READ, text = READ_MESSAGES_ONLY, bodyFilter = bodyFilter, messageLimit = limit,
+            messagesBefore = before, withRecipients = true,
+        )
         if (result == null) recheckShortcut()
         return result?.takeIf { it.success }
     }
@@ -169,6 +195,6 @@ internal class IosChatPlatform(
         private val RECHECK_DELAY = 5.seconds
 
         /** Must be at most `SHORTCUT_VERSION` in make_pebble_chat.py; raise both when the app needs a newer shortcut. */
-        private const val MIN_SHORTCUT_VERSION = 3
+        private const val MIN_SHORTCUT_VERSION = 4
     }
 }

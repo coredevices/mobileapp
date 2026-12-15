@@ -1513,6 +1513,6 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_setup_done">Messaging is set up! You can now send iMessages and reply from your watch!</string>
     <string name="chat_shortcut_test">Test messaging</string>
     <string name="chat_shortcut_testing">Testing…</string>
-    <string name="chat_shortcut_working">Working</string>
+    <string name="chat_shortcut_working">Ready to use</string>
     <string name="chat_shortcut_not_working">Not working: check the Pebble Chat shortcut is installed and turned on.</string>
 </resources>

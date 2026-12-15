@@ -8,7 +8,7 @@ Then share the signed shortcut to iCloud and put its link in CHAT_SHORTCUT_URL (
 Read results are lines of fields separated by SEP (lists of handles by PERSON_SEP/KIND_SEP). Fields the
 app doesn't use are left empty, keeping their places:
   conversation: url|guid, (name), (preview), (last active), (read), (attributes), recipients (PERSON_SEP phones KIND_SEP emails)
-  message: (guid), conversation url|guid, conversation name, author, "", body, date, (read), (service)
+  message: (guid), conversation url|guid, conversation name, author, "", body, date, (read), (service), recipients (if the task asks)
 """
 
 import plistlib
@@ -16,7 +16,7 @@ import sys
 import uuid
 
 # Reported with every result. Raise it (and MIN_SHORTCUT_VERSION in IosChatPlatform.kt) when the app needs a newer shortcut.
-SHORTCUT_VERSION = 3
+SHORTCUT_VERSION = 4
 
 OBJ_REPL = "\ufffc"
 SEP = "\u001f"
@@ -120,7 +120,7 @@ def gettext(parts):
     return {"WFWorkflowActionIdentifier": "is.workflow.actions.gettext", "WFWorkflowActionParameters": {"UUID": uid(), "WFTextActionText": text(parts)}}
 
 
-def find(entity, sort_property, limit, body_contains=None):
+def find(entity, sort_property, limit, templates):
     u = uid()
     params = {
         "UUID": u,
@@ -128,22 +128,16 @@ def find(entity, sort_property, limit, body_contains=None):
         "WFContentItemSortProperty": sort_property,
         "WFContentItemSortOrder": "Latest First",
         "WFContentItemLimitEnabled": True,
-        "WFContentItemLimitNumber": limit,
-    }
-    if body_contains:
-        params["WFContentItemFilter"] = {
+        "WFContentItemLimitNumber": attachment(limit),
+        "WFContentItemFilter": {
             "Value": {
                 "WFActionParameterFilterPrefix": 1,
-                "WFActionParameterFilterTemplates": [{
-                    "Operator": CONTAINS,
-                    "Values": {"Unit": 4, "String": token(body_contains)},
-                    "Removable": True,
-                    "Property": "body",
-                }],
+                "WFActionParameterFilterTemplates": [dict(t, Removable=True) for t in templates],
                 "WFContentPredicateBoundedDate": False,
             },
             "WFSerializationType": "WFContentPredicateTableTemplate",
-        }
+        },
+    }
     return u, {"WFWorkflowActionIdentifier": f"com.apple.MobileSMS.{entity}", "WFWorkflowActionParameters": params}
 
 
@@ -154,22 +148,33 @@ def set_variable(name, value):
     }
 
 
+def recipient_actions(recipients):
+    """One PERSON_SEP phones KIND_SEP emails per recipient; returns (end uuid, actions)."""
+    # Contact coercion only on one conversation's recipients at a time: iOS stops sharing contacts past 20 items.
+    def handles(r):
+        def kind(name):
+            return item(r, ["person", coerce("WFContactContentItem"), {"Type": "WFPropertyVariableAggrandizement", "PropertyName": name}])
+        return [gettext([PERSON_SEP, kind("Phone Numbers"), KIND_SEP, kind("Email Addresses")])]
+
+    _, end, actions = repeat(recipients, handles)
+    return end, actions
+
+
 # A read task's text when it needs no conversations (READ_MESSAGES_ONLY in IosChatPlatform.kt).
 READ_MESSAGES_ONLY = "messages"
 
 
 def read_actions(task_uuid):
-    """The 10 latest conversations (unless the task says messages only) and 50 latest messages (those containing the task's bodyFilter, if set), as lines (see the module docstring)."""
-    u_convs, find_convs = find("ConversationEntity", "dateLastActive", 10)
+    """The task's latest conversations (unless it says messages only) and messages, as lines (see the module docstring); the limits and filters come from the task (ChatShortcutTask)."""
+    # Only filters on properties Spotlight indexes keep the query cheap; anything else loads every item.
+    u_convs, find_convs = find("ConversationEntity", "dateLastActive", task_property(task_uuid, "conversationLimit"), [{
+        "Operator": IS_IN_THE_LAST,
+        "Values": {"Unit": DAYS, "Number": attachment(task_property(task_uuid, "conversationDays"))},
+        "Property": "dateLastActive",
+    }])
 
     def conversation(c):
-        # Contact coercion only on these few recipients: iOS stops sharing contacts past 20 items.
-        def handles(r):
-            def kind(name):
-                return item(r, ["person", coerce("WFContactContentItem"), {"Type": "WFPropertyVariableAggrandizement", "PropertyName": name}])
-            return [gettext([PERSON_SEP, kind("Phone Numbers"), KIND_SEP, kind("Email Addresses")])]
-
-        _, r_end, recipients = repeat(item(c, "recipients", as_text=False), handles)
+        r_end, recipients = recipient_actions(item(c, "recipients", as_text=False))
         return [
             *recipients,
             gettext([
@@ -181,14 +186,18 @@ def read_actions(task_uuid):
 
     _, convs_end, convs = repeat(output(u_convs, "Conversation"), conversation)
     body_filter = task_property(task_uuid, "bodyFilter")
-    u_filtered, find_filtered = find("MessageEntity", "date", 50, body_contains=body_filter)
-    u_all, find_all = find("MessageEntity", "date", 50)
+    message_limit = task_property(task_uuid, "messageLimit")
+    before = {"Operator": IS_BEFORE, "Values": {"Date": attachment(task_property(task_uuid, "messagesBefore"))}, "Property": "date"}
+    contains = {"Operator": CONTAINS, "Values": {"Unit": 4, "String": token(body_filter)}, "Property": "body"}
+    u_filtered, find_filtered = find("MessageEntity", "date", message_limit, [contains, before])
+    u_all, find_all = find("MessageEntity", "date", message_limit, [before])
     find_msgs = conditional(body_filter, HAS_ANY_VALUE,
                             [find_filtered, set_variable("Messages", output(u_filtered, "Messages"))],
                             [find_all, set_variable("Messages", output(u_all, "Messages"))])
 
     def message(m):
-        return [gettext([
+        r_end, recipients = recipient_actions(item(m, ["conversation", "recipients"], as_text=False))
+        return [*conditional(task_property(task_uuid, "withRecipients"), GREATER_THAN, recipients, number=0), gettext([
             SEP,
             item(m, ["conversation", coerce("WFURLContentItem")]), "|", item(m, ["conversation", "conversationGUID"]), SEP,
             item(m, ["conversation", "displayName"]), SEP,
@@ -196,7 +205,8 @@ def read_actions(task_uuid):
             "", SEP,
             item(m, "body"), SEP,
             item(m, "date", iso_date=True), SEP,
-            SEP,
+            SEP, SEP,
+            output(r_end, "Repeat Results", as_text=True),
         ])]
 
     _, msgs_end, msgs = repeat({"Type": "Variable", "VariableName": "Messages"}, message)
@@ -216,16 +226,22 @@ def token(v):
 
 IS = 4
 IS_NOT = 5
+GREATER_THAN = 2
 CONTAINS = 99
+IS_BEFORE = 0
+IS_IN_THE_LAST = 1001
+DAYS = 16  # NSCalendarUnitDay
 HAS_ANY_VALUE = 100
 
 
-def conditional(v, condition, then, otherwise=None, value=None):
-    """If [v condition value] then, else otherwise (no Otherwise branch when None)."""
+def conditional(v, condition, then, otherwise=None, value=None, number=None):
+    """If [v condition value/number] then, else otherwise (no Otherwise branch when None)."""
     g = uid()
     params = {"GroupingIdentifier": g, "WFControlFlowMode": 0, "WFCondition": condition, "WFInput": {"Type": "Variable", "Variable": attachment(v)}}
     if value is not None:
         params["WFConditionalActionString"] = value
+    if number is not None:
+        params["WFNumberValue"] = number
 
     def mode(m):
         return {"WFWorkflowActionIdentifier": "is.workflow.actions.conditional", "WFWorkflowActionParameters": {"GroupingIdentifier": g, "WFControlFlowMode": m}}

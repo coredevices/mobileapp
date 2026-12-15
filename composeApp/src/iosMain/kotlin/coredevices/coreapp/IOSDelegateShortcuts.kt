@@ -27,7 +27,10 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.koin.core.component.inject
 import platform.Foundation.NSData
+import platform.Foundation.NSDate
 import platform.Foundation.create
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.distantFuture
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 import kotlin.time.Clock
@@ -387,13 +390,38 @@ object IOSDelegateShortcuts : KoinComponent {
 
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("IOSChatShortcutTask")
-    data class IOSChatShortcutTask(val id: String, val op: String, val number: String, val text: String, val bodyFilter: String)
+    data class IOSChatShortcutTask(
+        val id: String,
+        val op: String,
+        val number: String,
+        val text: String,
+        val bodyFilter: String,
+        val conversationDays: Int,
+        val conversationLimit: Int,
+        val messageLimit: Int,
+        val messagesBefore: NSDate,
+        val withRecipients: Boolean,
+    )
 
     /** Called by the Pebble Chat shortcut for the task that triggered it; null if there's none. */
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("takeChatShortcutTask")
     fun takeChatShortcutTask(): IOSChatShortcutTask? =
-        get<LibPebble>().takeChatShortcutTask()?.let { IOSChatShortcutTask(it.id, it.op, it.number, it.text, it.bodyFilter) }
+        get<LibPebble>().takeChatShortcutTask()?.let {
+            IOSChatShortcutTask(
+                id = it.id,
+                op = it.op,
+                number = it.number,
+                text = it.text,
+                bodyFilter = it.bodyFilter,
+                conversationDays = it.conversationWindow.inWholeDays.toInt(),
+                conversationLimit = it.conversationLimit,
+                messageLimit = it.messageLimit,
+                messagesBefore = it.messagesBefore?.let { before -> NSDate.dateWithTimeIntervalSince1970(before.epochSeconds.toDouble()) }
+                    ?: NSDate.distantFuture,
+                withRecipients = it.withRecipients,
+            )
+        }
 
     @OptIn(ExperimentalObjCName::class)
     @ObjCName("reportChatShortcutResult")

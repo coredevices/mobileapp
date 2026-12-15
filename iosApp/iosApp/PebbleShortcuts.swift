@@ -603,17 +603,31 @@ struct PebbleChatTaskEntity: AppEntity {
     @Property(title: "Number") var number: String
     @Property(title: "Text") var text: String
     @Property(title: "Body Filter") var bodyFilter: String
+    @Property(title: "Conversation Days") var conversationDays: Int
+    @Property(title: "Conversation Limit") var conversationLimit: Int
+    @Property(title: "Message Limit") var messageLimit: Int
+    @Property(title: "Messages Before") var messagesBefore: Date
+    @Property(title: "With Recipients") var withRecipients: Int
 
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(op)")
     }
 
-    init(id: String = "", op: String = "none", number: String = "", text: String = "", bodyFilter: String = "") {
+    init(
+        id: String = "", op: String = "none", number: String = "", text: String = "", bodyFilter: String = "",
+        conversationDays: Int = 0, conversationLimit: Int = 0, messageLimit: Int = 0, messagesBefore: Date = .distantFuture,
+        withRecipients: Int = 0
+    ) {
         self.taskId = id
         self.op = op
         self.number = number
         self.text = text
         self.bodyFilter = bodyFilter
+        self.conversationDays = conversationDays
+        self.conversationLimit = conversationLimit
+        self.messageLimit = messageLimit
+        self.messagesBefore = messagesBefore
+        self.withRecipients = withRecipients
     }
 }
 
@@ -632,7 +646,12 @@ struct GetPebbleChatTaskIntent: AppIntent {
         guard let task = IOSDelegateShortcuts.shared.takeChatShortcutTask() else {
             return .result(value: PebbleChatTaskEntity())
         }
-        return .result(value: PebbleChatTaskEntity(id: task.id, op: task.op, number: task.number, text: task.text, bodyFilter: task.bodyFilter))
+        return .result(value: PebbleChatTaskEntity(
+            id: task.id, op: task.op, number: task.number, text: task.text, bodyFilter: task.bodyFilter,
+            conversationDays: Int(task.conversationDays), conversationLimit: Int(task.conversationLimit),
+            messageLimit: Int(task.messageLimit), messagesBefore: task.messagesBefore,
+            withRecipients: task.withRecipients ? 1 : 0
+        ))
     }
 }
 

@@ -1,12 +1,14 @@
 package io.rebble.libpebblecommon.chat
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleAnalytics
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
@@ -22,6 +24,7 @@ internal data class ShortcutResult(
 internal class ShortcutTaskQueue(
     private val postTrigger: (taskId: String) -> Unit,
     private val removeTrigger: (taskId: String) -> Unit,
+    private val analytics: LibPebbleAnalytics,
     private val pickupWait: Duration = 4.seconds,
     private val resultWait: Duration = 30.seconds,
 ) {
@@ -41,9 +44,15 @@ internal class ShortcutTaskQueue(
         number: String = "",
         text: String = "",
         bodyFilter: String = "",
+        messageLimit: Int? = null,
+        messagesBefore: Instant? = null,
+        withRecipients: Boolean = false,
         pickupWait: Duration = this.pickupWait,
     ): ShortcutResult? {
-        val pending = Pending(ChatShortcutTask(Uuid.random().toString(), op, number, text, bodyFilter))
+        val task = ChatShortcutTask(
+            Uuid.random().toString(), op, number, text, bodyFilter, messagesBefore = messagesBefore, withRecipients = withRecipients,
+        )
+        val pending = Pending(if (messageLimit != null) task.copy(messageLimit = messageLimit) else task)
         val started = TimeSource.Monotonic.markNow()
         synchronized(lock) { queue.addLast(pending) }
         try {
@@ -56,10 +65,20 @@ internal class ShortcutTaskQueue(
             if (!pickedUp && synchronized(lock) { queue.remove(pending) }) {
                 removeTrigger(pending.task.id)
                 logger.w { "Shortcut didn't pick up $op" }
+                analytics.incrementHeartbeatCounter("chat_shortcut.$op.not_picked_up")
                 return null
             }
             logger.d { "Shortcut picked up $op after ${started.elapsedNow()}" }
+            analytics.recordHeartbeatDuration("chat_shortcut.$op.pickup", started.elapsedNow())
+            val pickedUpAt = TimeSource.Monotonic.markNow()
             val result = withTimeoutOrNull(resultWait) { pending.result.await() }
+            if (result != null) analytics.recordHeartbeatDuration("chat_shortcut.$op.run", pickedUpAt.elapsedNow())
+            val outcome = when (result?.success) {
+                true -> "success"
+                false -> "failed"
+                null -> "timeout"
+            }
+            analytics.incrementHeartbeatCounter("chat_shortcut.$op.$outcome")
             logger.d {
                 "Shortcut $op done after ${started.elapsedNow()}: success=${result?.success} " +
                     "conversations=${result?.conversations?.size} messages=${result?.messages?.size}"

@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
@@ -84,6 +85,7 @@ private class CountingAnalytics : LibPebbleAnalytics {
     override fun incrementHeartbeatCounter(name: String) {
         counters += name
     }
+    override fun recordHeartbeatDuration(name: String, duration: Duration) {}
 }
 
 private val ARGS = JsonObject(mapOf("what" to JsonPrimitive("thing")))

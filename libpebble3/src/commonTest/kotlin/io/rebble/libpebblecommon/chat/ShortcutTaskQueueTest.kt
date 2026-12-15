@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.chat
 
+import io.rebble.libpebblecommon.LibPebbleAnalytics
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -8,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class ShortcutTaskQueueTest {
@@ -15,7 +17,8 @@ class ShortcutTaskQueueTest {
     private val removed = mutableListOf<String>()
     private val triggers get() = posted.size
     private val removals get() = removed.size
-    private val queue = ShortcutTaskQueue(postTrigger = { posted += it }, removeTrigger = { removed += it })
+    private val analytics = RecordingAnalytics()
+    private val queue = ShortcutTaskQueue(postTrigger = { posted += it }, removeTrigger = { removed += it }, analytics = analytics)
 
     @Test
     fun pickedUpAndReported() = runTest {
@@ -30,6 +33,20 @@ class ShortcutTaskQueueTest {
         assertEquals(reported, result.await())
         assertEquals(1, triggers)
         assertEquals(1, removals)
+        assertEquals(listOf("chat_shortcut.send.success"), analytics.counters)
+        assertEquals(listOf("chat_shortcut.send.pickup", "chat_shortcut.send.run"), analytics.durations)
+    }
+
+    @Test
+    fun reportedFailure() = runTest {
+        val result = async { queue.run(ChatShortcutTask.OP_READ, messageLimit = 1) }
+        runCurrent()
+        val task = queue.take()!!
+        assertEquals(1, task.messageLimit)
+        queue.report(task.id, ShortcutResult(success = false, shortcutVersion = 1))
+        assertFalse(result.await()!!.success)
+        assertEquals(listOf("chat_shortcut.read.failed"), analytics.counters)
+        assertEquals(listOf("chat_shortcut.read.pickup", "chat_shortcut.read.run"), analytics.durations)
     }
 
     @Test
@@ -40,6 +57,8 @@ class ShortcutTaskQueueTest {
         assertEquals(2, triggers)
         assertEquals(1, removals)
         assertNull(queue.take())
+        assertEquals(listOf("chat_shortcut.ping.not_picked_up"), analytics.counters)
+        assertEquals(emptyList(), analytics.durations)
     }
 
     @Test
@@ -69,6 +88,8 @@ class ShortcutTaskQueueTest {
         advanceTimeBy(31.seconds)
         assertFalse(result.await()!!.success)
         queue.report(task.id, ShortcutResult(success = true, shortcutVersion = 1))
+        assertEquals(listOf("chat_shortcut.send.timeout"), analytics.counters)
+        assertEquals(listOf("chat_shortcut.send.pickup"), analytics.durations)
     }
 
     @Test
@@ -90,5 +111,17 @@ class ShortcutTaskQueueTest {
     @Test
     fun emptyQueue() {
         assertNull(queue.take())
+    }
+}
+
+private class RecordingAnalytics : LibPebbleAnalytics {
+    val counters = mutableListOf<String>()
+    val durations = mutableListOf<String>()
+    override fun logEvent(name: String, parameters: Map<String, String>) {}
+    override fun incrementHeartbeatCounter(name: String) {
+        counters += name
+    }
+    override fun recordHeartbeatDuration(name: String, duration: Duration) {
+        durations += name
     }
 }

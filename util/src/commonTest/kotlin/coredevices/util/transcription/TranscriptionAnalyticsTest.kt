@@ -18,6 +18,7 @@ private class RecordingAnalytics : CoreAnalytics {
     override fun updateRingLifetimeCollectionCount(serial: String, count: Int) {}
     override fun updateRingBatteryVoltage(voltageMilliV: Int) {}
     override fun incrementHeartbeatCounter(name: String) {}
+    override fun recordHeartbeatDuration(name: String, duration: Duration) {}
 }
 
 class TranscriptionAnalyticsTest {

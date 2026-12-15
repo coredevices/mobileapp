@@ -149,6 +149,11 @@ class PebbleAppDelegate(
                 }
             }
             GlobalScope.launch {
+                libPebble.heartbeatDurations.collect {
+                    analytics.recordHeartbeatDuration(it.name, it.duration)
+                }
+            }
+            GlobalScope.launch {
                 libPebble.watches.mapNotNull { watches ->
                     watches.maxByOrNull { if (it is KnownPebbleDevice) it.lastConnected.epochSeconds else 0 }
                 }.filterIsInstance<KnownPebbleDevice>().distinctUntilChanged().collect { device ->

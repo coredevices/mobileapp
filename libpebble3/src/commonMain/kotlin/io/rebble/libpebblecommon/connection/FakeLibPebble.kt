@@ -428,6 +428,8 @@ public class FakeLibPebble : LibPebble {
         get() = flow { }
     override val heartbeatCounterIncrements: Flow<String>
         get() = flow { }
+    override val heartbeatDurations: Flow<HeartbeatDuration>
+        get() = flow { }
     override val healthSettings: Flow<HealthSettings>
         get() = flow { emit(HealthSettings(
             heightMm = 1700,

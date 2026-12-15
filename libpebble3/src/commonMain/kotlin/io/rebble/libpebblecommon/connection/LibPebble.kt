@@ -341,9 +341,15 @@ public data class AnalyticsEvent internal constructor(
     val parameters: Map<String, String>,
 )
 
+public data class HeartbeatDuration internal constructor(
+    val name: String,
+    val duration: Duration,
+)
+
 public interface AnalyticsEvents {
     public val analyticsEvents: Flow<AnalyticsEvent>
     public val heartbeatCounterIncrements: Flow<String>
+    public val heartbeatDurations: Flow<HeartbeatDuration>
 }
 
 public interface WatchPrefs {

@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
+import coredevices.analytics.CoreAnalytics
 import coredevices.pebble.rememberLibPebble
 import coredevices.ui.PebbleElevatedButton
 import io.rebble.libpebblecommon.chat.ChatAvailability
@@ -43,9 +45,10 @@ import coreapp.util.generated.resources.ok
 import coreapp.util.generated.resources.skip
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /** The current SHORTCUT_VERSION from make_pebble_chat.py. Share a new link when the version changes. */
-private const val CHAT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/b942492053f34ee6aabe412ad22ac28e"
+private const val CHAT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/eb5a4122fa16485cb0ceeb06ee50fa5c"
 private const val CHAT_SHORTCUT_OPEN_URL = "shortcuts://automations"
 private const val SHORTCUTS_URL = "shortcuts://"
 private const val HAS_SEEN_CHAT_SETUP_SETTINGS_KEY = "hasSeenChatSetup"
@@ -68,6 +71,10 @@ fun ChatSetupDialog(onDismissRequest: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val chatAvailability by libPebble.chatAvailability.collectAsState()
+    val analytics: CoreAnalytics = koinInject()
+    LaunchedEffect(Unit) {
+        analytics.logEvent("chat_setup_opened", mapOf("availability" to chatAvailability.name))
+    }
     var testing by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }

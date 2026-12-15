@@ -28,6 +28,7 @@ interface CoreAnalytics {
     fun updateRingLifetimeCollectionCount(serial: String, count: Int)
     fun updateRingBatteryVoltage(voltageMilliV: Int)
     fun incrementHeartbeatCounter(name: String)
+    fun recordHeartbeatDuration(name: String, duration: Duration)
 }
 
 expect fun createAnalyticsCache(): Settings
@@ -39,6 +40,16 @@ private const val KEY_RING_LIFETIME_COLLECTION_COUNT_SERIAL = "coreanalytics_rin
 private const val KEY_RING_BATTERY_VOLTAGE = "coreanalytics_ring_battery_voltage"
 private const val KEY_HEARTBEAT_COUNTER_PREFIX = "coreanalytics_counter_"
 private const val KEY_HEARTBEAT_COUNTER_START_TIMESTAMP = "coreanalytics_counter_start_timestamp"
+private const val KEY_HEARTBEAT_DURATION_COUNT_PREFIX = "coreanalytics_duration_count_"
+private const val KEY_HEARTBEAT_DURATION_TOTAL_PREFIX = "coreanalytics_duration_total_ms_"
+private const val KEY_HEARTBEAT_DURATION_MIN_PREFIX = "coreanalytics_duration_min_ms_"
+private const val KEY_HEARTBEAT_DURATION_MAX_PREFIX = "coreanalytics_duration_max_ms_"
+private val HEARTBEAT_DURATION_PREFIXES = listOf(
+    KEY_HEARTBEAT_DURATION_COUNT_PREFIX,
+    KEY_HEARTBEAT_DURATION_TOTAL_PREFIX,
+    KEY_HEARTBEAT_DURATION_MIN_PREFIX,
+    KEY_HEARTBEAT_DURATION_MAX_PREFIX,
+)
 private const val KEY_LAST_HEARTBEAT_TIMESTAMP = "coreanalytics_last_heartbeat_timestamp"
 
 /** Counters reset on every heartbeat; these are always reported, as 0 if untouched, and any other counter when it was. */
@@ -119,6 +130,7 @@ class RealCoreAnalytics(
                         }
                     )
                 } +
+                heartbeatDurationMetrics() +
                 sourceMetrics
         logger.d { "processHeartbeat: $heartbeatMetrics" }
         withContext(Dispatchers.IO) {
@@ -129,6 +141,7 @@ class RealCoreAnalytics(
             cache.remove(KEY_RING_BATTERY_VOLTAGE)
             cache.remove(KEY_HEARTBEAT_COUNTER_START_TIMESTAMP)
             heartbeatCounterNames().forEach { cache.remove(KEY_HEARTBEAT_COUNTER_PREFIX + it) }
+            heartbeatDurationNames().forEach { name -> HEARTBEAT_DURATION_PREFIXES.forEach { cache.remove(it + name) } }
             cache[KEY_LAST_HEARTBEAT_TIMESTAMP] = now.toEpochMilliseconds()
         }
         logEvent("heartbeat", heartbeatMetrics.associate { it.name to it.value })
@@ -171,6 +184,36 @@ class RealCoreAnalytics(
         }
         val key = KEY_HEARTBEAT_COUNTER_PREFIX + name
         cache[key] = cache.getInt(key, 0) + 1
+    }
+
+    /** Reported as [name].count, .total_ms, .min_ms and .max_ms, only when something was recorded since the last heartbeat. */
+    override fun recordHeartbeatDuration(name: String, duration: Duration) {
+        if (cache.getLong(KEY_HEARTBEAT_COUNTER_START_TIMESTAMP, -1L) == -1L) {
+            cache[KEY_HEARTBEAT_COUNTER_START_TIMESTAMP] = clock.now().toEpochMilliseconds()
+        }
+        val ms = duration.inWholeMilliseconds
+        val count = cache.getInt(KEY_HEARTBEAT_DURATION_COUNT_PREFIX + name, 0)
+        cache[KEY_HEARTBEAT_DURATION_TOTAL_PREFIX + name] = cache.getLong(KEY_HEARTBEAT_DURATION_TOTAL_PREFIX + name, 0L) + ms
+        cache[KEY_HEARTBEAT_DURATION_MIN_PREFIX + name] =
+            if (count == 0) ms else minOf(ms, cache.getLong(KEY_HEARTBEAT_DURATION_MIN_PREFIX + name, ms))
+        cache[KEY_HEARTBEAT_DURATION_MAX_PREFIX + name] = maxOf(ms, cache.getLong(KEY_HEARTBEAT_DURATION_MAX_PREFIX + name, 0L))
+        cache[KEY_HEARTBEAT_DURATION_COUNT_PREFIX + name] = count + 1
+    }
+
+    private fun heartbeatDurationNames(): Set<String> = cache.keys
+        .filter { it.startsWith(KEY_HEARTBEAT_DURATION_COUNT_PREFIX) }
+        .map { it.removePrefix(KEY_HEARTBEAT_DURATION_COUNT_PREFIX) }
+        .toSet()
+
+    private suspend fun heartbeatDurationMetrics(): List<HeartbeatMetric> = withContext(Dispatchers.IO) {
+        heartbeatDurationNames().flatMap { name ->
+            listOf(
+                HeartbeatMetric("$name.count", cache.getInt(KEY_HEARTBEAT_DURATION_COUNT_PREFIX + name, 0)),
+                HeartbeatMetric("$name.total_ms", cache.getLong(KEY_HEARTBEAT_DURATION_TOTAL_PREFIX + name, 0L)),
+                HeartbeatMetric("$name.min_ms", cache.getLong(KEY_HEARTBEAT_DURATION_MIN_PREFIX + name, 0L)),
+                HeartbeatMetric("$name.max_ms", cache.getLong(KEY_HEARTBEAT_DURATION_MAX_PREFIX + name, 0L)),
+            )
+        }
     }
 
     private fun heartbeatCounterNames(): Set<String> = HEARTBEAT_COUNTERS.toSet() +

@@ -19,10 +19,17 @@ internal object MessagesReplyMatcher {
     private val PHONE = Regex("^\\+?[0-9 ().-]{5,}$")
     private val EMAIL = Regex("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$")
 
-    private val MAX_TIME_DIFFERENCE = 2.minutes
+    val MAX_TIME_DIFFERENCE = 2.minutes
     private const val BODY_FILTER_LENGTH = 40
 
-    private data class Message(val conversation: String, val conversationName: String, val author: String, val body: String, val date: Instant?)
+    private data class Message(
+        val conversation: String,
+        val conversationName: String,
+        val author: String,
+        val body: String,
+        val date: Instant?,
+        val recipients: String,
+    )
 
     private fun parse(messages: List<String>) = messages.mapNotNull { line ->
         val f = line.split(SEP)
@@ -32,6 +39,7 @@ internal object MessagesReplyMatcher {
             author = f[3],
             body = f[5],
             date = runCatching { Instant.parse(f[6].trim()) }.getOrNull(),
+            recipients = f.getOrElse(9) { "" },
         )
     }
 
@@ -42,7 +50,6 @@ internal object MessagesReplyMatcher {
         body: String?,
         notifiedAt: Instant,
         messages: List<String>,
-        conversations: List<String>,
     ): String {
         val notificationBody = body?.let(::normalised).orEmpty()
         val parsed = parse(messages)
@@ -52,7 +59,7 @@ internal object MessagesReplyMatcher {
         return "group=${group != null} messages=${messages.size} parsed=${parsed.size} dated=${parsed.count { it.date != null }} " +
             "sameTime=${sameTime.size} sameBody=${sameBody.size} " +
             "sameConversation=${sameConversation.size} conversations=${sameConversation.map { it.conversation }.distinct().size} " +
-            "recipients=${sameConversation.map { recipients(it.conversation, group != null, conversations)?.size }}"
+            "recipients=${sameConversation.map { recipients(it, group != null)?.size }}"
     }
 
     /**
@@ -66,21 +73,19 @@ internal object MessagesReplyMatcher {
         body: String?,
         notifiedAt: Instant,
         messages: List<String>,
-        conversations: List<String>,
     ): List<String>? {
         val notificationBody = body?.let(::normalised)?.takeIf { it.isNotEmpty() } ?: return null
-        val conversation = parse(messages)
+        val message = parse(messages)
             .filter { closeInTime(notifiedAt, it.date) }
             .filter { bodiesMatch(notificationBody, normalised(it.body)) }
             .filter { if (group == null) it.conversationName == sender else it.author == sender && it.conversationName == group }
-            .map { it.conversation }
-            .distinct()
+            .distinctBy { it.conversation }
             .singleOrNull() ?: return null
-        return recipients(conversation, group != null, conversations)
+        return recipients(message, group != null)
     }
 
-    private fun recipients(key: String, group: Boolean, conversations: List<String>): List<String>? =
-        if (group) groupHandles(key, conversations) else oneToOneHandle(key)?.let(::listOf)
+    private fun recipients(message: Message, group: Boolean): List<String>? =
+        if (group) groupHandles(message.conversation, message.recipients) else oneToOneHandle(message.conversation)?.let(::listOf)
 
     /** `sms://open?address(es)=<handle>|<guid>`: the handle when the conversation has exactly one other person. */
     internal fun oneToOneHandle(rawKey: String): String? {
@@ -98,18 +103,17 @@ internal object MessagesReplyMatcher {
     }
 
     /**
-     * Everyone in a group conversation: its `addresses=` list, else one handle per person in its
-     * conversation line's recipients (first phone number, else first email).
+     * Everyone in a group conversation: its `addresses=` list, else one handle per person in [recipients]
+     * (first phone number, else first email).
      */
-    internal fun groupHandles(rawKey: String, conversations: List<String>): List<String>? {
+    internal fun groupHandles(rawKey: String, recipients: String): List<String>? {
         val key = clean(rawKey)
         if (oneToOneHandle(key) != null) return null
         ADDRESSES.find(key.substringBefore('|'))?.groupValues?.get(1)?.takeIf { it.isNotEmpty() }?.let { addresses ->
             val handles = addresses.decodeURLPart().split(',').map { it.trim() }
             return handles.takeIf { it.size >= 2 && it.all(::isHandle) }
         }
-        val line = conversations.map { it.split(SEP) }.singleOrNull { it.size >= 7 && clean(it[0]) == key } ?: return null
-        val people = line[6].split(PERSON_SEP).drop(1)
+        val people = recipients.split(PERSON_SEP).drop(1)
         val handles = people.map { person ->
             val phones = person.substringBefore(KIND_SEP).lines().map { it.trim() }.filter { it.isNotEmpty() }
             val emails = person.substringAfter(KIND_SEP, "").lines().map { it.trim() }.filter { it.isNotEmpty() }

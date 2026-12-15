@@ -14,13 +14,10 @@ class MessagesReplyMatcherTest {
         listOf("guid", conversation, name, "author", "", body, date, "0", "iMessage").joinToString(sep)
 
     private fun oneToOne(sender: String, body: String?, messages: List<String>) =
-        MessagesReplyMatcher.replyRecipients(sender, null, body, notifiedAt, messages, emptyList())?.single()
+        MessagesReplyMatcher.replyRecipients(sender, null, body, notifiedAt, messages)?.single()
 
-    private fun groupMessage(conversation: String, groupName: String, author: String, body: String) =
-        listOf("guid", conversation, groupName, author, "", body, "2026-12-07T10:00:00Z", "0", "iMessage").joinToString(sep)
-
-    private fun conversationLine(key: String, name: String, recipients: String) =
-        listOf(key, name, "preview", "2026-12-07T10:00:00Z", "0", "", recipients).joinToString(sep)
+    private fun groupMessage(conversation: String, groupName: String, author: String, body: String, recipients: String = "") =
+        listOf("guid", conversation, groupName, author, "", body, "2026-12-07T10:00:00Z", "0", "iMessage", recipients).joinToString(sep)
 
     private val alex = "sms://open?addresses=%2B14155550101|iMessage;-;+14155550101"
     private val sam = "sms://open?addresses=sam%40example.com|"
@@ -124,7 +121,6 @@ class MessagesReplyMatcherTest {
             body = "hi all",
             notifiedAt = notifiedAt,
             messages = listOf(groupMessage(group, "Friends", "Alex", "hi all")),
-            conversations = emptyList(),
         )
         assertEquals(listOf("+14155550101", "+14155550102"), recipients)
     }
@@ -138,8 +134,7 @@ class MessagesReplyMatcherTest {
             group = "Friends",
             body = "hi all",
             notifiedAt = notifiedAt,
-            messages = listOf(groupMessage(key, "Friends", "Alex", "hi all")),
-            conversations = listOf(conversationLine(key, "Friends", people)),
+            messages = listOf(groupMessage(key, "Friends", "Alex", "hi all", people)),
         )
         assertEquals(listOf("+14155550101", "sam@example.com"), recipients)
     }
@@ -147,14 +142,14 @@ class MessagesReplyMatcherTest {
     @Test
     fun groupNeedsMatchingNameAndAuthor() {
         val messages = listOf(groupMessage(group, "Friends", "Alex", "hi all"))
-        assertNull(MessagesReplyMatcher.replyRecipients("Sam", "Friends", "hi all", notifiedAt, messages, emptyList()))
-        assertNull(MessagesReplyMatcher.replyRecipients("Alex", "Family", "hi all", notifiedAt, messages, emptyList()))
+        assertNull(MessagesReplyMatcher.replyRecipients("Sam", "Friends", "hi all", notifiedAt, messages))
+        assertNull(MessagesReplyMatcher.replyRecipients("Alex", "Family", "hi all", notifiedAt, messages))
     }
 
     @Test
     fun groupNotificationNeverGoesToOneToOne() {
         val messages = listOf(groupMessage(alex, "Friends", "Alex", "hi all"))
-        assertNull(MessagesReplyMatcher.replyRecipients("Alex", "Friends", "hi all", notifiedAt, messages, emptyList()))
+        assertNull(MessagesReplyMatcher.replyRecipients("Alex", "Friends", "hi all", notifiedAt, messages))
     }
 
     @Test
