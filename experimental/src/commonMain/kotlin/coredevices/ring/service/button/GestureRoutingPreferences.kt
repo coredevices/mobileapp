@@ -120,6 +120,7 @@ private fun GestureDestination.encode(): String = when (this) {
     is GestureDestination.AgentPlugin -> AGENT_PLUGIN_PREFIX + providerId
     GestureDestination.Webhook -> "webhook"
     GestureDestination.AgentCommand -> "agent_command"
+    GestureDestination.CopyToClipboard -> "copy_to_clipboard"
     GestureDestination.Nothing -> "nothing"
 }
 
@@ -136,6 +137,7 @@ private fun decodeDestination(raw: String): GestureDestination? = when {
         raw.removePrefix(AGENT_PLUGIN_PREFIX).takeIf { it.isNotBlank() }?.let { GestureDestination.AgentPlugin(it) }
     raw == "webhook" -> GestureDestination.Webhook
     raw == "agent_command" -> GestureDestination.AgentCommand
+    raw == "copy_to_clipboard" -> GestureDestination.CopyToClipboard
     raw == "nothing" -> GestureDestination.Nothing
     else -> null
 }
