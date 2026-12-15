@@ -56,4 +56,28 @@ class NotificationSenderTest {
     fun nothingKnownIsNull() {
         assertNull(selectSender(conversationTitle = null, isGroupConversation = false, newestIncomingSender = null))
     }
+
+    @Test
+    fun longGroupSenderIsShortenedSoPersonFits() {
+        val sender = "Quiet Lakeside & Friends #garden-dev-updates-channel-xx"
+        val short = "Quiet Lakeside & Friends #garden-dev-…"
+        assertEquals("$short: QuillFernbright" to short, fitGroupTitle("$sender: QuillFernbright", sender))
+        // Same Sender for every person in the chat, so the watch history keeps them together
+        assertEquals("$short: Al" to short, fitGroupTitle("$sender: Al", sender))
+    }
+
+    @Test
+    fun longSenderIsShortenedTheSameWayInEveryTitle() {
+        val sender = "Quiet Lakeside & Friends #garden-dev-updates-channel-xx"
+        val short = "Quiet Lakeside & Friends #garden-dev-…"
+        assertEquals(short to short, fitGroupTitle(sender, sender))
+        assertEquals("Ping" to short, fitGroupTitle("Ping", sender))
+    }
+
+    @Test
+    fun shortSendersAreUnchanged() {
+        assertEquals("Friends: Bob" to "Friends", fitGroupTitle("Friends: Bob", "Friends"))
+        assertEquals("Bob" to "Friends", fitGroupTitle("Bob", "Friends"))
+        assertEquals("Bob" to null, fitGroupTitle("Bob", null))
+    }
 }
