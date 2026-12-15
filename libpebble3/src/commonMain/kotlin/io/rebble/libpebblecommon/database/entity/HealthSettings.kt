@@ -10,6 +10,8 @@ import io.rebble.libpebblecommon.database.dao.BlobDbItem
 import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.database.entity.ActivityPrefsValue.Companion.asBytes
 import io.rebble.libpebblecommon.database.entity.ActivityPrefsValue.Companion.encodeToString
+import io.rebble.libpebblecommon.database.entity.BloodOxygenPreferencesValue.Companion.asBytes
+import io.rebble.libpebblecommon.database.entity.BloodOxygenPreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.asBytes
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.asBytes
@@ -74,6 +76,7 @@ internal data class HealthSettingsEntry(
             KEY_HRM_PREFERENCES -> HrmPreferencesValue.fromString(value)?.asBytes(params.firmwareVersion)
             KEY_UNITS_DISTANCE -> UnitsDistanceValue.fromString(value)?.asBytes()
             KEY_HEART_RATE_PREFERENCES -> HeartRatePreferencesValue.fromString(value)?.asBytes()
+            KEY_BLOOD_OXYGEN_PREFERENCES -> BloodOxygenPreferencesValue.fromString(value)?.asBytes()
             else -> null
         }
     }
@@ -87,6 +90,7 @@ private const val KEY_ACTIVITY_PREFERENCES = "activityPreferences"
 private const val KEY_HRM_PREFERENCES = "hrmPreferences"
 private const val KEY_UNITS_DISTANCE = "unitsDistance"
 private const val KEY_HEART_RATE_PREFERENCES = "heartRatePreferences"
+private const val KEY_BLOOD_OXYGEN_PREFERENCES = "bloodOxygenPreferences"
 private val json = Json { ignoreUnknownKeys = true }
 
 // ActivityHRMSettings struct grew in firmware:
@@ -124,12 +128,16 @@ internal fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
     val heartRatePrefsFlow = getEntryFlow(KEY_HEART_RATE_PREFERENCES).map {
         HeartRatePreferencesValue.fromString(it?.value) ?: HeartRatePreferencesValue()
     }
+    val bloodOxygenPrefsFlow = getEntryFlow(KEY_BLOOD_OXYGEN_PREFERENCES).map {
+        BloodOxygenPreferencesValue.fromString(it?.value) ?: BloodOxygenPreferencesValue()
+    }
     return combine(
         activityPrefsFlow,
         unitPrefsFlow,
         hrmPrefsFlow,
         heartRatePrefsFlow,
-    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs ->
+        bloodOxygenPrefsFlow,
+    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs, bloodOxygenPrefs ->
         HealthSettings(
             heightMm = activityPrefs.heightMm,
             weightDag = activityPrefs.weightDag,
@@ -149,6 +157,7 @@ internal fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
             hrZone1Threshold = heartRatePrefs.zone1Threshold,
             hrZone2Threshold = heartRatePrefs.zone2Threshold,
             hrZone3Threshold = heartRatePrefs.zone3Threshold,
+            bloodOxygenEnabled = bloodOxygenPrefs.enabled,
         )
     }
 }
@@ -210,6 +219,15 @@ internal suspend fun HealthSettingsEntryDao.setWatchSettings(healthSettings: Hea
                 ageYears = activityPrefs.ageYears,
                 restingHr = healthSettings.restingHr,
                 elevatedHr = healthSettings.elevatedHr,
+            ).encodeToString(),
+            timestamp = now,
+        )
+    )
+    insertOrReplace(
+        HealthSettingsEntry(
+            id = KEY_BLOOD_OXYGEN_PREFERENCES,
+            value = BloodOxygenPreferencesValue(
+                enabled = healthSettings.bloodOxygenEnabled,
             ).encodeToString(),
             timestamp = now,
         )
@@ -365,6 +383,30 @@ internal data class HeartRatePreferencesValue(
             zone3Threshold = zone3Threshold.toUByte(),
         ).toBytes()
     }
+}
+
+/**
+ * Blood oxygen (SpO2) monitoring preference. Defaults to OFF — the watch gates SpO2 on this
+ * synced setting, so nothing is produced until it's enabled. Single byte: 0x01 enabled, 0x00
+ * disabled. The measurement interval is watch-local and not phone-settable.
+ */
+@Serializable
+internal data class BloodOxygenPreferencesValue(
+    val enabled: Boolean = false,
+) {
+    companion object {
+        fun BloodOxygenPreferencesValue.encodeToString(): String = json.encodeToString(this)
+        fun fromString(value: String?): BloodOxygenPreferencesValue? = value?.let { json.decodeFromString(value) }
+        fun BloodOxygenPreferencesValue.asBytes(): UByteArray = BloodOxygenPreferencesBlobItem(
+            enabled = enabled,
+        ).toBytes()
+    }
+}
+
+internal class BloodOxygenPreferencesBlobItem(
+    enabled: Boolean,
+) : StructMappable(endianness = Endian.Little) {
+    val enabled = SByte(m, if (enabled) 0x01 else 0x00)
 }
 
 internal class ActivityPrefsBlobItem(
