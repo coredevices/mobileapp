@@ -121,7 +121,7 @@ fun NotificationsScreenContent(topBarParams: TopBarParams, nav: NavBarNav) {
                                 ),
                                 onClick = { viewModel.tab.value = tab },
                                 selected = viewModel.tab.value == tab,
-                                label = { Text(stringResource(tab.title)) },
+                                label = { Text(stringResource(tab.title), softWrap = false) },
                                 icon = {},
                             )
                         }
