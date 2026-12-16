@@ -230,6 +230,10 @@ class RealCoreAnalytics(
         val earliestTimestamp = (listOfNotNull(heartbeatStateDao.getEarliestTimestamp()) + cachedTimestamps)
             .minOrNull()
         if (earliestTimestamp == null) {
+            // Nothing recorded yet (e.g. no watch paired): start the clock, or this device never sends a heartbeat
+            withContext(Dispatchers.IO) {
+                cache[KEY_HEARTBEAT_COUNTER_START_TIMESTAMP] = clock.now().toEpochMilliseconds()
+            }
             return Duration.ZERO
         }
         return clock.now() - Instant.fromEpochMilliseconds(earliestTimestamp)
