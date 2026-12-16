@@ -246,10 +246,10 @@ class CommonAppDelegate(
                         libPebble.requestHealthData()
                     }
                 )
+                add(scope.launch {
+                    coreAnalytics.processHeartbeat()
+                })
                 if (doFullSync) {
-                    add(scope.launch {
-                        coreAnalytics.processHeartbeat()
-                    })
                     add(scope.launch {
                         pebbleAppDelegate.performBackgroundWork(scope)
                     })
