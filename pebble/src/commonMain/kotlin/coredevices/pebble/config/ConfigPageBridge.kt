@@ -116,6 +116,10 @@ class ConfigPageBridge(
                     reply(call.id, error("webSignIn domain must be a bare host, e.g. 'example.com'"))
                     return
                 }
+                if (request.userAgent != null && (request.userAgent.isBlank() || request.userAgent.any { it !in ' '..'~' })) {
+                    reply(call.id, error("webSignIn userAgent must be printable ASCII"))
+                    return
+                }
                 scope.launch {
                     val cookies = try {
                         handler(request)

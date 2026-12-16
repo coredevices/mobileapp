@@ -70,7 +70,9 @@ private suspend fun capture(uiContext: PlatformUiContext, request: WebSignInRequ
         val configuration = WKWebViewConfiguration().apply {
             websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore()
         }
-        val webView = WKWebView(frame = CGRectZero.readValue(), configuration = configuration)
+        val webView = WKWebView(frame = CGRectZero.readValue(), configuration = configuration).apply {
+            request.userAgent?.let { customUserAgent = it }
+        }
         val pages = mutableListOf(webView)
         var uiDelegate: WKUIDelegateProtocol? = null
         var delegate: WKNavigationDelegateProtocol? = null
@@ -100,7 +102,9 @@ private suspend fun capture(uiContext: PlatformUiContext, request: WebSignInRequ
                 val found = mutableMapOf<String, String>()
                 all?.forEach { entry ->
                     val cookie = entry as? NSHTTPCookie ?: return@forEach
-                    if (cookie.name in request.cookies && domainMatches(request.domain, cookie.domain)) {
+                    if ((cookie.name in request.cookies || (request.allCookies && cookie.path == "/")) &&
+                        domainMatches(request.domain, cookie.domain)
+                    ) {
                         found[cookie.name] = cookie.value
                     }
                 }
@@ -151,7 +155,9 @@ private suspend fun capture(uiContext: PlatformUiContext, request: WebSignInRequ
                 windowFeatures: WKWindowFeatures,
             ): WKWebView? {
                 if (completed) return null
-                val popup = WKWebView(frame = CGRectZero.readValue(), configuration = createWebViewWithConfiguration)
+                val popup = WKWebView(frame = CGRectZero.readValue(), configuration = createWebViewWithConfiguration).apply {
+                    request.userAgent?.let { customUserAgent = it }
+                }
                 popup.UIDelegate = this
                 popup.navigationDelegate = delegate
                 pages.add(popup)

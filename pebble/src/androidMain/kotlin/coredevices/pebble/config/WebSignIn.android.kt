@@ -113,6 +113,7 @@ private class WebSignInView(
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.setSupportMultipleWindows(true)
+        request.userAgent?.let { settings.userAgentString = it }
         webChromeClient = object : WebChromeClient() {
             override fun onCreateWindow(
                 view: WebView?,
@@ -203,7 +204,7 @@ private class WebSignInView(
         val jar = parseCookies(cookies.getCookie("https://${request.domain}/"))
         if (request.cookies.all { it in jar }) {
             finished = true
-            onCaptured(request.cookies.associateWith { jar.getValue(it) })
+            onCaptured(if (request.allCookies) jar else request.cookies.associateWith { jar.getValue(it) })
             return true
         }
         return false

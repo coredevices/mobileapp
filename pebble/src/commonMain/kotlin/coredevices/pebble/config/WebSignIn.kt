@@ -12,6 +12,10 @@ data class WebSignInRequest(
     val cookies: List<String>,
     /** The domain those cookies belong to. */
     val domain: String,
+    /** Return every cookie for [domain] once [cookies] are present, not only the listed names. */
+    val allCookies: Boolean = false,
+    /** Override the WebView User-Agent for sign-in flows that differ between mobile and desktop. */
+    val userAgent: String? = null,
 )
 
 /**
