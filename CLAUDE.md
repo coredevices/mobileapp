@@ -127,6 +127,10 @@ Comments should be concise. Specifically:
 
 The same goes for docs, PR descriptions and UI copy: short, and an example beats a paragraph. PR descriptions must only claim what was actually tested.
 
+End each commit body with one line for the release notes. Use `Explainer:` followed by what changes for someone using the Pebble app. Name Android or iOS if the change only affects one platform. For tests, builds, refactors and other internal work, use `User-facing: no`.
+
+Example: `Explainer: You can hide apps from the watch launcher without uninstalling them.`
+
 ### 12. Imports
 
 Always use imports where possible, rather than fully-qualified references in the code. Don't ever use wildcard imports.
