@@ -15,6 +15,7 @@ internal enum class NotificationProperties(
     Gmail(pkgName = "com.google.android.gm", color = TimelineColor.Red, icon = TimelineIcon.NotificationGmail),
     GoogleQuickSearchBox(pkgName = "com.google.android.googlequicksearchbox", color = TimelineColor.BlueMoon, icon = null),
     Whatsapp(pkgName = "com.whatsapp", color = TimelineColor.IslamicGreen, icon = TimelineIcon.NotificationWhatsapp, conversationTitleHasMessageCount = true),
+    WhatsappBusiness(pkgName = "com.whatsapp.w4b", color = TimelineColor.IslamicGreen, icon = TimelineIcon.NotificationWhatsapp, conversationTitleHasMessageCount = true),
     GoogleTalk(pkgName = "com.google.android.talk", color = TimelineColor.JaegerGreen, icon = null),
     AndroidVending(pkgName = "com.android.vending", color = TimelineColor.JaegerGreen, icon = null),
     FacebookMessenger(pkgName = "com.facebook.orca", color = TimelineColor.BlueMoon, icon = TimelineIcon.NotificationFacebookMessenger),
@@ -81,7 +82,8 @@ internal enum class NotificationProperties(
     GooglePhoneDialer(pkgName = "com.google.android.dialer", color = TimelineColor.BlueMoon, icon = TimelineIcon.IncomingPhoneCall),
     Ring(pkgName = "com.ringapp"),
     Zwift(pkgName = "com.zwift.zwiftgame", addShowsUserInterfaceActions = true),
-    Shortwave(pkgName = "com.shortwave.android", addShowsUserInterfaceActions = true),
+    Shortwave(pkgName = "com.shortwave.android", icon = TimelineIcon.GenericEmail, addShowsUserInterfaceActions = true),
+    Tuta(pkgName = "de.tutao.tutanota", icon = TimelineIcon.GenericEmail),
     ;
 
     companion object {

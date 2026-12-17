@@ -182,7 +182,7 @@ private fun checkForIndexIcon(sbn: StatusBarNotification, context: Context): Tim
     return if (sbn.packageName == context.packageName && sbn.notification.channelId == INDEX_CHANNEL_ID) {
         TimelineIcon.NewsEvent
     } else {
-        TimelineIcon.NotificationGeneric
+        null
     }
 }
 
