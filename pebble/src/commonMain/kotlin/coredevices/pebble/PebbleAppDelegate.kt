@@ -192,7 +192,7 @@ class PebbleAppDelegate(
                             usersDao.updateLastConnectedWatch(watch.serial)
                             batteryChargedNotifier.onBatteryLevel(
                                 watch.identifier,
-                                watch.name,
+                                watch.displayName(),
                                 watch.batteryLevel,
                             )
                         }

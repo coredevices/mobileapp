@@ -67,7 +67,7 @@ class RealFirmwareUpdateUiTracker(
             autoUpdateTargetVersions.remove(watch.identifier)
             notify(
                 title = "PebbleOS updated",
-                body = "${watch.name} was updated to PebbleOS ${watch.runningFwVersion}",
+                body = "${watch.displayName()} was updated to PebbleOS ${watch.runningFwVersion}",
                 key = watch.identifier.asString.hashCode(),
                 identifier = watch.identifier,
                 showUpdateAction = false,
@@ -107,7 +107,7 @@ class RealFirmwareUpdateUiTracker(
         activeNotificationKeys.add(notificationKey)
         notify(
             title = "PebbleOS update available",
-            body = "PebbleOS ${update.version.stringVersion} is available for ${watch.name}:\n${update.notes}",
+            body = "PebbleOS ${update.version.stringVersion} is available for ${watch.displayName()}:\n${update.notes}",
             key = notificationKey,
             identifier = watch.identifier,
             showUpdateAction = true,
