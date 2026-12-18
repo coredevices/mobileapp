@@ -6,6 +6,7 @@ import android.app.NotificationChannelGroup
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import android.os.UserHandle
@@ -205,7 +206,11 @@ public class LibPebbleNotificationListener internal constructor() : Notification
             return
         }
 
-        notificationHandler.handleNotificationPosted(sbn, silent = isNotificationFilteredByDoNotDisturb(sbn))
+        notificationHandler.handleNotificationPosted(
+            sbn,
+            silent = isNotificationFilteredByDoNotDisturb(sbn),
+            appPaused = isAppSuspended(sbn),
+        )
     }
 
     override fun onNotificationRemoved(
@@ -258,6 +263,12 @@ public class LibPebbleNotificationListener internal constructor() : Notification
         val ranking = Ranking()
         return rankingMap.getRanking(statusBarNotification.getKey(), ranking) &&
                 !ranking.matchesInterruptionFilter()
+    }
+
+    private fun isAppSuspended(sbn: StatusBarNotification): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val ranking = Ranking()
+        return getCurrentRanking()?.getRanking(sbn.key, ranking) == true && ranking.isSuspended
     }
 
     internal fun isBindingAlive(): Boolean = try {

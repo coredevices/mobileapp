@@ -779,6 +779,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="notif_decision_rule_filtered">Rule Filtered</string>
     <!-- Notification not sent because it was empty -->
     <string name="notif_decision_empty">Empty</string>
+    <string name="notif_decision_app_paused">App Paused</string>
 
     <!-- Calendar -->
     <string name="calendar_title">Calendar Settings</string>
@@ -1027,6 +1028,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_quick_replies_desc">Preset messages for notification replies on the watch (canned messages)</string>
     <string name="settings_always_send_notifications">Always send notifications</string>
     <string name="settings_always_send_notifications_desc">Send notifications to the watch even when the phone screen is on</string>
+    <string name="settings_ignore_paused_apps">Ignore Paused Apps</string>
+    <string name="settings_ignore_paused_apps_desc">Don't send notifications from apps paused by Digital Wellbeing</string>
     <string name="settings_respect_dnd_legacy">Respect Phone Do Not Disturb (legacy watches)</string>
     <string name="settings_respect_dnd_legacy_desc">Older watches: notifications and calls won't be sent if phone is in Do Not Disturb mode (unless configured for that app/person in phone settings). Does not apply on newer watches (see Watch / Notifications / Respect Phone Do Not Disturb)</string>
     <string name="settings_mute_notification_effects">Mute phone notification effects</string>

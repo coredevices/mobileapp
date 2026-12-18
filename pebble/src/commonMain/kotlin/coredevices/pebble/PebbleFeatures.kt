@@ -10,6 +10,7 @@ class PebbleFeatures(
     fun supportsNotificationCountSorting(): Boolean = platform == Platform.Android
     fun supportsNotificationLogging(): Boolean = platform == Platform.Android
     fun supportsNotificationHints(): Boolean = platform == Platform.Android
+    fun supportsPausedAppFiltering(): Boolean = platformSupportsPausedAppFiltering()
     fun supportsPostTestNotification(): Boolean = platform == Platform.Android
     fun supportsDetectingOtherPebbleApps(): Boolean = platform == Platform.Android
     fun supportsBtClassic(): Boolean = platform == Platform.Android
@@ -21,3 +22,4 @@ class PebbleFeatures(
     fun supportsMusic(): Boolean = platform == Platform.Android
     fun supportsCentralStateRestoration(): Boolean = platform == Platform.IOS
 }
+internal expect fun platformSupportsPausedAppFiltering(): Boolean

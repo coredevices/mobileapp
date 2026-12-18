@@ -11,6 +11,7 @@ import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.decideNo
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSendChannelMuted
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSendContactMuted
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentAppMuted
+import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentAppPaused
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentDuplicate
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentEmpty
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentLocalOnly
@@ -94,6 +95,7 @@ class NotificationDecisionTest {
         appEntry: NotificationAppItem = appEntry(notification.packageName),
         channel: ChannelItem? = null,
         isLocalOnly: Boolean = false,
+        appPaused: Boolean = false,
         isRuleFiltered: Boolean = false,
         screenIsOnAndUnlocked: Boolean = false,
     ) = decideNotification(
@@ -104,6 +106,7 @@ class NotificationDecisionTest {
         inflightNotifications = inflight,
         notificationConfig = config,
         isLocalOnly = isLocalOnly,
+        appPaused = appPaused,
         isRuleFiltered = { isRuleFiltered },
         screenIsOnAndUnlocked = { screenIsOnAndUnlocked },
     )
@@ -269,5 +272,16 @@ class NotificationDecisionTest {
         val n = notification("coredevices.coreapp", "Test Notification", body = null)
         val config = NotificationConfig(alwaysSendNotifications = false)
         assertEquals(SendToWatch, decide(n, screenIsOnAndUnlocked = true, config = config))
+    }
+
+    @Test
+    fun `paused app is blocked`() = runTest {
+        assertEquals(NotSentAppPaused, decide(notification(), appPaused = true))
+    }
+
+    @Test
+    fun `paused app is sent when ignorePausedApps is off`() = runTest {
+        val config = NotificationConfig(ignorePausedApps = false)
+        assertEquals(SendToWatch, decide(notification(), appPaused = true, config = config))
     }
 }

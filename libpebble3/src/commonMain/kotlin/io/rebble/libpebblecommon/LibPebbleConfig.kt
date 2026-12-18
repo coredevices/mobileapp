@@ -180,6 +180,8 @@ public data class NotificationConfig(
     val answerCallsFromWatchOnSpeaker: Boolean = false,
     /** Drop DND-silenced notifications for watches which can't receive the RespectPhoneSilence watch pref. */
     val respectDoNotDisturb: Boolean = false,
+    /** Drop notifications from apps paused by Digital Wellbeing (Android 10+). */
+    val ignorePausedApps: Boolean = true,
     /**
      * Default new apps to be enabled (else they will be disabled).
      */
