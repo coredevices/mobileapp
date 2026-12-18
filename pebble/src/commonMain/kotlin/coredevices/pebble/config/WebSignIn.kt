@@ -2,6 +2,14 @@ package coredevices.pebble.config
 
 import PlatformUiContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+
+/** A checkbox for the host to click once when rendered and unchecked. */
+@Serializable
+data class WebSignInCheckbox(val origin: String, val id: String)
 
 /** What a config page asks for when it calls `Pebble.webSignIn`. */
 @Serializable
@@ -16,6 +24,8 @@ data class WebSignInRequest(
     val allCookies: Boolean = false,
     /** Override the WebView User-Agent for sign-in flows that differ between mobile and desktop. */
     val userAgent: String? = null,
+    /** Checkboxes the host clicks once when present and unchecked (page stays unscriptable). */
+    val defaultChecked: List<WebSignInCheckbox> = emptyList(),
 )
 
 /**
@@ -39,4 +49,33 @@ internal fun domainMatches(host: String, cookieDomain: String): Boolean {
     val cookie = cookieDomain.removePrefix(".").lowercase()
     val target = host.removePrefix(".").lowercase()
     return target == cookie || target.endsWith(".$cookie")
+}
+
+private val RULES_SERIALIZER = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
+
+internal fun buildDefaultCheckedScript(entries: List<WebSignInCheckbox>): String {
+    val rules = Json.encodeToString(RULES_SERIALIZER, entries.groupBy({ it.origin }, { it.id }))
+    return """
+    (function(){
+      var rules = $rules;
+      var ids = Object.prototype.hasOwnProperty.call(rules, location.origin) ? rules[location.origin] : null;
+      if (!ids) return;
+      var left = new Set(ids);
+      function tick() {
+        left.forEach(function(id) {
+          var el = document.getElementById(id);
+          if (!el || el.tagName !== 'INPUT' || el.type !== 'checkbox' || el.disabled) return;
+          left.delete(id);
+          if (!el.checked) setTimeout(function() {
+            var cur = document.getElementById(id);
+            if (cur && cur.tagName === 'INPUT' && cur.type === 'checkbox' && !cur.checked && !cur.disabled) cur.click();
+          }, 150);
+        });
+        if (!left.size && obs) obs.disconnect();
+      }
+      var obs = new MutationObserver(tick);
+      function start() { tick(); if (left.size) obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] }); }
+      document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start, { once: true }) : start();
+    })();
+    """.trimIndent()
 }

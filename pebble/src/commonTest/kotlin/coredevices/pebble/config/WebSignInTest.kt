@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class WebSignInDomainMatchTest {
+class WebSignInTest {
     @Test
     fun cookieAppliesToExactHostAndSubdomains() {
         assertTrue(domainMatches("example.com", "example.com"))
@@ -79,5 +79,21 @@ class WebSignInDomainMatchTest {
             assertTrue(replies.last().contains("userAgent must be printable ASCII"), ua)
         }
         assertTrue(received.isEmpty())
+    }
+
+    @Test
+    fun webSignInForwardsDefaultCheckedAndGroupsScriptByOrigin() = runTest {
+        val received = mutableListOf<WebSignInRequest>()
+        val bridge = ConfigPageBridge(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        bridge.attach {}
+        bridge.webSignIn = { req -> received += req; mapOf("sid" to "1") }
+
+        bridge.onCall(
+            """{"id":1,"method":"webSignIn","message":{"url":"https://a.example/","cookies":["sid"],"domain":"a.example","defaultChecked":[{"origin":"https://auth.example","id":"remember-me"}]}}"""
+        )
+
+        val expected = listOf(WebSignInCheckbox("https://auth.example", "remember-me"))
+        assertEquals(expected, received.single().defaultChecked)
+        assertTrue(buildDefaultCheckedScript(expected).contains("""{"https://auth.example":["remember-me"]}"""))
     }
 }

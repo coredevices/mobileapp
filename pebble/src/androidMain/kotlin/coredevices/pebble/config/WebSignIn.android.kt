@@ -114,6 +114,15 @@ private class WebSignInView(
         settings.databaseEnabled = true
         settings.setSupportMultipleWindows(true)
         request.userAgent?.let { settings.userAgentString = it }
+        if (request.defaultChecked.isNotEmpty() &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        ) {
+            WebViewCompat.addDocumentStartJavaScript(
+                this,
+                buildDefaultCheckedScript(request.defaultChecked),
+                request.defaultChecked.mapTo(mutableSetOf()) { it.origin },
+            )
+        }
         webChromeClient = object : WebChromeClient() {
             override fun onCreateWindow(
                 view: WebView?,
