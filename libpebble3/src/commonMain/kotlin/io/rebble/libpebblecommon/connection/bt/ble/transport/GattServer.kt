@@ -152,8 +152,11 @@ internal class GattServerManager(
                 return
             }
             logger.d("re-publishing services after PPoG init timeout")
+            // Called from the connection scope, which can be cancelled mid-republish.
+            servicesAdded = false
             gs.removeServices()
             gs.addServices()
+            servicesAdded = true
         }
     }
 

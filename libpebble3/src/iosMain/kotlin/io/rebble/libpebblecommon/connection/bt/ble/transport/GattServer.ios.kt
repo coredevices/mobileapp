@@ -188,8 +188,8 @@ internal actual class GattServer(
         service.setCharacteristics(characteristics)
         serviceAdded.onSubscription {
             peripheralManager.addService(service)
+            registeredServices[serviceUuid] = service
         }.first { it.uuid == serviceUuid }
-        registeredServices[serviceUuid] = service
         logger.d("/addService: $serviceUuid")
     }
 
