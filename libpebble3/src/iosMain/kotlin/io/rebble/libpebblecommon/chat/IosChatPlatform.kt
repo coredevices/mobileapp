@@ -7,6 +7,7 @@ import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.cValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import platform.Foundation.NSOperatingSystemVersion
 import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIApplication
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationInterruptionLevel
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
@@ -44,7 +47,7 @@ internal class IosChatPlatform(
     private val analytics: LibPebbleAnalytics,
 ) : ChatPlatform {
     private val logger = Logger.withTag("IosChatPlatform")
-    private val queue = ShortcutTaskQueue(::postTrigger, ::removeTrigger, analytics)
+    private val queue = ShortcutTaskQueue(::postTrigger, ::removeTrigger, ::abandonTrigger, analytics)
     private var recheck: Job? = null
     private val _availability = MutableStateFlow(currentAvailability())
     override val availability: StateFlow<ChatAvailability> = _availability.asStateFlow()
@@ -175,6 +178,29 @@ internal class IosChatPlatform(
 
     private fun removeTrigger(taskId: String) {
         UNUserNotificationCenter.currentNotificationCenter().removeDeliveredNotificationsWithIdentifiers(listOf(TRIGGER_ID_PREFIX + taskId))
+    }
+
+    private fun abandonTrigger(taskId: String) {
+        val id = TRIGGER_ID_PREFIX + taskId
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        scope.launch(Dispatchers.Main) {
+            val app = UIApplication.sharedApplication
+            val appState = app.applicationState
+            val unlocked = app.protectedDataAvailable
+            center.getNotificationSettingsWithCompletionHandler { settings ->
+                center.getDeliveredNotificationsWithCompletionHandler { notifications ->
+                    @Suppress("UNCHECKED_CAST")
+                    val delivered = (notifications as List<UNNotification>?)?.any { it.request.identifier == id }
+                    logger.w {
+                        "Trigger not picked up: delivered=$delivered appState=$appState unlocked=$unlocked " +
+                            "auth=${settings?.authorizationStatus} alert=${settings?.alertSetting} " +
+                            "notificationCenter=${settings?.notificationCenterSetting} " +
+                            "scheduledDelivery=${settings?.scheduledDeliverySetting}"
+                    }
+                    center.removeDeliveredNotificationsWithIdentifiers(listOf(id))
+                }
+            }
+        }
     }
 
     companion object {

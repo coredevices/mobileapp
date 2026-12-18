@@ -24,6 +24,8 @@ internal data class ShortcutResult(
 internal class ShortcutTaskQueue(
     private val postTrigger: (taskId: String) -> Unit,
     private val removeTrigger: (taskId: String) -> Unit,
+    /** Removes the trigger of a task the shortcut never picked up. */
+    private val abandonTrigger: (taskId: String) -> Unit,
     private val analytics: LibPebbleAnalytics,
     private val pickupWait: Duration = 4.seconds,
     private val resultWait: Duration = 30.seconds,
@@ -63,7 +65,7 @@ internal class ShortcutTaskQueue(
             }
             // take() can still win the race after the last wait times out.
             if (!pickedUp && synchronized(lock) { queue.remove(pending) }) {
-                removeTrigger(pending.task.id)
+                abandonTrigger(pending.task.id)
                 logger.w { "Shortcut didn't pick up $op" }
                 analytics.incrementHeartbeatCounter("chat_shortcut.$op.not_picked_up")
                 return null
@@ -95,7 +97,11 @@ internal class ShortcutTaskQueue(
     fun take(): ChatShortcutTask? {
         val pending = synchronized(lock) {
             queue.removeFirstOrNull()?.also { inFlight[it.task.id] = it }
-        } ?: return null
+        } ?: run {
+            logger.w { "Shortcut asked for a task, but none is queued" }
+            analytics.incrementHeartbeatCounter("chat_shortcut.take_empty")
+            return null
+        }
         removeTrigger(pending.task.id)
         pending.pickedUp.complete(Unit)
         return pending.task

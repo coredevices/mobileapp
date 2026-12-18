@@ -15,10 +15,16 @@ import kotlin.time.Duration.Companion.seconds
 class ShortcutTaskQueueTest {
     private val posted = mutableListOf<String>()
     private val removed = mutableListOf<String>()
+    private val abandoned = mutableListOf<String>()
     private val triggers get() = posted.size
     private val removals get() = removed.size
     private val analytics = RecordingAnalytics()
-    private val queue = ShortcutTaskQueue(postTrigger = { posted += it }, removeTrigger = { removed += it }, analytics = analytics)
+    private val queue = ShortcutTaskQueue(
+        postTrigger = { posted += it },
+        removeTrigger = { removed += it },
+        abandonTrigger = { abandoned += it },
+        analytics = analytics,
+    )
 
     @Test
     fun pickedUpAndReported() = runTest {
@@ -55,9 +61,10 @@ class ShortcutTaskQueueTest {
         advanceTimeBy(9.seconds)
         assertNull(result.await())
         assertEquals(2, triggers)
-        assertEquals(1, removals)
+        assertEquals(0, removals)
+        assertEquals(posted.distinct(), abandoned)
         assertNull(queue.take())
-        assertEquals(listOf("chat_shortcut.ping.not_picked_up"), analytics.counters)
+        assertEquals(listOf("chat_shortcut.ping.not_picked_up", "chat_shortcut.take_empty"), analytics.counters)
         assertEquals(emptyList(), analytics.durations)
     }
 
@@ -111,6 +118,7 @@ class ShortcutTaskQueueTest {
     @Test
     fun emptyQueue() {
         assertNull(queue.take())
+        assertEquals(listOf("chat_shortcut.take_empty"), analytics.counters)
     }
 }
 
