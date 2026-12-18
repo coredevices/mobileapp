@@ -1,6 +1,7 @@
 package coredevices.ring.data
 
 import coredevices.mcp.data.SemanticResult
+import coredevices.ring.service.recordings.button.WEBHOOK_DESTINATION
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -39,6 +40,10 @@ sealed interface InflightIndexNotification {
         /** The agent's tagged answer, when it gave one. */
         val answer: String? = null,
     ): InflightIndexNotification {
+        /** The webhook-only route delivered the recording; any reply is up to the user's endpoint. */
+        val isWebhookDelivery: Boolean
+            get() = (actionsTaken.lastOrNull() as? SemanticResult.ListItemCreation)?.destination == WEBHOOK_DESTINATION
+
         override fun toString(): String {
             return "AgentComplete(id=$id, pressedTimestamp=$pressedTimestamp, recordingId=$recordingId, userText=<${userText.length} chars>, pressToRXLatency=$pressToRXLatency, actionsTaken=<${actionsTaken.size}>, answer=<${answer?.length ?: 0} chars>, shortcutAction=$shortcutAction)"
         }
