@@ -13,6 +13,12 @@ internal interface SystemMusicControl {
     fun previousTrack()
     fun volumeDown()
     fun volumeUp()
+
+    /**
+     * Ask the most relevant player to play something matching [query], including a paused or
+     * stopped one. Returns whether the request was dispatched, not whether playback started.
+     */
+    fun playFromSearch(query: String): Boolean
     val playbackState: StateFlow<PlaybackStatus?>
 
     /** Whether this platform can supply album art at all. */
