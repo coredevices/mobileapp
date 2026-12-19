@@ -366,7 +366,7 @@
     <string name="webhook_sheet_send_location">Include location</string>
     <string name="webhook_sheet_send_location_hint">Adds latitude and longitude, rounded to about 100 m. Needs location permission</string>
     <string name="webhook_sheet_transcribe_in_app">Transcribe in app</string>
-    <string name="webhook_sheet_transcribe_in_app_hint">Off: your feed keeps the audio with no transcript</string>
+    <string name="webhook_sheet_transcribe_in_app_hint">Adds a transcript to the recording in your feed. Off saves the audio only</string>
     <string name="webhook_sheet_headers">Headers</string>
     <string name="webhook_sheet_header_value">Value</string>
     <string name="webhook_sheet_remove_header">Remove header</string>
