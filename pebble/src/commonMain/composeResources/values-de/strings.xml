@@ -903,8 +903,6 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="settings_sign_in_pebble_desc">Melde dich an, um dein Pebble-Konto mit Apps, Einstellungen usw. zu sichern</string>
     <string name="settings_sign_out_rebble">Abmelden – Rebble</string>
     <string name="settings_sign_out_rebble_desc">Von deinem Rebble-Konto abmelden</string>
-    <string name="settings_foreground_service">Vordergrunddienst</string>
-    <string name="settings_foreground_service_desc">Mitteilung für den Vordergrunddienst anzeigen, damit die App im Hintergrund aktiv bleibt</string>
     <string name="settings_download_in_background">Im Hintergrund laden</string>
     <string name="settings_download_in_background_desc">Updates für genutzte Apps im Hintergrund laden, damit sie beim nächsten Start bereit sind</string>
     <string name="settings_wifi_only">Nur über WLAN</string>
@@ -940,7 +938,6 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="settings_prefs_system_intensity">System-Intensität</string>
     <string name="settings_prefs_incoming_calls">Eingehende Anrufe</string>
     <string name="settings_prefs_alarms">Wecker</string>
-    <string name="settings_prefs_vibe_delay">Verzögerung bis Mitteilung sichtbar</string>
     <string name="settings_prefs_show_upcoming_events">Anstehende Termine anzeigen</string>
     <string name="settings_prefs_minutes_before_event">Minuten vor dem Termin</string>
     <string name="settings_prefs_unsupported_faces">Nicht unterstützte Zifferblätter</string>

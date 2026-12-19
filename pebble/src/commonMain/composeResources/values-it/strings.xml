@@ -905,8 +905,6 @@ La condivisione è attiva nell'app Google Calendar? Vedi: Impostazioni -&gt; Gen
     <string name="settings_sign_in_pebble_desc">Accedi per eseguire il backup del tuo account Pebble, con app, impostazioni e altro</string>
     <string name="settings_sign_out_rebble">Esci - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Esci dal tuo account Rebble</string>
-    <string name="settings_foreground_service">Servizio in primo piano</string>
-    <string name="settings_foreground_service_desc">Mostra la notifica del servizio in primo piano per mantenere l'app attiva in background</string>
     <string name="settings_download_in_background">Scarica in background</string>
     <string name="settings_download_in_background_desc">Quando un'app che hai usato riceve un aggiornamento, scaricalo in background così sarà pronto al prossimo avvio</string>
     <string name="settings_wifi_only">Solo Wi-Fi</string>
@@ -942,7 +940,6 @@ La condivisione è attiva nell'app Google Calendar? Vedi: Impostazioni -&gt; Gen
     <string name="settings_prefs_system_intensity">Intensità di sistema</string>
     <string name="settings_prefs_incoming_calls">Chiamate in arrivo</string>
     <string name="settings_prefs_alarms">Sveglie</string>
-    <string name="settings_prefs_vibe_delay">Ritarda finché la notifica non è visibile</string>
     <string name="settings_prefs_show_upcoming_events">Mostra eventi imminenti</string>
     <string name="settings_prefs_minutes_before_event">Minuti prima dell'evento</string>
     <string name="settings_prefs_unsupported_faces">Watchface non supportate</string>

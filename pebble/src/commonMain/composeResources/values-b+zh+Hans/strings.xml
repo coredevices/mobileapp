@@ -897,8 +897,6 @@
     <string name="settings_sign_in_pebble_desc">登录以备份您的 Pebble 账号，包括应用、设置等</string>
     <string name="settings_sign_out_rebble">退出登录 - Rebble</string>
     <string name="settings_sign_out_rebble_desc">退出您的 Rebble 账号</string>
-    <string name="settings_foreground_service">前台服务</string>
-    <string name="settings_foreground_service_desc">显示前台服务通知，使应用在后台保持运行</string>
     <string name="settings_download_in_background">后台下载</string>
     <string name="settings_download_in_background_desc">当您使用过的应用有更新时，在后台下载，以便下次启动时即可使用</string>
     <string name="settings_wifi_only">仅限 Wi-Fi</string>
@@ -934,7 +932,6 @@
     <string name="settings_prefs_system_intensity">系统振动强度</string>
     <string name="settings_prefs_incoming_calls">来电</string>
     <string name="settings_prefs_alarms">闹钟</string>
-    <string name="settings_prefs_vibe_delay">延迟至通知显示时</string>
     <string name="settings_prefs_show_upcoming_events">显示即将开始的活动</string>
     <string name="settings_prefs_minutes_before_event">活动开始前分钟数</string>
     <string name="settings_prefs_unsupported_faces">不支持的表盘</string>

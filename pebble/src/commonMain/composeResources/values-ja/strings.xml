@@ -900,8 +900,6 @@
     <string name="settings_sign_in_pebble_desc">ログインしてPebbleアカウントをバックアップし、アプリや設定などを保存します</string>
     <string name="settings_sign_out_rebble">ログアウト - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Rebbleアカウントからログアウト</string>
-    <string name="settings_foreground_service">フォアグラウンドサービス</string>
-    <string name="settings_foreground_service_desc">フォアグラウンドサービスの通知を表示して、アプリをバックグラウンドで動作させ続けます</string>
     <string name="settings_download_in_background">バックグラウンドでダウンロード</string>
     <string name="settings_download_in_background_desc">使ったことのあるアプリにアップデートがあれば、次回起動時にすぐ使えるようバックグラウンドでダウンロードします</string>
     <string name="settings_wifi_only">Wi-Fiのみ</string>
@@ -937,7 +935,6 @@
     <string name="settings_prefs_system_intensity">システムの強さ</string>
     <string name="settings_prefs_incoming_calls">電話の着信</string>
     <string name="settings_prefs_alarms">アラーム</string>
-    <string name="settings_prefs_vibe_delay">通知が表示されるまで遅らせる</string>
     <string name="settings_prefs_show_upcoming_events">今後の予定を表示</string>
     <string name="settings_prefs_minutes_before_event">予定の何分前</string>
     <string name="settings_prefs_unsupported_faces">非対応の文字盤</string>

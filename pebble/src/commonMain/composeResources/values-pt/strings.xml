@@ -903,8 +903,6 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_sign_in_pebble_desc">Entre na sua conta para fazer backup da sua conta Pebble, incluindo apps, configurações etc.</string>
     <string name="settings_sign_out_rebble">Sair do Rebble</string>
     <string name="settings_sign_out_rebble_desc">Sair da sua conta Rebble</string>
-    <string name="settings_foreground_service">Serviço em primeiro plano</string>
-    <string name="settings_foreground_service_desc">Mostrar a notificação do serviço em primeiro plano para manter o app ativo em segundo plano</string>
     <string name="settings_download_in_background">Baixar em segundo plano</string>
     <string name="settings_download_in_background_desc">Quando um app que você usou receber uma atualização, baixá-la em segundo plano para que fique pronta na próxima vez que for aberto</string>
     <string name="settings_wifi_only">Somente Wi-Fi</string>
@@ -940,7 +938,6 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_prefs_system_intensity">Intensidade do sistema</string>
     <string name="settings_prefs_incoming_calls">Chamadas recebidas</string>
     <string name="settings_prefs_alarms">Alarmes</string>
-    <string name="settings_prefs_vibe_delay">Atrasar até a notificação ficar visível</string>
     <string name="settings_prefs_show_upcoming_events">Mostrar próximos eventos</string>
     <string name="settings_prefs_minutes_before_event">Minutos antes do evento</string>
     <string name="settings_prefs_unsupported_faces">Visores não compatíveis</string>
