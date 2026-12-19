@@ -113,10 +113,12 @@ class IndexWebhookUploadRecordingOperation(
     }
 }
 
-/** Webhook-only route: keeps the recording in the feed with the delivery outcome. No agent runs. */
+/** Webhook-only route: keeps the recording in the feed with the delivery outcome. No agent runs.
+ *  Without [transcribe] the entry has audio but no transcript. */
 class WebhookOnlyRecordingOperation(
     private val deliveryQueue: IndexWebhookDeliveryQueue,
     private val webhookConfigured: Boolean,
+    private val transcribe: Boolean,
     recordingId: Long,
     transferId: Long?,
     fileId: String,
@@ -138,7 +140,13 @@ class WebhookOnlyRecordingOperation(
                 deliveryQueue.outcomes.filter { it.deliveryId == fileId }.collect { latestOutcome.value = it }
             }
             try {
-                super.run(handle)
+                if (transcribe) {
+                    super.run(handle)
+                } else {
+                    val entryId = createRecordingEntry(handle)
+                    persistRecordingInBackground()
+                    processTranscription(this, entryId, text = "")
+                }
             } finally {
                 watcher.cancel()
             }

@@ -37,6 +37,7 @@ data class IndexWebhookConfig(
     val clickPayload: String = "",
     val sendJson: Boolean = false,
     val sendLocation: Boolean = false,
+    val transcribeInApp: Boolean = true,
 ) {
     val isActive: Boolean get() = saved && !url.isNullOrBlank()
 }
@@ -48,6 +49,13 @@ data class IndexWebhookConfig(
  */
 fun IndexWebhookConfig.sendsFor(destination: GestureDestination.Recording): Boolean =
     isActive && destination != GestureDestination.Nothing
+
+/** Webhook only with a Recording payload is the one route where nothing needs the app's transcript. */
+fun appTranscriptionOptional(destination: GestureDestination.Recording, payloadMode: IndexWebhookPayloadMode): Boolean =
+    destination == GestureDestination.WebhookOnly && payloadMode == IndexWebhookPayloadMode.RecordingOnly
+
+fun IndexWebhookConfig.skipsAppTranscription(destination: GestureDestination.Recording): Boolean =
+    !transcribeInApp && appTranscriptionOptional(destination, payloadMode)
 
 /**
  * Stores one [IndexWebhookConfig] per gesture.

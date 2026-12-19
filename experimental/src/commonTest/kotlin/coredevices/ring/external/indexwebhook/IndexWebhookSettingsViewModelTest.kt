@@ -1,6 +1,9 @@
 package coredevices.ring.external.indexwebhook
 
 import com.russhwolf.settings.MapSettings
+import coredevices.ring.database.PreferencesImpl
+import coredevices.ring.service.button.GestureDestination
+import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
 import coredevices.util.integrations.IntegrationTokenStorage
 import kotlinx.coroutines.CoroutineScope
@@ -199,6 +202,41 @@ class IndexWebhookSettingsViewModelTest {
         }
     }
 
+    @Test
+    fun transcribeInAppOnlyAppliesToAWebhookOnlyRecordingPayloadAndIsSaved() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val fixture = Fixture(backgroundScope)
+            fixture.routing.setRoute(RingGesture.Hold, GestureDestination.IndexAgent)
+            fixture.viewModel.openDialog(RingGesture.Hold)
+            advanceUntilIdle()
+            assertFalse(fixture.viewModel.transcribeInAppApplies.value)
+            assertTrue(fixture.viewModel.transcribeInAppInput.value)
+
+            fixture.routing.setRoute(RingGesture.Hold, GestureDestination.WebhookOnly)
+            advanceUntilIdle()
+            assertTrue(fixture.viewModel.transcribeInAppApplies.value)
+
+            fixture.viewModel.updatePayloadMode(IndexWebhookPayloadMode.Both)
+            advanceUntilIdle()
+            assertFalse(fixture.viewModel.transcribeInAppApplies.value)
+
+            fixture.viewModel.updatePayloadMode(IndexWebhookPayloadMode.RecordingOnly)
+            fixture.viewModel.updateUrlInput("https://example.com/hook")
+            fixture.viewModel.updateTranscribeInApp(false)
+            fixture.viewModel.save()
+            advanceUntilIdle()
+
+            assertFalse(fixture.preferences.configFor(RingGesture.Hold).transcribeInApp)
+            fixture.viewModel.openDialog(RingGesture.Hold)
+            advanceUntilIdle()
+            assertFalse(fixture.viewModel.transcribeInAppInput.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private class Fixture(scope: CoroutineScope) {
         val settings = MapSettings()
         val preferences = IndexWebhookPreferences(settings)
@@ -207,12 +245,14 @@ class IndexWebhookSettingsViewModelTest {
         val api = FakeWebhookApi()
         val runRepository = IndexWebhookRunRepository(settings)
         val deliveryDao = FakeWebhookDeliveryDao()
+        val routing = GestureRoutingPreferences(MapSettings(), PreferencesImpl(MapSettings()))
         val viewModel = IndexWebhookSettingsViewModel(
             preferences,
             api,
             runRepository,
             secretStorage,
             testDeliveryQueue(scope, dao = deliveryDao),
+            routing,
         )
     }
 

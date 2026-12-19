@@ -6,6 +6,8 @@ import coreapp.ring.generated.resources.Res
 import coreapp.ring.generated.resources.webhook_vm_remove_failed
 import coreapp.ring.generated.resources.webhook_vm_save_failed
 import org.jetbrains.compose.resources.getString
+import coredevices.ring.service.button.GestureDestination
+import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,7 @@ class IndexWebhookSettingsViewModel(
     private val runRepository: IndexWebhookRunRepository,
     private val signingSecretStorage: IndexWebhookSigningSecretStorage,
     private val deliveryQueue: IndexWebhookDeliveryQueue,
+    gestureRouting: GestureRoutingPreferences,
 ) : ViewModel() {
 
     private val _gesture = MutableStateFlow<RingGesture?>(null)
@@ -70,6 +73,15 @@ class IndexWebhookSettingsViewModel(
 
     private val _sendLocationInput = MutableStateFlow(false)
     val sendLocationInput = _sendLocationInput.asStateFlow()
+
+    private val _transcribeInAppInput = MutableStateFlow(true)
+    val transcribeInAppInput = _transcribeInAppInput.asStateFlow()
+
+    /** Whether the draft's "Transcribe in app" switch has any effect on the open gesture. */
+    val transcribeInAppApplies = combine(_gesture, gestureRouting.routes, _payloadModeInput) { gesture, routes, mode ->
+        val destination = gesture?.let { routes[it] } as? GestureDestination.Recording
+        destination != null && appTranscriptionOptional(destination, mode)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _signRequestsInput = MutableStateFlow(false)
     val signRequestsInput = _signRequestsInput.asStateFlow()
@@ -169,6 +181,10 @@ class IndexWebhookSettingsViewModel(
         _sendLocationInput.value = sendLocation
     }
 
+    fun updateTranscribeInApp(transcribeInApp: Boolean) {
+        _transcribeInAppInput.value = transcribeInApp
+    }
+
     fun updateClickPayload(payload: String) {
         _clickPayloadInput.value = payload
     }
@@ -232,6 +248,7 @@ class IndexWebhookSettingsViewModel(
         val clickPayload = _clickPayloadInput.value.trim()
         val sendJson = _sendJsonInput.value
         val sendLocation = _sendLocationInput.value
+        val transcribeInApp = _transcribeInAppInput.value
         val headers = draftHeaders()
         _saving.value = true
         viewModelScope.launch {
@@ -256,6 +273,7 @@ class IndexWebhookSettingsViewModel(
                             clickPayload = clickPayload,
                             sendJson = sendJson,
                             sendLocation = sendLocation,
+                            transcribeInApp = transcribeInApp,
                         ),
                     )
                 }
@@ -277,6 +295,7 @@ class IndexWebhookSettingsViewModel(
         _clickPayloadInput.value = config.clickPayload
         _sendJsonInput.value = config.sendJson
         _sendLocationInput.value = config.sendLocation
+        _transcribeInAppInput.value = config.transcribeInApp
         _signRequestsInput.value = config.signRequests
         _signingSecretInput.value = ""
         val loadId = ++secretLoadId

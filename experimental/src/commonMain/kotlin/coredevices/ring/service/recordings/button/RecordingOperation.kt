@@ -138,9 +138,7 @@ abstract class TranscribedRecordingOperation(
         return entryId
     }
 
-    override suspend fun run(handle: RecordingProcessingQueue.TaskHandle?) {
-        val entryId = createRecordingEntry(handle)
-        val (source, meta) = recordingStorage.openRecordingSource(fileId)
+    protected fun persistRecordingInBackground() {
         // Stage the upload for the sync queue on the long-lived background scope. The local
         // cache file is already fully written by the time we get here, so the rest of the
         // operation (transcription / agent) doesn't depend on this completing, and a
@@ -167,6 +165,12 @@ abstract class TranscribedRecordingOperation(
                 ))
             }
         }
+    }
+
+    override suspend fun run(handle: RecordingProcessingQueue.TaskHandle?) {
+        val entryId = createRecordingEntry(handle)
+        val (source, meta) = recordingStorage.openRecordingSource(fileId)
+        persistRecordingInBackground()
         coroutineScope {
             val transcription = try {
                 trace.markEvent("transcription_start", TraceEventData.TranscriptionStart(

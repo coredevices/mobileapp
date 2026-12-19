@@ -132,6 +132,33 @@ class IndexWebhookPreferencesTest {
     }
 
     @Test
+    fun existingSerializedConfigsKeepTranscribingInApp() {
+        val settings = MapSettings(
+            "index_webhook_config_Hold" to
+                """{"url":"https://example.com/hook","saved":true}""",
+        )
+
+        assertTrue(IndexWebhookPreferences(settings).configFor(RingGesture.Hold).transcribeInApp)
+    }
+
+    @Test
+    fun legacySingleConfigKeepsTranscribingInApp() {
+        val settings = MapSettings(urlKey to "https://example.com/hook")
+
+        assertTrue(IndexWebhookPreferences(settings).configFor(RingGesture.Hold).transcribeInApp)
+    }
+
+    @Test
+    fun transcribeInAppOffRoundTrips() {
+        val settings = MapSettings()
+        val config = IndexWebhookConfig(url = "https://example.com/hook", saved = true, transcribeInApp = false)
+
+        IndexWebhookPreferences(settings).setConfig(RingGesture.Hold, config)
+
+        assertEquals(config, IndexWebhookPreferences(settings).configFor(RingGesture.Hold))
+    }
+
+    @Test
     fun clearRemovesOnlyThatGesturesConfig() {
         val settings = MapSettings()
         val prefs = IndexWebhookPreferences(settings)

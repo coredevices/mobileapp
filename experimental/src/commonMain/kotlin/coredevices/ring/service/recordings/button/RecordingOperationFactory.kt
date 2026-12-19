@@ -15,6 +15,7 @@ import coredevices.ring.external.indexwebhook.IndexWebhookDeliveryQueue
 import coredevices.ring.external.indexwebhook.IndexWebhookPayloadMode
 import coredevices.ring.external.indexwebhook.IndexWebhookPreferences
 import coredevices.ring.external.indexwebhook.sendsFor
+import coredevices.ring.external.indexwebhook.skipsAppTranscription
 import coredevices.ring.service.ButtonPress
 import coredevices.ring.service.parseAsButtonSequence
 import coredevices.ring.service.button.GestureDestination
@@ -221,14 +222,18 @@ class RecordingOperationFactory(
                 }
             }
             // maybeWrapWithWebhook layers the webhook send on top of this.
-            GestureDestination.WebhookOnly -> WebhookOnlyRecordingOperation(
-                deliveryQueue = indexWebhookQueue,
-                webhookConfigured = indexWebhookPreferences.configFor(webhookGesture).isActive,
-                recordingId = recordingId,
-                transferId = transferId,
-                fileId = fileId,
-                trace = trace,
-            )
+            GestureDestination.WebhookOnly -> {
+                val config = indexWebhookPreferences.configFor(webhookGesture)
+                WebhookOnlyRecordingOperation(
+                    deliveryQueue = indexWebhookQueue,
+                    webhookConfigured = config.isActive,
+                    transcribe = !config.skipsAppTranscription(destination),
+                    recordingId = recordingId,
+                    transferId = transferId,
+                    fileId = fileId,
+                    trace = trace,
+                )
+            }
             GestureDestination.Nothing -> NoAgentRecordingOperation
         }
     }

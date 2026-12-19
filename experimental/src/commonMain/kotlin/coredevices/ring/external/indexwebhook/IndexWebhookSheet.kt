@@ -89,6 +89,8 @@ import coreapp.ring.generated.resources.webhook_sheet_sign_requests
 import coreapp.ring.generated.resources.webhook_sheet_sign_requests_hint
 import coreapp.ring.generated.resources.webhook_sheet_signing_secret
 import coreapp.ring.generated.resources.webhook_sheet_title
+import coreapp.ring.generated.resources.webhook_sheet_transcribe_in_app
+import coreapp.ring.generated.resources.webhook_sheet_transcribe_in_app_hint
 import coreapp.ring.generated.resources.webhook_sheet_url
 import coreapp.ring.generated.resources.webhook_sheet_what_to_send
 import coreapp.util.generated.resources.Res as UtilRes
@@ -115,6 +117,8 @@ fun IndexWebhookSheet(
     val clickPayload by viewModel.clickPayloadInput.collectAsState()
     val sendJson by viewModel.sendJsonInput.collectAsState()
     val sendLocation by viewModel.sendLocationInput.collectAsState()
+    val transcribeInApp by viewModel.transcribeInAppInput.collectAsState()
+    val transcribeInAppApplies by viewModel.transcribeInAppApplies.collectAsState()
     val signRequests by viewModel.signRequestsInput.collectAsState()
     val signingSecret by viewModel.signingSecretInput.collectAsState()
     val signingSecretLoading by viewModel.signingSecretLoading.collectAsState()
@@ -246,6 +250,21 @@ fun IndexWebhookSheet(
                         )
                     }
                     Switch(checked = sendLocation, onCheckedChange = viewModel::updateSendLocation)
+                }
+                if (transcribeInAppApplies) Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.webhook_sheet_transcribe_in_app), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(Res.string.webhook_sheet_transcribe_in_app_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = transcribeInApp, onCheckedChange = viewModel::updateTranscribeInApp)
                 }
             }
 

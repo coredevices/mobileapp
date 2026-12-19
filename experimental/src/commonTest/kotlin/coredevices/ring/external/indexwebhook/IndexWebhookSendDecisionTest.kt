@@ -46,6 +46,22 @@ class IndexWebhookSendDecisionTest {
     }
 
     @Test
+    fun onlyAWebhookOnlyRecordingPayloadCanSkipAppTranscription() {
+        val skipping = configured.copy(transcribeInApp = false)
+        assertTrue(skipping.skipsAppTranscription(GestureDestination.WebhookOnly))
+        assertFalse(skipping.copy(payloadMode = IndexWebhookPayloadMode.TranscriptionOnly).skipsAppTranscription(GestureDestination.WebhookOnly))
+        assertFalse(skipping.copy(payloadMode = IndexWebhookPayloadMode.Both).skipsAppTranscription(GestureDestination.WebhookOnly))
+        assertFalse(skipping.skipsAppTranscription(GestureDestination.IndexAgent))
+        assertFalse(skipping.skipsAppTranscription(GestureDestination.LocalAgent))
+        assertFalse(skipping.skipsAppTranscription(GestureDestination.WebSearch))
+    }
+
+    @Test
+    fun webhookOnlyRecordingsAreTranscribedByDefault() {
+        assertFalse(configured.skipsAppTranscription(GestureDestination.WebhookOnly))
+    }
+
+    @Test
     fun triggerHeaderValuesAreStable() {
         assertEquals("single-click-hold", RingGesture.Hold.webhookTriggerValue)
         assertEquals("double-click-hold", RingGesture.ClickHold.webhookTriggerValue)
