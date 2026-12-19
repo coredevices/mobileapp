@@ -13,7 +13,6 @@ import coredevices.libindex.LibIndex
 import coredevices.ring.RingDelegate
 import coredevices.ring.agent.ShortcutActionHandler
 import coredevices.ring.agent.pebble_plugin.IndexServletPlugins
-import coredevices.ring.agent.builtin_servlets.calendar.TargetCalendarSeeder
 import coredevices.ring.bugreport.IndexRebootLogEntry
 import coredevices.ring.bugreport.IndexRebootLogStore
 import coredevices.ring.bugreport.IndexSettingsSummary
@@ -75,7 +74,6 @@ class ExperimentalDevices(
     private val rebootLogStore: IndexRebootLogStore,
     private val rssiStatistics: RingRssiStatistics,
     private val platform: Platform,
-    private val targetCalendarSeeder: TargetCalendarSeeder,
     private val indexNotificationManager: IndexNotificationManager,
     private val libPebble: LibPebble,
     private val indexWebhookDeliveryQueue: IndexWebhookDeliveryQueue,
@@ -122,7 +120,6 @@ class ExperimentalDevices(
 
     suspend fun init() {
         ringDelegate.init()
-        scope.launch { targetCalendarSeeder.seedIfNeeded() }
         scope.launch { indexNotificationManager.notifyLegacyDestinationUse() }
         scope.launch {
             preferences.ringPaired.map { it != null }.distinctUntilChanged().collect { paired ->

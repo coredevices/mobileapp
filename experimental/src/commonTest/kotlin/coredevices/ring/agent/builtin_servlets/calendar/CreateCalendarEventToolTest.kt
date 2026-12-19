@@ -2,10 +2,16 @@
 
 package coredevices.ring.agent.builtin_servlets.calendar
 
+import coredevices.mcp.SessionContext
+import coredevices.mcp.data.SemanticResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -18,6 +24,21 @@ class CreateCalendarEventToolTest {
     private val tz = TimeZone.UTC
     // Fixed reference "now" so relative phrases resolve deterministically.
     private val now = Instant.parse("2026-06-17T12:00:00Z")
+
+    private fun tool(
+        calendar: RecordingCalendar = RecordingCalendar(target = 2),
+        connected: Boolean = true,
+    ) = CreateCalendarEventTool(
+        calendar = calendar,
+        connected = flowOf(connected),
+    )
+
+    private fun context(message: String?) = SessionContext(
+        timeBase = now,
+        userMessageText = CompletableDeferred(message),
+    )
+
+    private val createEventArgs = """{"title": "Lunch", "start_date_time_human": "tomorrow at 3pm"}"""
 
     @Test
     fun defaultsEndToOneHourAfterStartWhenEndOmitted() {
@@ -92,5 +113,86 @@ class CreateCalendarEventToolTest {
         assertFalse(CreateCalendarEventTool.mentionsCalendarOrEvent(null))
         assertFalse(CreateCalendarEventTool.mentionsCalendarOrEvent(""))
         assertFalse(CreateCalendarEventTool.mentionsCalendarOrEvent("   "))
+    }
+
+    @Test
+    fun anAgentCallWithACalendarRequestCreatesTheEvent() = runTest {
+        val calendar = RecordingCalendar(target = 2)
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context("add an event to my calendar"),
+        )
+
+        val (calendarId, event) = calendar.created.single()
+        assertEquals(2, calendarId)
+        assertEquals("Lunch", event.title)
+        assertEquals(1.hours, event.endTime - event.startTime)
+        assertIs<SemanticResult.CalendarEventCreation>(result.semanticResult)
+    }
+
+    @Test
+    fun anAgentCallWithoutTheWordCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar()
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context("schedule a meeting with Sam"),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun aDisconnectedCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar()
+
+        val result = tool(calendar, connected = false).call(
+            createEventArgs,
+            context("add an event to my calendar"),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun anUnsetTargetCalendarWritesNothing() = runTest {
+        val calendar = RecordingCalendar(target = null)
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context("add an event to my calendar"),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun anAgentCallWithoutATargetIsRefusedEvenWhenADefaultExists() = runTest {
+        val calendar = RecordingCalendar(target = null, default = calendarEntity(9))
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context("add an event to my calendar"),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
+    }
+
+    @Test
+    fun anAgentCallWithAStaleTargetRefuses() = runTest {
+        val calendar = RecordingCalendar(target = 5, calendars = listOf(calendarEntity(3)))
+
+        val result = tool(calendar).call(
+            createEventArgs,
+            context("add an event to my calendar"),
+        )
+
+        assertTrue(calendar.created.isEmpty())
+        assertIs<SemanticResult.GenericFailure>(result.semanticResult)
     }
 }

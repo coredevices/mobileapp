@@ -21,7 +21,18 @@ internal class LibPebbleConfigHolder(
     private val json: Json,
 ) {
     private fun defaultValue(): LibPebbleConfig {
-        return loadFromStorage() ?: defaultValue.also { saveToStorage(it) }
+        val stored = loadFromStorage()
+        val legacy = settings.getIntOrNull(LEGACY_CALENDAR_TARGET_KEY)
+        val base = stored ?: defaultValue
+        val config = if (legacy != null && base.calendarTargetId == null) {
+            base.copy(calendarTargetId = legacy)
+        } else {
+            base
+        }
+        if (config != stored) saveToStorage(config)
+        // Only drop the old key once the choice is safely in the new config.
+        if (legacy != null) settings.remove(LEGACY_CALENDAR_TARGET_KEY)
+        return config
     }
 
     private fun loadFromStorage(): LibPebbleConfig? = settings.getStringOrNull(SETTINGS_KEY)?.let { string ->
@@ -48,11 +59,16 @@ internal class LibPebbleConfigHolder(
 
 private const val SETTINGS_KEY = "libpebble.settings"
 
+/** Written by the Index preferences before the target moved into [LibPebbleConfig]. */
+private const val LEGACY_CALENDAR_TARGET_KEY = "target_calendar"
+
 @Serializable
 public data class LibPebbleConfig(
     val bleConfig: BleConfig = BleConfig(),
     val watchConfig: WatchConfig = WatchConfig(),
     val notificationConfig: NotificationConfig = NotificationConfig(),
+    /** Local row id of the calendar new events go to; null until the user picks one. */
+    val calendarTargetId: Int? = null,
 )
 
 public class LibPebbleConfigFlow internal constructor(public val flow: StateFlow<LibPebbleConfig>) {

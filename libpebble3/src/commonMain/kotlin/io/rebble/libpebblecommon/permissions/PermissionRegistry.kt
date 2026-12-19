@@ -36,6 +36,7 @@ internal object PermissionRegistry {
         PermissionDefinition(PluginPermissions.HEALTH, PermissionKind.Read),
         PermissionDefinition(PluginPermissions.NOTIFICATIONS, PermissionKind.Dangerous, SourceInstance.PROPERTY_PACKAGE),
         PermissionDefinition(PluginPermissions.CALENDAR, PermissionKind.Read),
+        PermissionDefinition(PluginPermissions.WRITE_CALENDAR, PermissionKind.Write),
         PermissionDefinition(PluginPermissions.CONTACTS, PermissionKind.Read),
         PermissionDefinition(PluginPermissions.TIMELINE, PermissionKind.Write),
         PermissionDefinition(PluginPermissions.SHOW_NOTIFICATIONS, PermissionKind.Write),

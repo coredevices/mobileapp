@@ -19,11 +19,19 @@ import coreapp.pebble.generated.resources.watch_attendance_declined
 import coreapp.pebble.generated.resources.watch_attendance_invited
 import coreapp.pebble.generated.resources.watch_attendance_none
 import coreapp.pebble.generated.resources.watch_attendance_tentative
+import coreapp.pebble.generated.resources.watch_calendar_access_off
 import coreapp.pebble.generated.resources.watch_calendar_attendees
 import coreapp.pebble.generated.resources.watch_calendar_calendar
+import coreapp.pebble.generated.resources.watch_calendar_end_before_start
+import coreapp.pebble.generated.resources.watch_calendar_event_added
+import coreapp.pebble.generated.resources.watch_calendar_event_failed
+import coreapp.pebble.generated.resources.watch_calendar_invalid_end
+import coreapp.pebble.generated.resources.watch_calendar_invalid_start
+import coreapp.pebble.generated.resources.watch_calendar_no_target
 import coreapp.pebble.generated.resources.watch_calendar_recurrence
 import coreapp.pebble.generated.resources.watch_calendar_recurs
 import coreapp.pebble.generated.resources.watch_calendar_status
+import coreapp.pebble.generated.resources.watch_calendar_title_required
 import coreapp.pebble.generated.resources.watch_calendar_untitled_event
 import coreapp.pebble.generated.resources.watch_call_unknown_number
 import coreapp.pebble.generated.resources.watch_missed_call_body
@@ -127,6 +135,14 @@ class LibPebbleStringsLoader(private val appContext: AppContext) {
             calendarRecurs = getString(Res.string.watch_calendar_recurs),
             calendarCalendar = getString(Res.string.watch_calendar_calendar),
             calendarUntitledEvent = getString(Res.string.watch_calendar_untitled_event),
+            calendarEventAdded = getString(Res.string.watch_calendar_event_added),
+            calendarAccessOff = getString(Res.string.watch_calendar_access_off),
+            calendarNoTarget = getString(Res.string.watch_calendar_no_target),
+            calendarEventFailed = getString(Res.string.watch_calendar_event_failed),
+            calendarTitleRequired = getString(Res.string.watch_calendar_title_required),
+            calendarInvalidStart = getString(Res.string.watch_calendar_invalid_start),
+            calendarInvalidEnd = getString(Res.string.watch_calendar_invalid_end),
+            calendarEndBeforeStart = getString(Res.string.watch_calendar_end_before_start),
             attendanceNone = getString(Res.string.watch_attendance_none),
             attendanceAccepted = getString(Res.string.watch_attendance_accepted),
             attendanceDeclined = getString(Res.string.watch_attendance_declined),

@@ -229,7 +229,7 @@ val watchModule = module {
     factory {
         PebbleHttpClient(pebbleAccount = get(), httpClient = get(), libPebble = lazy { get() })
     } bind PebbleBootConfigService::class
-    factoryOf(::LibPebbleConfig)
+    factory { LibPebbleConfig() }
     singleOf(::Memfault)
     singleOf(::EngDashOta)
     singleOf(::MemfaultChunkQueue)

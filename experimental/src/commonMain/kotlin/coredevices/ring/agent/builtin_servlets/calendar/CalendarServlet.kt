@@ -1,39 +1,38 @@
 package coredevices.ring.agent.builtin_servlets.calendar
 
-import co.touchlab.kermit.Logger
 import coredevices.mcp.client.BuiltInMcpIntegration
 import coredevices.ring.database.Preferences
 import coredevices.util.Permission
 import coredevices.util.PermissionRequester
+import io.rebble.libpebblecommon.connection.Calendar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-object CalendarServlet : BuiltInMcpIntegration(
-    name = "builtin_calendar",
+class CalendarServlet(
+    private val connected: Flow<Boolean>,
+    calendar: Calendar,
+) : BuiltInMcpIntegration(
+    name = NAME,
     tools = listOf(
-        CreateCalendarEventTool(),
-    )
-), KoinComponent {
-    const val NAME = "builtin_calendar"
-    private val logger by lazy { Logger.withTag("CalendarServlet") }
-    private val permissionRequester: PermissionRequester by inject()
-    private val preferences: Preferences by inject()
+        CreateCalendarEventTool(
+            calendar = calendar,
+            connected = connected,
+        ),
+    ),
+) {
+    companion object {
+        const val NAME = "builtin_calendar"
+    }
 
     override suspend fun getDisabledTools(): List<String> {
         // Phone Calendar is opt-in: the tool only exists once the user has connected the
         // integration in Accounts → Add integration AND calendar permission is granted. Gate on
-        // the same PermissionRequester the settings UI uses so the dot and tool availability stay
-        // in sync (notably on iOS, where EKAuthorizationStatus can lag a fresh in-session grant).
-        val connected = phoneCalendarConnected(preferences, permissionRequester).first()
-        return if (connected) {
+        // the same flow the settings UI uses so the dot and tool availability stay in sync
+        // (notably on iOS, where EKAuthorizationStatus can lag a fresh in-session grant).
+        return if (connected.first()) {
             emptyList()
         } else {
-            logger.d {
-                "Phone Calendar not connected (enabled=${preferences.phoneCalendarEnabled.value}), disabling calendar tools."
-            }
             listOf(CreateCalendarEventTool.TOOL_NAME)
         }
     }

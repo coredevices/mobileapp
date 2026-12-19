@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.calendar
 
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleConfigHolder
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.SystemAppIDs.CALENDAR_APP_UUID
 import io.rebble.libpebblecommon.WatchConfigFlow
@@ -17,6 +18,7 @@ import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -40,11 +42,14 @@ internal class PhoneCalendarSyncer(
     private val watchConfig: WatchConfigFlow,
     private val vibePatternDao: VibePatternDao,
     private val strings: LibPebbleStringsFlow,
+    private val config: LibPebbleConfigHolder,
 ) : Calendar {
     private val logger = Logger.withTag("PhoneCalendarSyncer")
     private val syncTrigger = MutableSharedFlow<Unit>()
     private var changesFlow: Flow<Unit>? = null
     private val changesJobMutex = Mutex()
+    private val targetStore = CalendarTargetStore(config, libPebbleCoroutineScope)
+    override val targetCalendar: StateFlow<Int?> = targetStore.target
 
     fun init() {
         logger.v { "init()" }
@@ -262,6 +267,8 @@ internal class PhoneCalendarSyncer(
         val platformId = systemCalendar.defaultCalendarPlatformId() ?: return null
         return calendarDao.getAll().find { it.platformId == platformId }
     }
+
+    override fun setTargetCalendar(calendarId: Int?) = targetStore.set(calendarId)
 
     override fun updateCalendarEnabled(calendarId: Int, enabled: Boolean) {
         libPebbleCoroutineScope.launch {

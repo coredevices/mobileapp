@@ -2,6 +2,7 @@ package coredevices.ring.agent.pebble_plugin
 
 import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.BuiltInPlugins
+import io.rebble.libpebblecommon.plugin.CREATE_CALENDAR_EVENT_ACTION
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import kotlin.uuid.Uuid
 
@@ -17,8 +18,15 @@ val DESTINATION_ACTION_NAMES: Set<String> = setOf(
 /** What a plugin can offer the Index agent; each is granted or withheld per plugin by the user. */
 enum class PluginGrant { Actions, Sources }
 
-/** The plugin's actions that become agent tools. */
-fun PluginMetadata.agentActions(): List<ActionDeclaration> = actions.filter { it.name !in DESTINATION_ACTION_NAMES }
+/**
+ * The plugin's actions that become agent tools. The calendar plugin's add-event action is left
+ * out: the agent's calendar tool lives in the calendar servlet, which reads spoken times, while
+ * the plugin's action takes instants and is for watch apps. Its other actions stay available.
+ */
+fun PluginMetadata.agentActions(): List<ActionDeclaration> = actions.filter {
+    it.name !in DESTINATION_ACTION_NAMES &&
+        !(pluginUuid == BuiltInPlugins.CALENDAR && it.name == CREATE_CALENDAR_EVENT_ACTION)
+}
 
 /** The `category/item` paths the agent can read from this plugin. */
 fun PluginMetadata.agentSources(): List<String> =
