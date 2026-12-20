@@ -280,6 +280,7 @@
     <string name="plugin_permission_label_location">Use your location</string>
     <string name="plugin_permission_label_watch_microphone">Use your watch microphone</string>
     <string name="plugin_permission_label_health">Read your health data</string>
+    <string name="plugin_permission_label_bluetooth">Connect your watch to Bluetooth accessories</string>
     <string name="plugin_permission_label_notifications_from">Read your notifications from %1$s</string>
     <string name="plugin_permission_label_notifications">Read all your notifications</string>
     <string name="plugin_permission_label_calendar">Read your calendar</string>

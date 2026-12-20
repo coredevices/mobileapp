@@ -19,6 +19,7 @@ import io.rebble.libpebblecommon.plugin.Connections
 import io.rebble.libpebblecommon.plugin.PluginNetworkVerdict
 import io.rebble.libpebblecommon.plugin.PluginPermission
 import io.rebble.libpebblecommon.plugin.PluginPermissions
+import io.rebble.libpebblecommon.plugin.PluginPermissions.BLUETOOTH
 import io.rebble.libpebblecommon.plugin.PluginPermissions.CALENDAR
 import io.rebble.libpebblecommon.plugin.PluginPermissions.GLOBAL_INTERNET
 import io.rebble.libpebblecommon.plugin.PluginPermissions.INTERNET
@@ -1206,6 +1207,23 @@ class LocalWatchPermissionsTest {
     fun unrelatedGrantsNeverAllowLocalCapture() = runTest {
         permissions.setPermissionDecisions(APP, mapOf(INTERNET to true, LOCATION to true))
         assertEquals(emptyMap(), permissions.localWatchPermissions().first())
+    }
+
+    @Test
+    fun bluetoothReachesTheWatchOnlyOnceGranted() = runTest {
+        val permissions = permissions(dao, config = WatchConfig(permissionPolicy = PermissionPolicy.AskIfExfiltrating))
+        suspend fun bluetooth() = (permissions.localWatchPermissions().first()[APP] ?: 0) and WatchPermission.BLUETOOTH
+        permissions.recordRequested(APP, listOf(LOCATION))
+        permissions.setPermissionDecisions(APP, mapOf(WATCH_MICROPHONE to true))
+        assertEquals(0, bluetooth())
+        permissions.recordRequested(APP, listOf(LOCATION, BLUETOOTH))
+        // Asked for even by an app that sends nothing off the phone, as it may drive an accessory.
+        assertEquals(NeedsApproval, permissions.request(APP, BLUETOOTH))
+        assertEquals(0, bluetooth())
+        permissions.setPermissionDecisions(APP, mapOf(BLUETOOTH to true))
+        assertEquals(WatchPermission.BLUETOOTH, bluetooth())
+        permissions.setPermissionDecisions(APP, mapOf(BLUETOOTH to false))
+        assertEquals(0, bluetooth())
     }
 
     @Test
