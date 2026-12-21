@@ -49,7 +49,9 @@
     <string name="misc_secondary_profile_disable_sync">Отключить синхронизацию</string>
     <string name="misc_secondary_profile_keep_sync">Оставить синхронизацию</string>
     <!-- %1$s is misc_secondary_profile_body_bold, shown in bold -->
-    <string name="misc_secondary_profile_body">Это приложение работает в дополнительном профиле на этом телефоне, например в рабочем профиле, Secure Folder или Private Space. Если приложение уже настроено в другом профиле, %1$s\n\nОтключить синхронизацию Bluetooth для этого профиля, чтобы избежать конфликтов?</string>
+    <string name="misc_secondary_profile_body">Это приложение работает в дополнительном профиле на этом телефоне, например в рабочем профиле, «Безопасной папке» или «Приватном пространстве». Если приложение уже настроено в другом профиле, %1$s
+
+Отключить синхронизацию Bluetooth для этого профиля, чтобы избежать конфликтов?</string>
     <string name="misc_secondary_profile_body_bold">это нарушит связь с вашим Index 01.</string>
     <!-- Sign in -->
     <string name="misc_sign_in_unknown_error">Неизвестная ошибка</string>

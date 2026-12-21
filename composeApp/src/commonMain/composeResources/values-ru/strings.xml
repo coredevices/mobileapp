@@ -171,7 +171,7 @@
     <string name="ring_demo_not_working">Не работает? Сообщите об ошибке</string>
     <string name="ring_demo_open_bug_report">Открыть отчёт об ошибке</string>
     <string name="ring_demo_downloading_model">Загружаем речевую модель…</string>
-    <string name="ring_demo_wait_download">Дождитесь окончания загрузки, прежде чем пробовать.</string>
+    <string name="ring_demo_wait_download">Подождите, пока скачивание завершится.</string>
     <string name="ring_demo_try_it">Попробуйте! Зажмите кнопку, говорите в кольцо, затем отпустите.</string>
     <string name="ring_demo_receiving">Получаем запись...</string>
     <string name="ring_demo_too_short">Запись слишком короткая! Попробуйте держать кнопку чуть дольше.</string>

@@ -462,13 +462,13 @@
     <string name="ring_sync_bug_prompt_title">В Index произошла ошибка</string>
     <string name="ring_sync_bug_prompt_body">При недавней записи с вашего Index 01 произошла ошибка передачи данных.\nПриносим извинения! Помогите нам стать лучше — отправьте отчёт об ошибке.</string>
     <string name="encryption_key_save_cancelled">Сохранение отменено. Сохранить ключ можно позже в меню резервного копирования.</string>
-    <string name="encryption_key_gpm_not_set_up">Google Password Manager не настроен. Чтобы настроить его, перейдите в Настройки &gt; Пароли и аккаунты.</string>
-    <string name="encryption_key_gpm_save_failed">Не удалось сохранить в Password Manager: %1$s</string>
-    <string name="encryption_key_gpm_not_found">В Google Password Manager не найден ключ шифрования. Сначала создайте новый ключ.</string>
+    <string name="encryption_key_gpm_not_set_up">Менеджер паролей Google не настроен. Чтобы настроить его, перейдите в Настройки &gt; Пароли и аккаунты.</string>
+    <string name="encryption_key_gpm_save_failed">Не удалось сохранить в Менеджере паролей: %1$s</string>
+    <string name="encryption_key_gpm_not_found">В Менеджере паролей Google не найден ключ шифрования. Сначала создайте новый ключ.</string>
     <string name="encryption_key_cancelled">Отменено пользователем.</string>
-    <string name="encryption_key_gpm_read_failed">Не удалось прочитать из Password Manager: %1$s</string>
-    <string name="encryption_key_icloud_save_failed">Не удалось сохранить в связку ключей iCloud. Убедитесь, что она включена: Настройки &gt; Apple ID &gt; iCloud &gt; Пароли и связка ключей.</string>
-    <string name="encryption_key_icloud_not_found">В связке ключей iCloud не найден ключ шифрования. Убедитесь, что она включена и синхронизируется, или создайте новый ключ.</string>
+    <string name="encryption_key_gpm_read_failed">Не удалось прочитать из Менеджера паролей: %1$s</string>
+    <string name="encryption_key_icloud_save_failed">Не удалось сохранить в Связку ключей iCloud. Убедитесь, что она включена: Настройки &gt; Apple ID &gt; iCloud &gt; Пароли и связка ключей.</string>
+    <string name="encryption_key_icloud_not_found">В Связке ключей iCloud не найден ключ шифрования. Убедитесь, что она включена и синхронизируется, или создайте новый ключ.</string>
     <!-- Default destination prompt -->
     <string name="settings_default_destination_title">Задать назначение по умолчанию?</string>
     <string name="settings_default_destination_not_now">Не сейчас</string>
@@ -750,7 +750,7 @@
     <string name="settings_backup_key_generated_before">Ключ уже создавался, но его нет на этом устройстве — восстановите его</string>
     <string name="settings_backup_create_key">Создать ключ шифрования</string>
     <string name="settings_backup_restore_key">Восстановить ключ из менеджера паролей</string>
-    <string name="settings_backup_restore_key_subtitle">Взять ключ из Google Password Manager или связки ключей iCloud</string>
+    <string name="settings_backup_restore_key_subtitle">Взять ключ из Менеджера паролей Google или Связки ключей iCloud</string>
     <string name="settings_backup_import_qr">Импортировать ключ из QR-кода</string>
     <string name="settings_backup_import_qr_subtitle">Выбрать QR-код ключа из ваших фото</string>
     <string name="settings_backup_enter_key">Ввести ключ вручную</string>

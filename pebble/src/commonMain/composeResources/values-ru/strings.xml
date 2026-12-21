@@ -624,7 +624,7 @@
     <string name="weather_enter_coordinates">Введите координаты</string>
     <string name="weather_current_location_description">Использует местоположение устройства</string>
     <string name="weather_fixed_location_description">Поиск по конкретному адресу</string>
-    <string name="weather_manual_coordinates">Координаты вручную</string>
+    <string name="weather_manual_coordinates">Ручные координаты</string>
     <string name="weather_manual_coordinates_description">Введите широту и долготу</string>
     <string name="weather_latitude">Широта</string>
     <string name="weather_latitude_example">например, 51.5074</string>
@@ -770,9 +770,9 @@
     <string name="calendar_permission_missing">Нет разрешения на календарь</string>
     <!-- Button to grant the calendar permission -->
     <string name="calendar_approve">Разрешить</string>
-    <string name="calendar_no_calendars">Разрешение на календарь выдано, но календари не найдены.
+    <string name="calendar_no_calendars">Доступ к календарю разрешён, но календари не найдены.
 
- Включён ли общий доступ в приложении Google Calendar? См.: Настройки -&gt; Общие -&gt; Поделиться данными Google Календаря с другими приложениями</string>
+Вы поделились ими в приложении Google Календарь? Проверьте: Настройки -&gt; Общие -&gt; Разрешить другим приложениям доступ к данным Google Календаря</string>
     <string name="calendar_not_synced">Не синхронизировано Android — установите флажок, чтобы запросить синхронизацию</string>
     <!-- Quick replies -->
     <string name="canned_replies_title">Быстрые ответы</string>
