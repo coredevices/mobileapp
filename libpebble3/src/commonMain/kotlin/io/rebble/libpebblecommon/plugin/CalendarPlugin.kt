@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.plugin
 
+import io.rebble.libpebblecommon.WatchConfigFlow
 import io.rebble.libpebblecommon.calendar.CalendarEvent
 import io.rebble.libpebblecommon.calendar.SystemCalendar
 import io.rebble.libpebblecommon.calendar.transformDescription
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.sample
 import kotlinx.datetime.TimeZone
@@ -34,6 +36,7 @@ internal class CalendarPlugin(
     private val systemCalendar: SystemCalendar,
     private val calendarDao: CalendarDao,
     private val timeProvider: TimeProvider,
+    private val watchConfig: WatchConfigFlow,
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.CALENDAR
     override val name: String = "Calendar"
@@ -74,18 +77,29 @@ internal class CalendarPlugin(
             ?: emptyFlow()
         // Events fall out of the window with the passage of time alone, so a change signal isn't
         // enough on its own to keep "the next event" true.
-        return combine(calendarDao.getFlow(), merge(tick(REFRESH_INTERVAL), changes)) { cals, _ ->
-            toEnvelope(load(cals, limit ?: MAX_EVENTS), withDescription)
+        val showDeclined = watchConfig.flow.map { it.watchConfig.calendarShowDeclinedEvents }
+            .distinctUntilChanged()
+        return combine(
+            calendarDao.getFlow(),
+            showDeclined,
+            merge(tick(REFRESH_INTERVAL), changes),
+        ) { cals, showDeclined, _ ->
+            toEnvelope(load(cals, showDeclined, limit ?: MAX_EVENTS), withDescription)
         }.distinctUntilChanged()
     }
 
-    private suspend fun load(calendars: List<CalendarEntity>, limit: Int): List<EventInCalendar> {
+    private suspend fun load(
+        calendars: List<CalendarEntity>,
+        showDeclined: Boolean,
+        limit: Int,
+    ): List<EventInCalendar> {
         if (!systemCalendar.hasPermission()) return emptyList()
         val now = timeProvider.now()
         return calendars
             .filter { it.enabled }
             .flatMap { calendar ->
                 systemCalendar.getCalendarEvents(calendar, now, now + WINDOW)
+                    .filter { showDeclined || !it.declinedByCurrentUser }
                     .map { EventInCalendar(it, calendar.name) }
             }
             .upcoming(now, limit)

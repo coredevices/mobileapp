@@ -39,6 +39,10 @@ internal data class CalendarEvent(
     val status: Status,
     val baseEventId: String,
 ) {
+    val declinedByCurrentUser: Boolean
+        get() = attendees.find { it.isCurrentUser }?.attendanceStatus ==
+            EventAttendee.AttendanceStatus.Declined
+
     enum class Availability {
         Free,
         Busy,

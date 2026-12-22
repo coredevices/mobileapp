@@ -153,11 +153,7 @@ internal class PhoneCalendarSyncer(
                 return@flatMap emptyList()
             }
             val events = systemCalendar.getCalendarEvents(calendar, startDate, endDate)
-                .filter { event ->
-                    if (showDeclinedEvents) return@filter true
-                    val currentUserAttendee = event.attendees.find { it.isCurrentUser }
-                    currentUserAttendee?.attendanceStatus != EventAttendee.AttendanceStatus.Declined
-                }
+                .filter { showDeclinedEvents || !it.declinedByCurrentUser }
             val supportsRsvp = systemCalendar.supportsPinActions()
             events.map { event ->
                 EventAndPin(event, event.toTimelinePin(calendar, supportsRsvp, useCalendarColors, strings.value))
