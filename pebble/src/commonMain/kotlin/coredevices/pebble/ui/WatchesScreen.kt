@@ -130,6 +130,7 @@ import coreapp.pebble.generated.resources.watches_add_classic_watch
 import coreapp.pebble.generated.resources.watches_add_index
 import coreapp.pebble.generated.resources.watches_add_pebble
 import coreapp.pebble.generated.resources.watches_add_watch
+import coreapp.pebble.generated.resources.watches_allow_bluetooth_banner
 import coreapp.pebble.generated.resources.watches_are_you_sure
 import coreapp.pebble.generated.resources.watches_battery
 import coreapp.pebble.generated.resources.watches_battery_life
@@ -387,6 +388,8 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
     val requestIndexCompanion by deepLinkHandler.requestIndexCompanion.collectAsState()
 
     val bluetoothEnabled by libPebble.bluetoothEnabled.collectAsState()
+    val missingPermissions by permissionRequester.missingPermissions.collectAsState()
+    val bluetoothPermissionMissing = Permission.Bluetooth in missingPermissions
     var addFabExpanded by remember { mutableStateOf(false) }
     var showIndexAlreadyPairedDialog by remember { mutableStateOf(false) }
     var fabInfoDialog by remember { mutableStateOf<FabInfo?>(null) }
@@ -444,7 +447,10 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
         }
     }
 
-    val enableBluetoothMessage = stringResource(Res.string.watches_enable_bluetooth_snackbar)
+    val enableBluetoothMessage = stringResource(
+        if (bluetoothPermissionMissing) Res.string.watches_allow_bluetooth_banner
+        else Res.string.watches_enable_bluetooth_snackbar
+    )
     Scaffold(
         floatingActionButton = {
             if (!bluetoothEnabled.enabled()) {
@@ -603,7 +609,10 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                         )
                     ) {
                         Text(
-                            text = stringResource(Res.string.watches_enable_bluetooth_banner),
+                            text = stringResource(
+                                if (bluetoothPermissionMissing) Res.string.watches_allow_bluetooth_banner
+                                else Res.string.watches_enable_bluetooth_banner
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.padding(15.dp)

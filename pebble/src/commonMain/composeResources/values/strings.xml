@@ -20,6 +20,7 @@
     <string name="watches_classic_watch">Classic Watch</string>
     <string name="watches_add_classic_watch">Add Classic Watch</string>
     <string name="watches_enable_bluetooth_banner">Enable bluetooth to connect to your watch.</string>
+    <string name="watches_allow_bluetooth_banner">Allow Bluetooth access for this app in your phone's Settings to connect to your watch.</string>
     <string name="watches_other_apps_installed">One or more other PebbleOS companions apps are installed. Please uninstall them (%1$s) to avoid connectivity problems.</string>
     <string name="watches_cdm_crash_hint">If the app crashes every time you press Connect, try checking "Disable Companion Device Manager" in Settings</string>
     <string name="watches_scanning_for_devices">Scanning for devices...</string>
