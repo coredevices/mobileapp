@@ -17,7 +17,9 @@ public data class HealthDataEntity internal constructor(
     val distanceCm: Int,
     val heartRate: Int = 0,
     val heartRateZone: Int = 0,
-    val heartRateWeight: Int = 0
+    val heartRateWeight: Int = 0,
+    val spo2Percent: Int? = null,
+    val spo2Quality: Int? = null,
 )
 
 @Entity(

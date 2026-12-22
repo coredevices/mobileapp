@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coredevices.util.formatHourOfDay
@@ -92,6 +93,44 @@ internal fun Modifier.scrubGesture(n: Int, s: ScrubState): Modifier = this
             onDragEnd = {}, onDragCancel = {},
         ) { ch, _ -> if (n > 0) s.scrubIndex = (ch.position.x / size.width * n).toInt().coerceIn(0, n - 1) }
     }
+
+/** One dot per hourly/daily mean, with a whisker for its range. Leave gaps between measurements. */
+@Composable
+internal fun OxygenChart(state: OxygenState, scrub: ScrubState) {
+    val tm = rememberTextMeasurer()
+    val summary = state.summary ?: return
+    val floor = minOf(90, (summary.low / 10) * 10)
+    val style = TextStyle(fontSize = 10.sp, color = Color.White.copy(alpha = 0.8f))
+    val count = state.buckets.size
+    // Keep the axis labels outside the gesture area.
+    val axisWidth = 40.dp
+    Canvas(Modifier.fillMaxWidth().padding(12.dp).padding(start = axisWidth).height(144.dp).scrubGesture(count, scrub)) {
+        val height = size.height - 32.dp.toPx()
+        fun y(value: Int) = 8.dp.toPx() + height * (100 - value) / (100 - floor)
+        for (value in listOf(100, (100 + floor) / 2, floor)) {
+            val label = tm.measure("$value%", style)
+            drawText(label, topLeft = Offset(-axisWidth.toPx(), y(value) - label.size.height / 2f))
+            drawLine(Color.White.copy(alpha = 0.18f), Offset(0f, y(value)), Offset(size.width, y(value)))
+        }
+        val step = size.width / count
+        state.buckets.forEachIndexed { i, bucket ->
+            val x = (i + 0.5f) * step
+            if (i % ((count + 4) / 5) == 0) {
+                val label = tm.measure(state.labels[i], style)
+                val start = (x - label.size.width / 2f).coerceAtMost(size.width - label.size.width)
+                drawText(label, topLeft = Offset(start, size.height - label.size.height))
+            }
+            if (i == scrub.scrubIndex) {
+                drawLine(ScrubLineColor, Offset(x, y(100)), Offset(x, y(floor)))
+            }
+            if (bucket != null) {
+                val color = if (i == scrub.scrubIndex) Color.White else Color(0xFF64EFDE)
+                drawLine(color, Offset(x, y(bucket.low)), Offset(x, y(bucket.high)), 3.dp.toPx(), StrokeCap.Round)
+                drawCircle(color, 3.5.dp.toPx(), Offset(x, y(bucket.average)))
+            }
+        }
+    }
+}
 
 @Composable
 internal fun AreaChart(

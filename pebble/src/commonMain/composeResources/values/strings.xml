@@ -1520,4 +1520,13 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_shortcut_testing">Testing…</string>
     <string name="chat_shortcut_working">Ready to use</string>
     <string name="chat_shortcut_not_working">Not working: check the Pebble Chat shortcut is installed and turned on.</string>
+    <string name="health_spo2">Blood oxygen (SpO₂)</string>
+    <string name="settings_spo2_enabled">Measure blood oxygen</string>
+    <string name="settings_spo2_desc">Your watch estimates blood oxygen when you're still. Turning this off keeps past readings.</string>
+    <string name="settings_spo2_sampling">More frequent checks use more battery. Movement can delay a reading.</string>
+    <string name="health_spo2_range">Range</string>
+    <string name="health_spo2_latest">Latest %1$s · %2$s</string>
+    <string name="health_spo2_none">No readings for this period</string>
+    <string name="health_spo2_off">Blood oxygen monitoring is off</string>
+    <string name="health_spo2_hint">Wear your watch snugly while resting, then sync it with your phone.</string>
 </resources>

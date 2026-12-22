@@ -28,6 +28,7 @@ import io.rebble.libpebblecommon.database.dao.ChatContactRealDao
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.database.dao.HealthSettingsEntryRealDao
 import io.rebble.libpebblecommon.database.entity.HealthStatDao
+import io.rebble.libpebblecommon.database.entity.KEY_SPO2_PREFERENCES
 import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
 import io.rebble.libpebblecommon.di.PlatformConfig
 import io.rebble.libpebblecommon.metadata.WatchType
@@ -316,7 +317,7 @@ internal class BlobDB(
     }
 
     // The watch firmware sends health settings (activityPreferences, unitsDistance,
-    // hrmPreferences, heartRatePreferences) via the WatchPrefs BlobDB, but the phone stores
+    // hrmPreferences, heartRatePreferences, spo2Preferences) via the WatchPrefs BlobDB, but the phone stores
     // them in HealthParams. Route those keys to the health settings DAO.
     private fun effectiveDatabaseFor(message: DbWrite): BlobDatabase {
         if (message.database != BlobDatabase.WatchPrefs) return message.database
@@ -324,6 +325,7 @@ internal class BlobDB(
         return when (key) {
             "activityPreferences",
             "unitsDistance",
+            KEY_SPO2_PREFERENCES,
             "hrmPreferences",
             "heartRatePreferences" -> BlobDatabase.HealthParams
             else -> message.database

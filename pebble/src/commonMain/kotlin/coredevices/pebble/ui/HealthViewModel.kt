@@ -8,9 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coredevices.util.formatHourOfDay
 import coredevices.util.formatTimeOfDay
+import coredevices.util.isLocale24HourFormat
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.dao.DailyMovementAggregate
+import io.rebble.libpebblecommon.database.dao.SpO2Reading
+import io.rebble.libpebblecommon.database.entity.supportsSpO2
 import io.rebble.libpebblecommon.health.HealthTimeRange
 import io.rebble.libpebblecommon.health.OverlayType
 import io.rebble.libpebblecommon.metadata.supportsHrm
@@ -111,6 +114,17 @@ class HealthViewModel(
         .map { devs -> devs.any { it is KnownPebbleDevice && it.color?.supportsHrm() == true } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    val hasSpO2Watch = libPebble.watches
+        .map { devices -> devices.any { it is KnownPebbleDevice && it.supportsSpO2() } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val spo2Enabled = libPebble.healthSettings
+        .map { it.trackingEnabled && it.spo2Monitoring }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    internal var oxygen by mutableStateOf<OxygenState?>(null)
+        private set
+
     private val _activity = MutableStateFlow(ActivityUiState())
     val activity: StateFlow<ActivityUiState> = _activity.asStateFlow()
     private val _sleep = MutableStateFlow(SleepUiState())
@@ -139,7 +153,7 @@ class HealthViewModel(
     fun navigateBack() { dateOffset-- }
     fun navigateForward() { if (dateOffset < 0) dateOffset++ }
 
-    private suspend fun loadData(range: HealthTimeRange, offset: Int) {
+    private suspend fun loadData(range: HealthTimeRange, offset: Int) = coroutineScope {
         val tz = TimeZone.currentSystemDefault()
         val today = Clock.System.now().toLocalDateTime(tz).date
         when (range) {
@@ -148,12 +162,14 @@ class HealthViewModel(
                 _dateLabel.value = formatDayLabel(target, today)
                 val ds = target.atStartOfDayIn(tz).epochSeconds
                 val de = target.plus(DatePeriod(days = 1)).atStartOfDayIn(tz).epochSeconds
+                launch { loadOxygen(target, target, true, tz) }
                 loadDaily(ds, de, target, tz)
             }
             HealthTimeRange.Weekly -> {
                 val end = today.plus(DatePeriod(days = offset * 7))
                 val start = end.minus(DatePeriod(days = 6))
                 _dateLabel.value = "${start.dayOfWeek.shortName()} ${start.dayOfMonth} ${start.month.shortName()} - ${end.dayOfWeek.shortName()} ${end.dayOfMonth} ${end.month.shortName()}"
+                launch { loadOxygen(start, end, false, tz) }
                 loadWeekly(start, end, tz)
             }
             HealthTimeRange.Monthly -> {
@@ -161,9 +177,18 @@ class HealthViewModel(
                 val ms = LocalDate(target.year, target.month, 1)
                 val me = if (offset == 0) today else ms.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
                 _dateLabel.value = "${ms.month.fullName()} ${ms.year}"
+                launch { loadOxygen(ms, me, false, tz) }
                 loadMonthly(ms, me, tz)
             }
         }
+    }
+
+    private suspend fun loadOxygen(start: LocalDate, end: LocalDate, hourly: Boolean, tz: TimeZone) {
+        val readings = libPebble.getSpO2Readings(
+            start.atStartOfDayIn(tz).epochSeconds,
+            end.plus(DatePeriod(days = 1)).atStartOfDayIn(tz).epochSeconds,
+        )
+        oxygen = oxygenState(readings, start, end, hourly, tz, isLocale24HourFormat())
     }
 
     private suspend fun loadDaily(dayStart: Long, dayEnd: Long, targetDate: LocalDate, tz: TimeZone) = coroutineScope {
@@ -427,6 +452,52 @@ class HealthViewModel(
         _heartRate.value = buildHeartRateState(start, end)
     }
 
+}
+
+internal data class OxygenSummary(
+    val average: Int,
+    val low: Int,
+    val high: Int,
+    val latest: Int,
+    val latestTime: String,
+)
+
+internal data class OxygenState(
+    val summary: OxygenSummary?,
+    val buckets: List<OxygenSummary?>,
+    val labels: List<String>,
+)
+
+internal fun oxygenState(
+    readings: List<SpO2Reading>, start: LocalDate, end: LocalDate, hourly: Boolean, tz: TimeZone, is24Hour: Boolean,
+): OxygenState {
+    fun SpO2Reading.local() = Instant.fromEpochSeconds(timestamp).toLocalDateTime(tz)
+    fun summarize(rows: List<SpO2Reading>): OxygenSummary? {
+        val last = rows.lastOrNull() ?: return null
+        val time = last.local()
+        val clock = formatTimeOfDay(time.hour, time.minute, is24Hour)
+        val values = rows.map { it.spo2Percent }
+        return OxygenSummary(
+            values.average().roundToInt(), values.min(), values.max(),
+            last.spo2Percent, if (hourly) clock else "${time.month.shortName()} ${time.dayOfMonth} · $clock",
+        )
+    }
+
+    val size = if (hourly) 24 else (end.toEpochDays() - start.toEpochDays()).toInt() + 1
+    val groups = readings.groupBy {
+        val local = it.local()
+        if (hourly) local.hour else (local.date.toEpochDays() - start.toEpochDays()).toInt()
+    }
+    return OxygenState(
+        summary = summarize(readings),
+        buckets = List(size) { summarize(groups[it].orEmpty()) },
+        labels = List(size) {
+            if (hourly) formatHourOfDay(it, is24Hour) else {
+                val day = start.plus(DatePeriod(days = it))
+                "${day.month.shortName()} ${day.dayOfMonth}"
+            }
+        },
+    )
 }
 
 internal fun buildDailySleepSegments(dayStart: Long, dailySleep: DailySleep?): List<SleepSegmentUi> {

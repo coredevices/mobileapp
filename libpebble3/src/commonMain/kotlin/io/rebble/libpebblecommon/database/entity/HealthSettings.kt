@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import coredev.BlobDatabase
 import coredev.GenerateRoomEntity
 import coredev.SendDeletions
+import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
@@ -12,11 +13,13 @@ import io.rebble.libpebblecommon.database.entity.ActivityPrefsValue.Companion.as
 import io.rebble.libpebblecommon.database.entity.ActivityPrefsValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.asBytes
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.encodeToString
-import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.asBytes
-import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.encodeToString
+import io.rebble.libpebblecommon.database.entity.SensorMonitoringPrefsValue.Companion.asBytes
+import io.rebble.libpebblecommon.database.entity.SensorMonitoringPrefsValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue.Companion.asBytes
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue.Companion.encodeToString
 import io.rebble.libpebblecommon.health.HealthSettings
+import io.rebble.libpebblecommon.metadata.WatchHardwarePlatform
+import io.rebble.libpebblecommon.metadata.WatchType
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.services.FirmwareVersion
 import io.rebble.libpebblecommon.structmapper.SBoolean
@@ -71,7 +74,10 @@ internal data class HealthSettingsEntry(
         }
         return when (id) {
             KEY_ACTIVITY_PREFERENCES -> ActivityPrefsValue.fromString(value)?.asBytes()
-            KEY_HRM_PREFERENCES -> HrmPreferencesValue.fromString(value)?.asBytes(params.firmwareVersion)
+            KEY_SPO2_PREFERENCES -> if (params.platform.supportsSpO2(params.firmwareVersion)) {
+                SensorMonitoringPrefsValue.fromString(value)?.asBytes(params.firmwareVersion)
+            } else null
+            KEY_HRM_PREFERENCES -> SensorMonitoringPrefsValue.fromString(value)?.asBytes(params.firmwareVersion)
             KEY_UNITS_DISTANCE -> UnitsDistanceValue.fromString(value)?.asBytes()
             KEY_HEART_RATE_PREFERENCES -> HeartRatePreferencesValue.fromString(value)?.asBytes()
             else -> null
@@ -84,6 +90,7 @@ internal data class HealthSettingsEntry(
 }
 
 private const val KEY_ACTIVITY_PREFERENCES = "activityPreferences"
+internal const val KEY_SPO2_PREFERENCES = "spo2Preferences"
 private const val KEY_HRM_PREFERENCES = "hrmPreferences"
 private const val KEY_UNITS_DISTANCE = "unitsDistance"
 private const val KEY_HEART_RATE_PREFERENCES = "heartRatePreferences"
@@ -95,6 +102,21 @@ private val json = Json { ignoreUnknownKeys = true }
 private val FW_HRM_MEASUREMENT_INTERVAL = fwSentinel(4, 9, 146)
 private val FW_HRM_ACTIVITY_TRACKING = fwSentinel(4, 9, 150)
 private val FW_HRM_FIVE_MIN = fwSentinel(4, 39, 0)
+
+// v4.42 combined the legacy SpO2 keys into one three-byte ActivitySpO2Settings.
+private val FW_SPO2 = fwSentinel(4, 42, 0)
+
+internal fun WatchType.supportsSpO2(firmware: FirmwareVersion): Boolean =
+    this == WatchType.EMERY && firmware >= FW_SPO2
+
+public fun KnownPebbleDevice.supportsSpO2(): Boolean {
+    val firmware = FirmwareVersion.from(
+        tag = runningFwVersion, isRecovery = false, gitHash = "", timestamp = DISTANT_PAST,
+        isDualSlot = false, isSlot0 = false,
+    ) ?: return false
+    return watchType != WatchHardwarePlatform.UNKNOWN &&
+        watchType.watchType.supportsSpO2(firmware)
+}
 
 public fun currentYear(): Int = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
 
@@ -119,17 +141,21 @@ internal fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
         UnitsDistanceValue.fromString(it?.value) ?: UnitsDistanceValue()
     }
     val hrmPrefsFlow = getEntryFlow(KEY_HRM_PREFERENCES).map {
-        HrmPreferencesValue.fromString(it?.value) ?: HrmPreferencesValue()
+        SensorMonitoringPrefsValue.fromString(it?.value) ?: SensorMonitoringPrefsValue()
     }
     val heartRatePrefsFlow = getEntryFlow(KEY_HEART_RATE_PREFERENCES).map {
         HeartRatePreferencesValue.fromString(it?.value) ?: HeartRatePreferencesValue()
+    }
+    val spo2PrefsFlow = getEntryFlow(KEY_SPO2_PREFERENCES).map {
+        SensorMonitoringPrefsValue.fromString(it?.value) ?: SensorMonitoringPrefsValue(enabled = false)
     }
     return combine(
         activityPrefsFlow,
         unitPrefsFlow,
         hrmPrefsFlow,
         heartRatePrefsFlow,
-    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs ->
+        spo2PrefsFlow,
+    ) { activityPrefs, unitPrefs, hrmPrefs, heartRatePrefs, spo2Prefs ->
         HealthSettings(
             heightMm = activityPrefs.heightMm,
             weightDag = activityPrefs.weightDag,
@@ -140,6 +166,8 @@ internal fun HealthSettingsEntryDao.getWatchSettings(): Flow<HealthSettings> {
             activityInsightsEnabled = activityPrefs.activityInsightsEnabled,
             sleepInsightsEnabled = activityPrefs.sleepInsightsEnabled,
             imperialUnits = unitPrefs.imperialUnits,
+            spo2Enabled = spo2Prefs.enabled,
+            spo2Interval = spo2Prefs.measurementInterval,
             hrmEnabled = hrmPrefs.enabled,
             hrmMeasurementInterval = hrmPrefs.measurementInterval,
             hrmActivityTrackingEnabled = hrmPrefs.activityTrackingEnabled,
@@ -195,10 +223,20 @@ internal suspend fun HealthSettingsEntryDao.setWatchSettings(healthSettings: Hea
     insertOrReplace(
         HealthSettingsEntry(
             id = KEY_HRM_PREFERENCES,
-            value = HrmPreferencesValue(
+            value = SensorMonitoringPrefsValue(
                 enabled = healthSettings.hrmEnabled,
                 measurementInterval = healthSettings.hrmMeasurementInterval,
                 activityTrackingEnabled = healthSettings.hrmActivityTrackingEnabled,
+            ).encodeToString(),
+            timestamp = now,
+        )
+    )
+    insertOrReplace(
+        HealthSettingsEntry(
+            id = KEY_SPO2_PREFERENCES,
+            value = SensorMonitoringPrefsValue(
+                enabled = healthSettings.spo2Enabled,
+                measurementInterval = healthSettings.spo2Interval,
             ).encodeToString(),
             timestamp = now,
         )
@@ -296,21 +334,21 @@ internal data class UnitsDistanceValue(
 }
 
 @Serializable
-internal data class HrmPreferencesValue(
+internal data class SensorMonitoringPrefsValue(
     val enabled: Boolean = true,
     val measurementInterval: HRMonitoringInterval = HRMonitoringInterval.TenMin,
     val activityTrackingEnabled: Boolean = false,
 ) {
     companion object {
-        fun HrmPreferencesValue.encodeToString(): String = json.encodeToString(this)
-        fun fromString(value: String?): HrmPreferencesValue? = value?.let { json.decodeFromString(value) }
+        fun SensorMonitoringPrefsValue.encodeToString(): String = json.encodeToString(this)
+        fun fromString(value: String?): SensorMonitoringPrefsValue? = value?.let { json.decodeFromString(value) }
 
         // ActivityHRMSettings grew over time and the watch rejects writes whose length doesn't
         // match the compiled-in struct size. Cutoffs:
         //   < v4.9.146 → 1 byte (just `enabled`) — legacy Pebble hardware that can't be updated
         //   v4.9.146 to v4.9.149 → 2 bytes (added measurement_interval)
         //   ≥ v4.9.150 → 3 bytes (added activity_tracking_enabled)
-        fun HrmPreferencesValue.asBytes(firmwareVersion: FirmwareVersion): UByteArray =
+        fun SensorMonitoringPrefsValue.asBytes(firmwareVersion: FirmwareVersion): UByteArray =
             HrmPreferencesBlobItem(
                 enabled = enabled,
                 measurementInterval = measurementInterval.value,

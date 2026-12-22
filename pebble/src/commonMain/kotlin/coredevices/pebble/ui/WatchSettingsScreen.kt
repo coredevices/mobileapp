@@ -126,6 +126,7 @@ import com.russhwolf.settings.set
 import coreapp.pebble.generated.resources.Res
 import coreapp.pebble.generated.resources.apps
 import coreapp.pebble.generated.resources.health
+import coreapp.pebble.generated.resources.health_spo2
 import coreapp.pebble.generated.resources.notifications
 import coreapp.pebble.generated.resources.settings
 import coreapp.pebble.generated.resources.settings_about_item
@@ -337,6 +338,9 @@ import coreapp.pebble.generated.resources.settings_sign_out_pebble
 import coreapp.pebble.generated.resources.settings_sign_out_pebble_desc
 import coreapp.pebble.generated.resources.settings_sign_out_rebble
 import coreapp.pebble.generated.resources.settings_sign_out_rebble_desc
+import coreapp.pebble.generated.resources.settings_spo2_desc
+import coreapp.pebble.generated.resources.settings_spo2_enabled
+import coreapp.pebble.generated.resources.settings_spo2_sampling
 import coreapp.pebble.generated.resources.settings_spoken_language
 import coreapp.pebble.generated.resources.settings_spoken_language_note
 import coreapp.pebble.generated.resources.settings_store_disabled
@@ -456,6 +460,7 @@ import io.rebble.libpebblecommon.database.entity.HRMonitoringInterval
 import io.rebble.libpebblecommon.database.entity.HealthGender
 import io.rebble.libpebblecommon.database.entity.QuietTimeSchedule
 import io.rebble.libpebblecommon.database.entity.currentYear
+import io.rebble.libpebblecommon.database.entity.supportsSpO2
 import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.js.PKJSApp
 import io.rebble.libpebblecommon.metadata.WatchType
@@ -564,6 +569,15 @@ object SettingsIds {
     const val HrmActivityTracking = "HrmActivityTracking"
 }
 
+@Composable
+private fun monitoringIntervalLabel(interval: HRMonitoringInterval): String = when (interval) {
+    HRMonitoringInterval.FiveMin -> stringResource(Res.string.settings_hr_every_5_min)
+    HRMonitoringInterval.TenMin -> stringResource(Res.string.settings_hr_every_10_min)
+    HRMonitoringInterval.ThirtyMin -> stringResource(Res.string.settings_hr_every_30_min)
+    HRMonitoringInterval.OneHour -> stringResource(Res.string.settings_hr_every_hour)
+    HRMonitoringInterval.Disabled -> stringResource(Res.string.settings_hr_off)
+}
+
 enum class SettingsGroup(val title: StringResource) {
     Permissions(Res.string.settings_group_permissions),
     AppUpdates(Res.string.settings_group_app_updates),
@@ -576,6 +590,7 @@ enum class SettingsGroup(val title: StringResource) {
     Touch(Res.string.settings_group_touch),
     QuickView(Res.string.settings_group_quick_view),
     HeartRate(Res.string.settings_group_heart_rate),
+    BloodOxygen(Res.string.health_spo2),
     Insights(Res.string.settings_group_insights),
     YourDetails(Res.string.settings_group_your_details),
     PhoneEffects(Res.string.settings_group_phone_effects),
@@ -1000,7 +1015,12 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     }
     val preferredSources by libPebble.preferredSourcePlugins.collectAsState()
 
+    val hasSpO2 = remember(watchesCastable) {
+        watchesCastable.any { it is KnownPebbleDevice && it.supportsSpO2() }
+    }
     val rawSettingsItems = remember(
+            healthSettings,
+            hasSpO2,
             libPebbleConfig,
             preferredSources,
             debugOptionsEnabled,
@@ -1790,15 +1810,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                             healthSettings.copy(hrmMeasurementInterval = it)
                         )
                     },
-                    itemText = {
-                        when (it) {
-                            HRMonitoringInterval.FiveMin -> stringResource(Res.string.settings_hr_every_5_min)
-                            HRMonitoringInterval.TenMin -> stringResource(Res.string.settings_hr_every_10_min)
-                            HRMonitoringInterval.ThirtyMin -> stringResource(Res.string.settings_hr_every_30_min)
-                            HRMonitoringInterval.OneHour -> stringResource(Res.string.settings_hr_every_hour)
-                            HRMonitoringInterval.Disabled -> stringResource(Res.string.settings_hr_off)
-                        }
-                    },
+                    itemText = { monitoringIntervalLabel(it) },
                     show = { healthSettings.trackingEnabled && healthSettings.hrmEnabled },
                 ),
                 basicSettingsToggleItem(
@@ -1815,6 +1827,39 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                             healthSettings.copy(hrmActivityTrackingEnabled = it)
                         )
                     },
+                ),
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.settings_spo2_enabled),
+                    keywords = "SpO2",
+                    description = SettingsText(Res.string.settings_spo2_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Health,
+                    group = SettingsGroup.BloodOxygen,
+                    checked = healthSettings.spo2Enabled,
+                    show = { healthSettings.trackingEnabled && hasSpO2 },
+                    onCheckChanged = {
+                        libPebble.updateHealthSettings(
+                            healthSettings.copy(spo2Enabled = it)
+                        )
+                    },
+                ),
+                basicSettingsDropdownItem(
+                    title = SettingsText(Res.string.settings_hr_background_sampling),
+                    description = SettingsText(Res.string.settings_spo2_sampling),
+                    keywords = "SpO2",
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Health,
+                    group = SettingsGroup.BloodOxygen,
+                    selectedItem = healthSettings.spo2Interval,
+                    selectorBelow = true,
+                    items = HRMonitoringInterval.entries - HRMonitoringInterval.FiveMin,
+                    onItemSelected = {
+                        libPebble.updateHealthSettings(
+                            healthSettings.copy(spo2Interval = it)
+                        )
+                    },
+                    itemText = { monitoringIntervalLabel(it) },
+                    show = { healthSettings.trackingEnabled && hasSpO2 && healthSettings.spo2Enabled },
                 ),
                 basicSettingsToggleItem(
                     id = EnableActivityInsights,
