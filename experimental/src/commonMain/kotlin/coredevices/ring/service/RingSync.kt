@@ -372,7 +372,8 @@ class RingSync(
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun startSyncJob(satelliteManager: KMPHaversineSatelliteManager) {
         logger.d { "startSyncJob()" }
-        syncJob?.cancel()
+        val previousJob = syncJob
+        previousJob?.cancel()
         // A restarted notification processor must not re-post the previous run's last event.
         _ringEvents.resetReplayCache()
         if (get<Platform>().isIOS) {
@@ -382,6 +383,8 @@ class RingSync(
         }
 
         syncJob = scope.launch {
+            // The previous job's teardown stops the shared native scan, so it must finish before ours starts
+            previousJob?.join()
             val lifetimeCollectionCount = MutableSharedFlow<Pair<String, Int>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
             launch {
                 buttonActionHandler.handleButtonActions()
