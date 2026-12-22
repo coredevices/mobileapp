@@ -59,13 +59,13 @@
     <string name="reminder_added">Lembrete adicionado</string>
     <string name="timer_started">Timer iniciado</string>
     <string name="alarm_set">Alarme definido</string>
-    <string name="added_to_list">Adicionado à lista "%1$s"</string>
+    <string name="added_to_list">Adicionado à lista %1$s</string>
     <string name="transcription_failed">Houve um problema ao transcrever esta gravação</string>
     <string name="assistant_not_run">Houve um problema no processamento por IA</string>
     <string name="logged_in_as">Conectado como %1$s</string>
     <string name="account">Conta</string>
     <string name="noted">Anotado</string>
-    <string name="noted_to_list">Anotado na lista "%1$s"</string>
+    <string name="noted_to_list">Anotado na lista %1$s</string>
     <string name="reminders_alarms">Lembretes e alarmes</string>
     <string name="lists">Listas</string>
     <string name="no_reminders_alarms">Nenhum lembrete ou alarme</string>
@@ -118,7 +118,7 @@
     <string name="feed_delete_kind">Excluir %1$s</string>
     <string name="feed_source_header">ORIGEM</string>
     <string name="feed_due_at">Prazo: %1$s</string>
-    <string name="feed_answer_capture">Pergunta e resposta\nP: "%1$s"</string>
+    <string name="feed_answer_capture">Pergunta e resposta\nP: %1$s</string>
     <string name="feed_message_to">Para %1$s</string>
     <string name="feed_created">Criado %1$s</string>
     <string name="feed_title_placeholder">Título</string>
@@ -169,7 +169,7 @@
     </plurals>
     <string name="feed_reminders">Lembretes</string>
     <string name="feed_all_done">Tudo concluído!</string>
-    <string name="feed_no_matches_for">Nenhum resultado para "%1$s"</string>
+    <string name="feed_no_matches_for">Nenhum resultado para %1$s</string>
     <string name="feed_due_in_minutes">em %1$d min</string>
     <string name="feed_due_in_hours">em %1$d h</string>
     <string name="feed_due_in_days">em %1$d d</string>
@@ -538,13 +538,13 @@
     <string name="settings_gesture_sub_web_search">A resposta aparece no seu feed</string>
     <string name="settings_gesture_sub_webhook_only">Gravação enviada ao seu endpoint e mantida no seu feed</string>
     <string name="settings_gesture_sub_webhook">Número de cliques e seu payload enviados ao seu endpoint</string>
-    <string name="settings_gesture_sub_agent_command">Envia um comando, por exemplo, "Destrancar a porta da frente"</string>
+    <string name="settings_gesture_sub_agent_command">Envia um comando, por exemplo, Destrancar a porta da frente</string>
     <string name="settings_gesture_also">também</string>
     <string name="settings_gesture_send_to_webhook">enviar para webhook</string>
     <string name="settings_gesture_configure">Configurar</string>
     <string name="settings_gesture_command">Comando</string>
     <string name="settings_gesture_command_placeholder">Destrancar a porta da frente</string>
-    <string name="settings_gesture_command_help">Executado como se você tivesse dito ao Index, usando seus plugins e ações. Por exemplo: "Destrancar a porta da frente", "Apagar as luzes da sala" ou "Iniciar um timer de 25 minutos"</string>
+    <string name="settings_gesture_command_help">Executado como se você tivesse dito ao Index, usando seus plugins e ações. Por exemplo: Destrancar a porta da frente, Apagar as luzes da sala ou Iniciar um timer de 25 minutos</string>
     <string name="settings_gesture_also_send_to_webhook">Também enviar para webhook</string>
     <string name="settings_gesture_webhook_settings">Configurações do webhook</string>
     <string name="settings_gesture_other_agents">Outros agentes</string>
@@ -598,7 +598,7 @@
     <string name="settings_beeper_allowed_contacts">Contatos permitidos</string>
     <string name="settings_beeper_permission_required">É necessária a permissão do Beeper para acessar seus contatos.</string>
     <string name="settings_beeper_grant_permission">Conceder permissão</string>
-    <string name="settings_beeper_description">Contatos para os quais o Index pode enviar mensagens. Experimente dizer "Mensagem para Alice: e aí?"</string>
+    <string name="settings_beeper_description">Contatos para os quais o Index pode enviar mensagens. Experimente dizer Mensagem para Alice: e aí?</string>
     <string name="settings_beeper_message_anyone">Enviar mensagem a qualquer pessoa</string>
     <string name="settings_beeper_message_anyone_subtitle">O Index pergunta antes de enviar mensagem a alguém que não está nesta lista</string>
     <string name="settings_beeper_no_contacts">Nenhum contato adicionado ainda.</string>
@@ -613,7 +613,7 @@
     <string name="settings_backup_import">Importar</string>
     <string name="settings_backup_delete_title">Excluir backup</string>
     <string name="settings_backup_delete_warning">Isso excluirá permanentemente todos os dados do seu backup na nuvem. Essa ação não pode ser desfeita.</string>
-    <string name="settings_backup_type_to_confirm">Digite "%1$s" para confirmar:</string>
+    <string name="settings_backup_type_to_confirm">Digite %1$s para confirmar:</string>
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_items">Itens no backup</string>
     <plurals name="settings_backup_recordings_count">
@@ -734,9 +734,9 @@
     <string name="settings_integration_tasker_not_installed">O Tasker não está instalado. Instale o Tasker e tente novamente.</string>
     <string name="settings_integration_tasker_description">Envia suas notas e lembretes ao Tasker como um intent compartilhado (text/plain), para que você possa direcioná-los a qualquer app ou ação.</string>
     <string name="settings_integration_tasker_receive">Para recebê-los, no Tasker:</string>
-    <string name="settings_integration_tasker_step1">1.  Adicione um perfil e escolha Event → Received Share.</string>
-    <string name="settings_integration_tasker_step2">2.  Anexe uma tarefa — seu texto chega na variável %rs_text.</string>
-    <string name="settings_integration_tasker_step3">3.  Opcional: limite a este app com %rs_package_name = coredevices.coreapp.</string>
+    <string name="settings_integration_tasker_step1">1. Adicione um perfil e escolha Event → Received Share.</string>
+    <string name="settings_integration_tasker_step2">2. Anexe uma tarefa — seu texto chega na variável %rs_text.</string>
+    <string name="settings_integration_tasker_step3">3. Opcional: limite a este app com %rs_package_name = coredevices.coreapp.</string>
     <string name="settings_integration_tasker_connected">Tasker conectado. Escolha-o para notas ou lembretes nas configurações do Index.</string>
     <string name="settings_mcp_edit_title">Editar servidor MCP HTTP</string>
     <string name="settings_mcp_add_title">Adicionar servidor MCP HTTP</string>

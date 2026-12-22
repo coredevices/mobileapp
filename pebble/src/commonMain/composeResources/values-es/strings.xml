@@ -903,8 +903,6 @@
     <string name="settings_sign_in_pebble_desc">Inicia sesión para hacer una copia de seguridad de tu cuenta Pebble: aplicaciones, ajustes, etc.</string>
     <string name="settings_sign_out_rebble">Cerrar sesión - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Cierra la sesión de tu cuenta Rebble</string>
-    <string name="settings_foreground_service">Servicio en primer plano</string>
-    <string name="settings_foreground_service_desc">Muestra la notificación del servicio en primer plano para mantener la app activa en segundo plano</string>
     <string name="settings_download_in_background">Descargar en segundo plano</string>
     <string name="settings_download_in_background_desc">Cuando una app que has usado reciba una actualización, descárgala en segundo plano para que esté lista la próxima vez que la abras</string>
     <string name="settings_wifi_only">Solo con Wi-Fi</string>
@@ -940,7 +938,6 @@
     <string name="settings_prefs_system_intensity">Intensidad del sistema</string>
     <string name="settings_prefs_incoming_calls">Llamadas entrantes</string>
     <string name="settings_prefs_alarms">Alarmas</string>
-    <string name="settings_prefs_vibe_delay">Retrasar hasta que la notificación sea visible</string>
     <string name="settings_prefs_show_upcoming_events">Mostrar próximos eventos</string>
     <string name="settings_prefs_minutes_before_event">Minutos antes del evento</string>
     <string name="settings_prefs_unsupported_faces">Esferas no compatibles</string>

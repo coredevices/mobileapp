@@ -715,9 +715,9 @@
     <string name="settings_integration_tasker_not_installed">Taskerがインストールされていません。Taskerをインストールしてから、もう一度お試しください。</string>
     <string name="settings_integration_tasker_description">メモとリマインダーを共有インテント（text/plain）としてTaskerに送信します。任意のアプリやアクションに転送できます。</string>
     <string name="settings_integration_tasker_receive">受け取るには、Taskerで次の操作を行います：</string>
-    <string name="settings_integration_tasker_step1">1.  プロファイルを追加し、イベント → Received Shareを選択します。</string>
-    <string name="settings_integration_tasker_step2">2.  タスクを割り当てます。テキストは%rs_text変数に入ります。</string>
-    <string name="settings_integration_tasker_step3">3.  任意：%rs_package_name = coredevices.coreapp でこのアプリに限定できます。</string>
+    <string name="settings_integration_tasker_step1">1. プロファイルを追加し、イベント → Received Shareを選択します。</string>
+    <string name="settings_integration_tasker_step2">2. タスクを割り当てます。テキストは%rs_text変数に入ります。</string>
+    <string name="settings_integration_tasker_step3">3. 任意：%rs_package_name = coredevices.coreapp でこのアプリに限定できます。</string>
     <string name="settings_integration_tasker_connected">Taskerを接続しました。Indexの設定で、メモまたはリマインダーの保存先として選択してください。</string>
     <string name="settings_mcp_edit_title">HTTP MCPサーバーを編集</string>
     <string name="settings_mcp_add_title">HTTP MCPサーバーを追加</string>

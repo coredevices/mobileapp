@@ -574,8 +574,7 @@
     <string name="models_download_required">ダウンロードが必要です</string>
     <string name="models_download_lite">軽量モデルをダウンロード：%1$sMB</string>
     <string name="models_download_model">モデルをダウンロード（%1$sMB）</string>
-    <string name="models_download_message">オフライン音声認識を使うには、先にモデルをダウンロードする必要があります。
-通信料が発生する場合があるため、Wi-Fiを推奨します。</string>
+    <string name="models_download_message">オフライン音声認識を使うには、先にモデルをダウンロードする必要があります。 通信料が発生する場合があるため、Wi-Fiを推奨します。</string>
     <string name="models_lite_message">お使いのデバイスでは大きなモデルの処理が難しい可能性があるため、精度を抑えたモデルを使用します。</string>
     <string name="models_title">モデルの管理</string>
     <string name="models_recommended">お使いのデバイスにおすすめ</string>
@@ -618,9 +617,7 @@
     <string name="calendar_title">カレンダーの設定</string>
     <string name="calendar_permission_missing">カレンダーの権限がありません</string>
     <string name="calendar_approve">許可</string>
-    <string name="calendar_no_calendars">カレンダーの権限は許可されていますが、カレンダーが見つかりません。
-
- Googleカレンダーアプリで共有がオンになっていますか？設定 -&gt; 全般 -&gt; Googleカレンダーのデータを他のアプリと共有 を確認してください</string>
+    <string name="calendar_no_calendars">カレンダーの権限は許可されていますが、カレンダーが見つかりません。 Googleカレンダーアプリで共有がオンになっていますか？設定 -&gt; 全般 -&gt; Googleカレンダーのデータを他のアプリと共有 を確認してください</string>
     <string name="calendar_not_synced">Androidで同期されていません - チェックボックスを切り替えてAndroidに同期を依頼してください</string>
     <string name="canned_replies_title">クイック返信</string>
     <string name="canned_replies_header">カスタム返信は、ウォッチで通知に返信するときに「定型文」メニューに表示されます。</string>
@@ -900,8 +897,6 @@
     <string name="settings_sign_in_pebble_desc">ログインしてPebbleアカウントをバックアップし、アプリや設定などを保存します</string>
     <string name="settings_sign_out_rebble">ログアウト - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Rebbleアカウントからログアウト</string>
-    <string name="settings_foreground_service">フォアグラウンドサービス</string>
-    <string name="settings_foreground_service_desc">フォアグラウンドサービスの通知を表示して、アプリをバックグラウンドで動作させ続けます</string>
     <string name="settings_download_in_background">バックグラウンドでダウンロード</string>
     <string name="settings_download_in_background_desc">使ったことのあるアプリにアップデートがあれば、次回起動時にすぐ使えるようバックグラウンドでダウンロードします</string>
     <string name="settings_wifi_only">Wi-Fiのみ</string>
@@ -937,7 +932,6 @@
     <string name="settings_prefs_system_intensity">システムの強さ</string>
     <string name="settings_prefs_incoming_calls">電話の着信</string>
     <string name="settings_prefs_alarms">アラーム</string>
-    <string name="settings_prefs_vibe_delay">通知が表示されるまで遅らせる</string>
     <string name="settings_prefs_show_upcoming_events">今後の予定を表示</string>
     <string name="settings_prefs_minutes_before_event">予定の何分前</string>
     <string name="settings_prefs_unsupported_faces">非対応の文字盤</string>

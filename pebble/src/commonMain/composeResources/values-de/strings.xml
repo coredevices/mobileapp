@@ -577,8 +577,7 @@
     <string name="models_download_required">Download erforderlich</string>
     <string name="models_download_lite">Lite-Modell laden: %1$s MB</string>
     <string name="models_download_model">Modell laden (%1$s MB)</string>
-    <string name="models_download_message">Für die Offline-Spracherkennung musst du zuerst ein Modell herunterladen.
-Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
+    <string name="models_download_message">Für die Offline-Spracherkennung musst du zuerst ein Modell herunterladen. Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="models_lite_message">Dein Gerät könnte mit größeren Modellen Probleme haben, daher wird ein Modell mit geringerer Genauigkeit verwendet.</string>
     <string name="models_title">Modelle verwalten</string>
     <string name="models_recommended">Empfohlen für dein Gerät</string>
@@ -621,9 +620,7 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="calendar_title">Kalendereinstellungen</string>
     <string name="calendar_permission_missing">Kalenderberechtigung fehlt</string>
     <string name="calendar_approve">Erlauben</string>
-    <string name="calendar_no_calendars">Die Kalenderberechtigung ist erteilt, aber es wurden keine Kalender gefunden.
-
- Ist die Freigabe in der Google Kalender-App aktiviert? Siehe: Einstellungen -&gt; Allgemein -&gt; Google Kalender-Daten mit anderen Apps teilen</string>
+    <string name="calendar_no_calendars">Die Kalenderberechtigung ist erteilt, aber es wurden keine Kalender gefunden. Ist die Freigabe in der Google Kalender-App aktiviert? Siehe: Einstellungen -&gt; Allgemein -&gt; Google Kalender-Daten mit anderen Apps teilen</string>
     <string name="calendar_not_synced">Nicht von Android synchronisiert – Häkchen setzen, um die Synchronisierung anzufordern</string>
     <string name="canned_replies_title">Schnellantworten</string>
     <string name="canned_replies_header">Eigene Antworten erscheinen im Menü „Vorlagen“, wenn du auf der Uhr auf Mitteilungen antwortest.</string>
@@ -903,8 +900,6 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="settings_sign_in_pebble_desc">Melde dich an, um dein Pebble-Konto mit Apps, Einstellungen usw. zu sichern</string>
     <string name="settings_sign_out_rebble">Abmelden – Rebble</string>
     <string name="settings_sign_out_rebble_desc">Von deinem Rebble-Konto abmelden</string>
-    <string name="settings_foreground_service">Vordergrunddienst</string>
-    <string name="settings_foreground_service_desc">Mitteilung für den Vordergrunddienst anzeigen, damit die App im Hintergrund aktiv bleibt</string>
     <string name="settings_download_in_background">Im Hintergrund laden</string>
     <string name="settings_download_in_background_desc">Updates für genutzte Apps im Hintergrund laden, damit sie beim nächsten Start bereit sind</string>
     <string name="settings_wifi_only">Nur über WLAN</string>
@@ -940,7 +935,6 @@ Dabei können Datenkosten anfallen, WLAN wird empfohlen.</string>
     <string name="settings_prefs_system_intensity">System-Intensität</string>
     <string name="settings_prefs_incoming_calls">Eingehende Anrufe</string>
     <string name="settings_prefs_alarms">Wecker</string>
-    <string name="settings_prefs_vibe_delay">Verzögerung bis Mitteilung sichtbar</string>
     <string name="settings_prefs_show_upcoming_events">Anstehende Termine anzeigen</string>
     <string name="settings_prefs_minutes_before_event">Minuten vor dem Termin</string>
     <string name="settings_prefs_unsupported_faces">Nicht unterstützte Zifferblätter</string>

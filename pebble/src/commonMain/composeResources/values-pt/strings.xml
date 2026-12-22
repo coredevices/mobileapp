@@ -20,16 +20,16 @@
     <string name="watches_add_classic_watch">Adicionar relógio clássico</string>
     <string name="watches_enable_bluetooth_banner">Ative o Bluetooth para conectar ao seu relógio.</string>
     <string name="watches_other_apps_installed">Um ou mais apps complementares do PebbleOS estão instalados. Desinstale-os (%1$s) para evitar problemas de conexão.</string>
-    <string name="watches_cdm_crash_hint">Se o app travar toda vez que você tocar em Conectar, tente marcar "Desativar Companion Device Manager" em Configurações</string>
+    <string name="watches_cdm_crash_hint">Se o app travar toda vez que você tocar em Conectar, tente marcar Desativar Companion Device Manager em Configurações</string>
     <string name="watches_scanning_for_devices">Buscando dispositivos...</string>
     <string name="watches_press_index_button">Pressione o botão do Index 01 para ativá-lo.</string>
     <string name="watches_cant_find_index">Não encontra seu Index 01? Pressione o botão do anel para ativá-lo.</string>
     <string name="watches_uninstall_other_apps">Se houver outros apps Pebble instalados no seu celular, desinstale-os: a conexão com o relógio não funcionará enquanto eles estiverem instalados.</string>
     <string name="watches_index_already_paired_title">Index 01 já pareado</string>
     <string name="watches_index_already_paired_body">Já há um Index 01 pareado com este celular. Para parear outro Index 01, primeiro desfaça o pareamento do atual.</string>
-    <string name="watches_index_unpair_ios">Para desfazer o pareamento, primeiro remova-o deste app pelo menu de 3 pontos, depois vá em Ajustes &gt; Bluetooth, encontre o Index 01 na lista de dispositivos, toque no ícone de informações e escolha "Esquecer Este Dispositivo".</string>
+    <string name="watches_index_unpair_ios">Para desfazer o pareamento, primeiro remova-o deste app pelo menu de 3 pontos, depois vá em Ajustes &gt; Bluetooth, encontre o Index 01 na lista de dispositivos, toque no ícone de informações e escolha Esquecer Este Dispositivo.</string>
     <string name="watches_index_unpair_android">Para desfazer o pareamento, encontre o Index 01 nas configurações de Bluetooth e escolha esquecer/desparear.</string>
-    <string name="watches_index_reset_after_unpair">Depois de desfazer o pareamento, redefina o anel pressionando o botão na sequência "SOS" mostrada abaixo.</string>
+    <string name="watches_index_reset_after_unpair">Depois de desfazer o pareamento, redefina o anel pressionando o botão na sequência SOS mostrada abaixo.</string>
     <string name="watches_sos_pattern">Curto (3 vezes), LONGO (1 segundo, 3 vezes), curto (3 vezes)</string>
     <string name="watches_sos_success">Quando der certo, a luz vai piscar em vermelho, verde e azul repetidamente.</string>
     <string name="watches_need_more_help">Precisa de mais ajuda? Veja as instruções detalhadas</string>
@@ -52,16 +52,16 @@
     <string name="watches_ring_restoring">Restaurando, aguarde...</string>
     <string name="watches_limited_background_access">Acesso em segundo plano limitado</string>
     <string name="watches_enable_background_access">Ativar acesso em segundo plano</string>
-    <string name="watches_ring_sync_disabled_body">A sincronização Bluetooth está desativada neste perfil, então não é possível parear um Index 01 aqui.\n\nMude para o seu perfil principal para parear ou, se você não usa vários perfis neste celular, desative "Desativar sincronização Bluetooth" nas configurações do Index.</string>
+    <string name="watches_ring_sync_disabled_body">A sincronização Bluetooth está desativada neste perfil, então não é possível parear um Index 01 aqui.\n\nMude para o seu perfil principal para parear ou, se você não usa vários perfis neste celular, desative Desativar sincronização Bluetooth nas configurações do Index.</string>
     <string name="watches_ring_pairing_issue_detected">Problema de pareamento detectado</string>
     <string name="watches_ring_device_already_paired">Dispositivo já pareado</string>
     <string name="watches_ring_ios_trouble_pairing">Este dispositivo está com problemas para parear. Siga as instruções abaixo para recuperá-lo:</string>
     <string name="watches_ring_ios_step1">1. Vá em Ajustes &gt; Bluetooth</string>
-    <string name="watches_ring_ios_step2">2. Encontre, por exemplo, "Pebble Index ABC" na lista de dispositivos</string>
-    <string name="watches_ring_ios_step3">3. Se ele estiver lá, toque no ícone de informações e escolha "Esquecer Este Dispositivo". Se não estiver, continue.</string>
-    <string name="watches_ring_ios_step4">4. Redefina o anel pressionando o botão na sequência "SOS" mostrada abaixo.</string>
+    <string name="watches_ring_ios_step2">2. Encontre, por exemplo, Pebble Index ABC na lista de dispositivos</string>
+    <string name="watches_ring_ios_step3">3. Se ele estiver lá, toque no ícone de informações e escolha Esquecer Este Dispositivo. Se não estiver, continue.</string>
+    <string name="watches_ring_ios_step4">4. Redefina o anel pressionando o botão na sequência SOS mostrada abaixo.</string>
     <string name="watches_ring_paired_to_other_phone">Este dispositivo já está pareado com outro celular.</string>
-    <string name="watches_ring_reset_and_retry">Redefina o anel pressionando o botão na sequência "SOS" mostrada abaixo e tente parear novamente.</string>
+    <string name="watches_ring_reset_and_retry">Redefina o anel pressionando o botão na sequência SOS mostrada abaixo e tente parear novamente.</string>
     <string name="watches_more_options">Mais opções</string>
     <string name="watches_remove_device_title">Remover %1$s?</string>
     <string name="watches_are_you_sure">Tem certeza?</string>
@@ -106,9 +106,9 @@
     <string name="watches_error_pairing_body">Acesse as configurações de Bluetooth do sistema e desfaça o pareamento deste dispositivo.</string>
     <string name="watches_connection_failing">Falha na conexão</string>
     <string name="watches_cant_connect_title">Não foi possível conectar ao relógio</string>
-    <string name="watches_cant_connect_body">Verifique se o relógio está ligado e por perto. Se ainda assim não conectar, abra as configurações de Bluetooth, remova ("Esquecer") este relógio e desfaça também o pareamento do celular nas definições do relógio (Definições &gt; Bluetooth). Depois, aceite a nova solicitação de pareamento.</string>
+    <string name="watches_cant_connect_body">Verifique se o relógio está ligado e por perto. Se ainda assim não conectar, abra as configurações de Bluetooth, remova (Esquecer) este relógio e desfaça também o pareamento do celular nas definições do relógio (Definições &gt; Bluetooth). Depois, aceite a nova solicitação de pareamento.</string>
     <string name="watches_cant_find_watch">Relógio não encontrado</string>
-    <string name="watches_cant_find_watch_body">Seu celular não consegue encontrar este relógio. Esqueça-o neste app, remova-o ("Esquecer") nas configurações de Bluetooth do celular e pareie novamente.</string>
+    <string name="watches_cant_find_watch_body">Seu celular não consegue encontrar este relógio. Esqueça-o neste app, remova-o (Esquecer) nas configurações de Bluetooth do celular e pareie novamente.</string>
     <string name="watches_error_restart_button">Erro de conexão: reinicie o relógio</string>
     <string name="watches_restart_title">Reinicie o relógio</string>
     <string name="watches_restart_body">O relógio precisa ser reiniciado antes de conectar. Mantenha pressionado o botão Voltar (superior esquerdo) por cerca de 15 segundos até o relógio reiniciar e tente conectar novamente.</string>
@@ -253,9 +253,9 @@
     <string name="plugin_permission_label_beeper_messages">Enviar mensagens aos seus contatos pelo Index e Beeper</string>
     <string name="plugin_permission_label_index_notes">Salvar notas do Index para você</string>
     <string name="plugin_permission_label_index_reminders">Adicionar lembretes e itens de lista do Index para você</string>
-    <string name="plugin_permission_label_read_files_scope">Ler "%1$s" no armazenamento do dispositivo</string>
+    <string name="plugin_permission_label_read_files_scope">Ler %1$s no armazenamento do dispositivo</string>
     <string name="plugin_permission_label_read_files">Ler arquivos do armazenamento do dispositivo que você permitir</string>
-    <string name="plugin_permission_label_write_files_scope">Ler e gravar em "%1$s" no armazenamento do dispositivo</string>
+    <string name="plugin_permission_label_write_files_scope">Ler e gravar em %1$s no armazenamento do dispositivo</string>
     <string name="plugin_permission_label_write_files">Ler e gravar arquivos do armazenamento do dispositivo que você permitir</string>
     <string name="plugin_permission_label_legacy_pebblekit">Transmitir mensagens para todos os apps do celular (PebbleKit legado)</string>
     <string name="plugin_permission_label_pebblekit_2">Trocar mensagens com %1$s</string>
@@ -270,7 +270,7 @@
     <string name="plugin_permissions_title_legacy">Permissões (app legado)</string>
     <string name="plugin_permissions_not_installed">Exibidas depois que o app for instalado no relógio.</string>
     <string name="plugin_permissions_none">Este app não usa nenhuma permissão.</string>
-    <string name="plugin_permissions_legacy_explanation">Apps criados antes das permissões podem usá-las por padrão. Para ser consultado antes, ative "Perguntar antes que apps antigos usem permissões" em Configurações.</string>
+    <string name="plugin_permissions_legacy_explanation">Apps criados antes das permissões podem usá-las por padrão. Para ser consultado antes, ative Perguntar antes que apps antigos usem permissões em Configurações.</string>
     <string name="plugin_permission_not_used_yet">Ainda não usada</string>
     <string name="plugin_permission_used">Usada %1$s</string>
     <string name="plugin_permission_allowed_automatically">Permitida automaticamente</string>
@@ -367,7 +367,7 @@
     <string name="permissions_policy_ask_if_exfiltrating_details">Apps que não podem enviar nada para fora do celular (sem acesso à internet e sem app complementar no celular) podem ler seus dados, como localização, calendário ou música, sem perguntar, porque eles não têm para onde ir. Apps que poderiam enviá-los para fora do celular perguntam antes.\n\nTodo app pergunta antes de ficar online e antes de agir por você: adicionar pins à linha temporal, controlar música, abrir apps, alterar definições do relógio, tocar seu celular ou usar ações de um plugin. Todo app também pergunta antes de ler suas notificações.</string>
     <string name="permissions_policy_always_ask_details">Os apps perguntam na primeira vez que usam qualquer permissão, inclusive para ler dados que não poderiam enviar a lugar nenhum.</string>
     <string name="permissions_policy_never_ask_details">Os apps recebem qualquer permissão que pedirem sem perguntar a você, inclusive ficar online, exceto ler suas notificações, que todo app ainda pede. Tudo o que você desativou na página de um app continua desativado. Não recomendado!</string>
-    <string name="permissions_policy_details_intro">Seja qual for sua escolha, você pode revisar e alterar as permissões de cada app na página dele. Apps criados antes das permissões têm uma configuração própria: "Perguntar antes que apps antigos usem permissões".</string>
+    <string name="permissions_policy_details_intro">Seja qual for sua escolha, você pode revisar e alterar as permissões de cada app na página dele. Apps criados antes das permissões têm uma configuração própria: Perguntar antes que apps antigos usem permissões.</string>
     <string name="permissions_policy_default">%1$s (padrão)</string>
     <string name="permissions_intro_body_watch_and_index">Visores, apps do relógio e plugins (incluindo os que o Index usa para salvar suas notas e lembretes) agora perguntam antes de usar recursos do celular: acesso à internet, localização, notificações, calendário, contatos, música, arquivos, definições do relógio e linha temporal.</string>
     <string name="permissions_intro_body_index">Os plugins, incluindo os que o Index usa para salvar suas notas e lembretes, agora perguntam antes de usar recursos do celular: acesso à internet, localização, notificações, calendário, contatos, música, arquivos, definições do relógio e linha temporal.</string>
@@ -399,8 +399,8 @@
     <string name="contact_dev_add_photos">Adicionar fotos</string>
     <string name="contact_dev_attachment_size">%1$s — %2$d KB</string>
     <string name="contact_dev_send">Enviar mensagem</string>
-    <string name="contact_dev_read_failed">Não foi possível ler "%1$s".</string>
-    <string name="contact_dev_attachment_too_large">O anexo "%1$s" excede 2 MB.</string>
+    <string name="contact_dev_read_failed">Não foi possível ler %1$s.</string>
+    <string name="contact_dev_attachment_too_large">O anexo %1$s excede 2 MB.</string>
     <string name="contact_dev_enter_message">Digite uma mensagem.</string>
     <string name="contact_dev_message_too_long">A mensagem é muito longa (%1$d/%2$d).</string>
     <string name="contact_dev_sign_in_again">Entre na sua conta novamente.</string>
@@ -527,7 +527,7 @@
     <string name="weather_search_failed">Não foi possível pesquisar locais. Verifique sua conexão e tente novamente.</string>
     <string name="weather_type_to_search">Digite para pesquisar locais...</string>
     <string name="weather_remove_location">Remover local</string>
-    <string name="weather_remove_location_message">Tem certeza de que deseja remover "%1$s"?</string>
+    <string name="weather_remove_location_message">Tem certeza de que deseja remover %1$s?</string>
     <string name="health_settings">Configurações de saúde</string>
     <string name="health_range_day">Dia</string>
     <string name="health_range_week">Semana</string>
@@ -577,8 +577,7 @@
     <string name="models_download_required">Download necessário</string>
     <string name="models_download_lite">Baixar modelo leve: %1$sMB</string>
     <string name="models_download_model">Baixar modelo (%1$sMB)</string>
-    <string name="models_download_message">Para usar o reconhecimento de fala offline, você precisa baixar um modelo primeiro.
-Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
+    <string name="models_download_message">Para usar o reconhecimento de fala offline, você precisa baixar um modelo primeiro. Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="models_lite_message">Seu dispositivo pode ter dificuldade com modelos maiores; será usado um modelo de precisão reduzida.</string>
     <string name="models_title">Gerenciar modelos</string>
     <string name="models_recommended">Recomendado para o seu dispositivo</string>
@@ -621,12 +620,10 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="calendar_title">Configurações do calendário</string>
     <string name="calendar_permission_missing">Permissão de calendário ausente</string>
     <string name="calendar_approve">Aprovar</string>
-    <string name="calendar_no_calendars">A permissão de calendário foi concedida, mas nenhum calendário foi encontrado.
-
- O compartilhamento está ativado no app Google Agenda? Veja: Configurações -&gt; Geral -&gt; Compartilhar dados do Google Agenda com outros apps</string>
+    <string name="calendar_no_calendars">A permissão de calendário foi concedida, mas nenhum calendário foi encontrado. O compartilhamento está ativado no app Google Agenda? Veja: Configurações -&gt; Geral -&gt; Compartilhar dados do Google Agenda com outros apps</string>
     <string name="calendar_not_synced">Não sincronizado pelo Android: marque a caixa para pedir ao Android que sincronize</string>
     <string name="canned_replies_title">Respostas rápidas</string>
-    <string name="canned_replies_header">As respostas personalizadas aparecem no menu "Mensagens predefinidas" ao responder notificações no relógio.</string>
+    <string name="canned_replies_header">As respostas personalizadas aparecem no menu Mensagens predefinidas ao responder notificações no relógio.</string>
     <string name="canned_replies_reorder">Reordenar</string>
     <string name="canned_replies_reply_label">Resposta %1$d</string>
     <string name="canned_replies_add">Adicionar resposta</string>
@@ -638,7 +635,7 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="battery_sign_in_prompt">Entre na sua conta para ver a análise de bateria</string>
     <string name="battery_signed_out">Você precisa estar conectado à sua conta Pebble para ver o uso da bateria.</string>
     <string name="battery_load_error">Não foi possível carregar o uso da bateria. Verifique sua conexão e tente novamente.</string>
-    <string name="battery_analytics_disabled">Você precisa ativar "Enviar análises do relógio" para ver o uso da bateria.</string>
+    <string name="battery_analytics_disabled">Você precisa ativar Enviar análises do relógio para ver o uso da bateria.</string>
     <string name="battery_open_settings">Abrir configurações</string>
     <string name="battery_impact_mode_default">Padrão</string>
     <string name="battery_impact_mode_seconds">Com segundos</string>
@@ -755,7 +752,7 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_stt_local_rebble_fallback">Local (com alternativa Rebble)</string>
     <string name="settings_stt_system">Sistema (no dispositivo)</string>
     <string name="settings_stt_downloading_background">Baixando em segundo plano...</string>
-    <string name="settings_offline_models_note">Observação: o reconhecimento de fala offline é menos preciso. Considere usar o modo "Somente alternativa" para melhorar os resultados quando estiver online</string>
+    <string name="settings_offline_models_note">Observação: o reconhecimento de fala offline é menos preciso. Considere usar o modo Somente alternativa para melhorar os resultados quando estiver online</string>
     <string name="settings_error_try_again">Ocorreu um erro. Tente novamente mais tarde.</string>
     <string name="settings_error_starting_download">Erro ao iniciar o download. Tente novamente mais tarde.</string>
     <string name="settings_model_download_failed">Falha ao baixar o modelo</string>
@@ -819,7 +816,7 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_store_disabled">Armazenar notificações desativadas</string>
     <string name="settings_store_disabled_desc">Armazenar notificações de apps/canais desativados para que possam ser vistas no histórico</string>
     <string name="settings_disable_cdm">Desativar Companion Device Manager</string>
-    <string name="settings_disable_cdm_desc">Não usar o Companion Device Manager do Android para conectar. Use esta opção somente se o app travar toda vez que você tocar em "Conectar" e não conseguir passar desta etapa. Isso desativará alguns recursos (incluindo os canais de notificação), e algumas permissões precisarão ser concedidas manualmente.</string>
+    <string name="settings_disable_cdm_desc">Não usar o Companion Device Manager do Android para conectar. Use esta opção somente se o app travar toda vez que você tocar em Conectar e não conseguir passar desta etapa. Isso desativará alguns recursos (incluindo os canais de notificação), e algumas permissões precisarão ser concedidas manualmente.</string>
     <string name="settings_enable_calendar">Ativar calendário</string>
     <string name="settings_enable_calendar_desc">Mostrar pins do calendário na linha temporal</string>
     <string name="settings_calendar_reminders">Lembretes do calendário</string>
@@ -903,8 +900,6 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_sign_in_pebble_desc">Entre na sua conta para fazer backup da sua conta Pebble, incluindo apps, configurações etc.</string>
     <string name="settings_sign_out_rebble">Sair do Rebble</string>
     <string name="settings_sign_out_rebble_desc">Sair da sua conta Rebble</string>
-    <string name="settings_foreground_service">Serviço em primeiro plano</string>
-    <string name="settings_foreground_service_desc">Mostrar a notificação do serviço em primeiro plano para manter o app ativo em segundo plano</string>
     <string name="settings_download_in_background">Baixar em segundo plano</string>
     <string name="settings_download_in_background_desc">Quando um app que você usou receber uma atualização, baixá-la em segundo plano para que fique pronta na próxima vez que for aberto</string>
     <string name="settings_wifi_only">Somente Wi-Fi</string>
@@ -940,7 +935,6 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_prefs_system_intensity">Intensidade do sistema</string>
     <string name="settings_prefs_incoming_calls">Chamadas recebidas</string>
     <string name="settings_prefs_alarms">Alarmes</string>
-    <string name="settings_prefs_vibe_delay">Atrasar até a notificação ficar visível</string>
     <string name="settings_prefs_show_upcoming_events">Mostrar próximos eventos</string>
     <string name="settings_prefs_minutes_before_event">Minutos antes do evento</string>
     <string name="settings_prefs_unsupported_faces">Visores não compatíveis</string>
@@ -953,7 +947,7 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="settings_prefs_auto_sun_times_desc">Usar os horários de nascer e pôr do sol da sua localização</string>
     <string name="settings_default">Padrão</string>
     <string name="settings_vibe_delete_title">Excluir padrão</string>
-    <string name="settings_vibe_delete_text">Tem certeza de que deseja excluir o padrão de vibração "%1$s"?</string>
+    <string name="settings_vibe_delete_text">Tem certeza de que deseja excluir o padrão de vibração %1$s?</string>
     <string name="settings_vibe_choose">Escolher padrão de vibração</string>
     <string name="settings_vibe_add_custom">Adicionar padrão personalizado</string>
     <string name="settings_vibe_test">Testar</string>
@@ -1071,7 +1065,7 @@ Podem ser cobradas tarifas de dados; recomendamos Wi-Fi.</string>
     <string name="watch_pref_backlight_color">Cor da retroiluminação</string>
     <string name="watch_pref_backlight_color_desc">Cor do LED usada quando a retroiluminação está acesa, a menos que um app a substitua (somente relógios com retroiluminação colorida)</string>
     <string name="watch_pref_backlight_color_night">Cor noturna da retroiluminação</string>
-    <string name="watch_pref_backlight_color_night_desc">Cor do LED usada à noite quando "Mudar cor da retroiluminação à noite" está ativado</string>
+    <string name="watch_pref_backlight_color_night_desc">Cor do LED usada à noite quando Mudar cor da retroiluminação à noite está ativado</string>
     <string name="watch_pref_option_smaller">Menor</string>
     <string name="watch_pref_option_default">Padrão</string>
     <string name="watch_pref_option_larger">Maior</string>
