@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Weblate translations are often partial; missing strings fall back to English. -->
+    <issue id="MissingTranslation" severity="ignore" />
+</lint>
