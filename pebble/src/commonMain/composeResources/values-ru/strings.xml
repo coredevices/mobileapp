@@ -765,6 +765,7 @@
     <string name="notif_decision_rule_filtered">Отфильтровано правилом</string>
     <!-- Notification not sent because it was empty -->
     <string name="notif_decision_empty">Пустое</string>
+    <string name="notif_decision_app_paused">Приложение приостановлено</string>
     <!-- Calendar -->
     <string name="calendar_title">Настройки календаря</string>
     <string name="calendar_permission_missing">Нет разрешения на календарь</string>
@@ -996,6 +997,8 @@
     <string name="settings_quick_replies_desc">Готовые сообщения для ответов на уведомления с часов (стандартные ответы)</string>
     <string name="settings_always_send_notifications">Всегда отправлять уведомления</string>
     <string name="settings_always_send_notifications_desc">Отправлять уведомления на часы, даже когда экран телефона включён</string>
+    <string name="settings_ignore_paused_apps">Игнорировать приостановленные приложения</string>
+    <string name="settings_ignore_paused_apps_desc">Не отправлять уведомления от приложений, приостановленных в «Цифровом благополучии»</string>
     <string name="settings_respect_dnd_legacy">Учитывать режим «Не беспокоить» на телефоне (старые часы)</string>
     <string name="settings_respect_dnd_legacy_desc">Старые часы: уведомления и звонки не будут отправляться, если телефон находится в режиме «Не беспокоить» (если для этого приложения или контакта не настроено иначе в настройках телефона). Не применяется к новым часам (см. Часы / Уведомления / Учитывать режим «Не беспокоить» на телефоне)</string>
     <string name="settings_mute_notification_effects">Отключать звук уведомлений телефона</string>
