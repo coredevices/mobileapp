@@ -199,6 +199,7 @@ import coreapp.pebble.generated.resources.watches_ring_pairing_issue_detected
 import coreapp.pebble.generated.resources.watches_ring_production_test_mode
 import coreapp.pebble.generated.resources.watches_ring_ready
 import coreapp.pebble.generated.resources.watches_ring_reset_and_retry
+import coreapp.pebble.generated.resources.watches_ring_remove_needs_reset
 import coreapp.pebble.generated.resources.watches_ring_restore_firmware
 import coreapp.pebble.generated.resources.watches_ring_restoring
 import coreapp.pebble.generated.resources.watches_ring_sync_disabled_body
@@ -1307,6 +1308,7 @@ expect fun RemovePairingMenuItem(ring: KnownIndexDevice, onShowRemoveDialog: () 
 
 @Composable
 private fun RingMenu(ring: KnownIndexDevice) {
+    val companionDevice = koinInject<CompanionDevice>()
     var showMenu by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
 
@@ -1333,10 +1335,10 @@ private fun RingMenu(ring: KnownIndexDevice) {
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
             title = { Text(stringResource(Res.string.watches_remove_device_title, ring.name)) },
-            text = { Text(stringResource(Res.string.watches_are_you_sure)) },
+            text = { Text(stringResource(Res.string.watches_ring_remove_needs_reset)) },
             confirmButton = {
                 TextButton(onClick = {
-                    ring.remove()
+                    if (!companionDevice.removeBond(ring.identifier) && !companionDevice.canRemoveBond(ring.identifier)) ring.remove()
                     showRemoveDialog = false
                 }) { Text(stringResource(UtilRes.string.remove)) }
             },

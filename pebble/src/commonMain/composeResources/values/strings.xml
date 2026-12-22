@@ -76,6 +76,7 @@
     <string name="watches_more_options">More options</string>
     <string name="watches_remove_device_title">Remove %1$s?</string>
     <string name="watches_are_you_sure">Are you sure?</string>
+    <string name="watches_ring_remove_needs_reset">To pair it again, you'll first need to reset the ring by pressing the button in an 'SOS' sequence.</string>
     <string name="watches_rename">Rename</string>
     <string name="watches_remove_nickname">Remove Nickname</string>
     <string name="watches_fw_error_download">Failed to download firmware</string>
