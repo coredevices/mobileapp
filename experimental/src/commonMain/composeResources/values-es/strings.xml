@@ -753,9 +753,9 @@
     <string name="settings_integration_tasker_not_installed">Tasker no está instalado. Instala Tasker y vuelve a intentarlo.</string>
     <string name="settings_integration_tasker_description">Envía tus notas y recordatorios a Tasker como intent compartido (text/plain), para que puedas dirigirlos a cualquier app o acción.</string>
     <string name="settings_integration_tasker_receive">Para recibirlos, en Tasker:</string>
-    <string name="settings_integration_tasker_step1">1.  Añade un perfil y elige Evento → Received Share.</string>
-    <string name="settings_integration_tasker_step2">2.  Asocia una tarea: tu texto llega en la variable %rs_text.</string>
-    <string name="settings_integration_tasker_step3">3.  Opcional: limítalo a esta app con %rs_package_name = coredevices.coreapp.</string>
+    <string name="settings_integration_tasker_step1">1. Añade un perfil y elige Evento → Received Share.</string>
+    <string name="settings_integration_tasker_step2">2. Asocia una tarea: tu texto llega en la variable %rs_text.</string>
+    <string name="settings_integration_tasker_step3">3. Opcional: limítalo a esta app con %rs_package_name = coredevices.coreapp.</string>
     <string name="settings_integration_tasker_connected">Tasker conectado. Elígelo para notas o recordatorios en los ajustes de Index.</string>
     <string name="settings_mcp_edit_title">Editar servidor MCP HTTP</string>
     <string name="settings_mcp_add_title">Añadir servidor MCP HTTP</string>

@@ -734,9 +734,9 @@
     <string name="settings_integration_tasker_not_installed">Tasker ist nicht installiert. Installiere Tasker und versuche es erneut.</string>
     <string name="settings_integration_tasker_description">Sendet deine Notizen und Erinnerungen als Share-Intent (text/plain) an Tasker, damit du sie an jede App oder Aktion weiterleiten kannst.</string>
     <string name="settings_integration_tasker_receive">So empfängst du sie in Tasker:</string>
-    <string name="settings_integration_tasker_step1">1.  Füge ein Profil hinzu und wähle Event → Received Share.</string>
-    <string name="settings_integration_tasker_step2">2.  Hänge einen Task an – dein Text kommt in der Variable %rs_text an.</string>
-    <string name="settings_integration_tasker_step3">3.  Optional: Beschränke es mit %rs_package_name = coredevices.coreapp auf diese App.</string>
+    <string name="settings_integration_tasker_step1">1. Füge ein Profil hinzu und wähle Event → Received Share.</string>
+    <string name="settings_integration_tasker_step2">2. Hänge einen Task an – dein Text kommt in der Variable %rs_text an.</string>
+    <string name="settings_integration_tasker_step3">3. Optional: Beschränke es mit %rs_package_name = coredevices.coreapp auf diese App.</string>
     <string name="settings_integration_tasker_connected">Tasker verbunden. Wähle es in den Index-Einstellungen für Notizen oder Erinnerungen.</string>
     <string name="settings_mcp_edit_title">HTTP-MCP-Server bearbeiten</string>
     <string name="settings_mcp_add_title">HTTP-MCP-Server hinzufügen</string>

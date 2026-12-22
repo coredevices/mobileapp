@@ -715,9 +715,9 @@
     <string name="settings_integration_tasker_not_installed">未安装 Tasker。请安装 Tasker 后重试。</string>
     <string name="settings_integration_tasker_description">将您的笔记和提醒以共享 intent（text/plain）的形式发送到 Tasker，以便将其转发到任何应用或操作。</string>
     <string name="settings_integration_tasker_receive">要接收这些内容，请在 Tasker 中：</string>
-    <string name="settings_integration_tasker_step1">1.  添加一个配置文件，选择“事件”→“Received Share”。</string>
-    <string name="settings_integration_tasker_step2">2.  附加一个任务 — 您的文本将出现在 %rs_text 变量中。</string>
-    <string name="settings_integration_tasker_step3">3.  可选：使用 %rs_package_name = coredevices.coreapp 将其限制为仅此应用。</string>
+    <string name="settings_integration_tasker_step1">1. 添加一个配置文件，选择“事件”→“Received Share”。</string>
+    <string name="settings_integration_tasker_step2">2. 附加一个任务 — 您的文本将出现在 %rs_text 变量中。</string>
+    <string name="settings_integration_tasker_step3">3. 可选：使用 %rs_package_name = coredevices.coreapp 将其限制为仅此应用。</string>
     <string name="settings_integration_tasker_connected">Tasker 已连接。请在 Index 设置中将其选为笔记或提醒的目标。</string>
     <string name="settings_mcp_edit_title">编辑 HTTP MCP 服务器</string>
     <string name="settings_mcp_add_title">添加 HTTP MCP 服务器</string>

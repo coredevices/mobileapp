@@ -580,8 +580,7 @@
     <string name="models_download_required">Téléchargement requis</string>
     <string name="models_download_lite">Télécharger le modèle léger : %1$s Mo</string>
     <string name="models_download_model">Télécharger le modèle (%1$s Mo)</string>
-    <string name="models_download_message">Pour utiliser la reconnaissance vocale hors ligne, vous devez d'abord télécharger un modèle.
-Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
+    <string name="models_download_message">Pour utiliser la reconnaissance vocale hors ligne, vous devez d'abord télécharger un modèle. Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
     <string name="models_lite_message">Votre appareil risque d'avoir du mal avec les gros modèles ; un modèle moins précis sera utilisé.</string>
     <string name="models_title">Gérer les modèles</string>
     <string name="models_recommended">Recommandé pour votre appareil</string>
@@ -624,9 +623,7 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
     <string name="calendar_title">Réglages du calendrier</string>
     <string name="calendar_permission_missing">Autorisation du calendrier manquante</string>
     <string name="calendar_approve">Autoriser</string>
-    <string name="calendar_no_calendars">L'autorisation du calendrier est accordée, mais aucun calendrier n'a été trouvé.
-
- Le partage est-il activé dans l'app Google Agenda ? Voir : Paramètres -&gt; Général -&gt; Partager les données Google Agenda avec d'autres applications</string>
+    <string name="calendar_no_calendars">L'autorisation du calendrier est accordée, mais aucun calendrier n'a été trouvé. Le partage est-il activé dans l'app Google Agenda ? Voir : Paramètres -&gt; Général -&gt; Partager les données Google Agenda avec d'autres applications</string>
     <string name="calendar_not_synced">Non synchronisé par Android - cochez la case pour demander à Android de le synchroniser</string>
     <string name="canned_replies_title">Réponses rapides</string>
     <string name="canned_replies_header">Les réponses personnalisées apparaissent dans le menu « Messages préenregistrés » lorsque vous répondez aux notifications sur la montre.</string>
@@ -906,8 +903,6 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
     <string name="settings_sign_in_pebble_desc">Connectez-vous pour sauvegarder votre compte Pebble, vos apps, vos réglages, etc.</string>
     <string name="settings_sign_out_rebble">Déconnexion - Rebble</string>
     <string name="settings_sign_out_rebble_desc">Se déconnecter de votre compte Rebble</string>
-    <string name="settings_foreground_service">Service au premier plan</string>
-    <string name="settings_foreground_service_desc">Afficher la notification du service au premier plan pour garder l'app active en arrière-plan</string>
     <string name="settings_download_in_background">Télécharger en arrière-plan</string>
     <string name="settings_download_in_background_desc">Quand une app que vous avez utilisée reçoit une mise à jour, la télécharger en arrière-plan pour qu'elle soit prête au prochain lancement</string>
     <string name="settings_wifi_only">Wi-Fi uniquement</string>
@@ -943,7 +938,6 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
     <string name="settings_prefs_system_intensity">Intensité système</string>
     <string name="settings_prefs_incoming_calls">Appels entrants</string>
     <string name="settings_prefs_alarms">Alarmes</string>
-    <string name="settings_prefs_vibe_delay">Attendre que la notification soit visible</string>
     <string name="settings_prefs_show_upcoming_events">Afficher les événements à venir</string>
     <string name="settings_prefs_minutes_before_event">Minutes avant l'événement</string>
     <string name="settings_prefs_unsupported_faces">Cadrans non compatibles</string>
@@ -1144,4 +1138,5 @@ Des frais de données peuvent s'appliquer ; le Wi-Fi est recommandé.</string>
         <item quantity="many">%1$d minutes</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <string name="settings_section_themes">Thèmes</string>
 </resources>
