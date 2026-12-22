@@ -287,6 +287,9 @@ internal class AppPermissions internal constructor(
                         decidePermission(permission, subject, rowsOfApp, config, defined) == PermissionDecision.Granted
                     var bits = 0
                     if (granted(PluginPermissions.WATCH_MICROPHONE)) bits = bits or WatchPermission.MICROPHONE
+                    if (rowsOfApp.any { it.permission == PluginPermissions.BLUETOOTH } && granted(PluginPermissions.BLUETOOTH)) {
+                        bits = bits or WatchPermission.BLUETOOTH
+                    }
                     // Only apps that asked for Health are restricted: others may predate it.
                     if (rowsOfApp.any { it.permission == PluginPermissions.HEALTH }) {
                         bits = bits or WatchPermission.HEALTH_ENFORCED
@@ -497,7 +500,7 @@ internal fun refusalMessage(appName: String, refused: Map<String, PermissionDeci
 
 private val LEGACY_NETWORK = setOf(PluginPermissions.INTERNET, PluginPermissions.LOCAL_NETWORK)
 
-private val WATCH_ENFORCED = setOf(PluginPermissions.WATCH_MICROPHONE, PluginPermissions.HEALTH)
+private val WATCH_ENFORCED = setOf(PluginPermissions.WATCH_MICROPHONE, PluginPermissions.HEALTH, PluginPermissions.BLUETOOTH)
 
 /** As `Pebble.permissions.query` reports it, after the browser's PermissionState. */
 internal fun PermissionDecision.queryState(): String = when (this) {

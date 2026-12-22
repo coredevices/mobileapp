@@ -74,6 +74,8 @@ public object PluginPermissions {
     public const val LOCATION: String = "Location"
     public const val WATCH_MICROPHONE: String = "WatchMicrophone"
     public const val HEALTH: String = "Health"
+    /** Bluetooth LE accessories the watch connects to itself. */
+    public const val BLUETOOTH: String = "Bluetooth"
     public const val NOTIFICATIONS: String = "Notifications"
     public const val CALENDAR: String = "Calendar"
     public const val CONTACTS: String = "Contacts"

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
@@ -126,6 +127,7 @@ import coreapp.pebble.generated.resources.plugin_permission_exfiltrating_pebblek
 import coreapp.pebble.generated.resources.plugin_permission_health_not_enforced
 import coreapp.pebble.generated.resources.plugin_permission_health_not_enforced_explanation
 import coreapp.pebble.generated.resources.plugin_permission_label_beeper_messages
+import coreapp.pebble.generated.resources.plugin_permission_label_bluetooth
 import coreapp.pebble.generated.resources.plugin_permission_label_calendar
 import coreapp.pebble.generated.resources.plugin_permission_label_contacts
 import coreapp.pebble.generated.resources.plugin_permission_label_control_music
@@ -530,6 +532,7 @@ private fun permissionIcon(key: String, defined: Map<String, PluginDefinedPermis
     PluginPermissions.LOCATION -> Icons.Filled.LocationOn
     PluginPermissions.WATCH_MICROPHONE -> Icons.Filled.Mic
     PluginPermissions.HEALTH -> Icons.Filled.MonitorHeart
+    PluginPermissions.BLUETOOTH -> Icons.Filled.Bluetooth
     PluginPermissions.NOTIFICATIONS -> Icons.Filled.Notifications
     PluginPermissions.CALENDAR -> Icons.Filled.CalendarMonth
     PluginPermissions.CONTACTS -> Icons.Filled.Contacts
@@ -560,6 +563,7 @@ private fun permissionLabelResource(key: String, defined: Map<String, PluginDefi
     PluginPermissions.LOCATION -> PermissionLabel(Res.string.plugin_permission_label_location)
     PluginPermissions.WATCH_MICROPHONE -> PermissionLabel(Res.string.plugin_permission_label_watch_microphone)
     PluginPermissions.HEALTH -> PermissionLabel(Res.string.plugin_permission_label_health)
+    PluginPermissions.BLUETOOTH -> PermissionLabel(Res.string.plugin_permission_label_bluetooth)
     PluginPermissions.NOTIFICATIONS -> packageOf(key)?.let { PermissionLabel(Res.string.plugin_permission_label_notifications_from, it) }
         ?: PermissionLabel(Res.string.plugin_permission_label_notifications)
     PluginPermissions.CALENDAR -> PermissionLabel(Res.string.plugin_permission_label_calendar)
