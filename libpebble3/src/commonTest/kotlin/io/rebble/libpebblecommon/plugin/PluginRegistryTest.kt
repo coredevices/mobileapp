@@ -6,6 +6,7 @@ import io.rebble.libpebblecommon.imaging.EncodedImage
 import io.rebble.libpebblecommon.music.PlaybackState
 import io.rebble.libpebblecommon.music.PlaybackStatus
 import io.rebble.libpebblecommon.music.RepeatType
+import io.rebble.libpebblecommon.music.SongPlaybackProvider
 import io.rebble.libpebblecommon.music.SystemMusicControl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,6 +73,7 @@ private object FakeMusicControl : SystemMusicControl {
     override fun previousTrack() = Unit
     override fun volumeDown() = Unit
     override fun volumeUp() = Unit
+    override fun playFromSearch(query: String) = false
     override val playbackState = MutableStateFlow<PlaybackStatus?>(null)
     override val supportsAlbumArt = false
     override suspend fun getAlbumArt(title: String, artist: String, width: Int, height: Int) = null
@@ -469,17 +475,145 @@ class MusicPluginTest {
         )
     }
 
+    private class SearchMusicControl(private val accepted: Boolean) : SystemMusicControl by FakeMusicControl {
+        val queries = mutableListOf<String>()
+
+        override fun playFromSearch(query: String): Boolean {
+            queries += query
+            return accepted
+        }
+    }
+
+    private class FakeSongPlaybackProvider(private val handled: Boolean) : SongPlaybackProvider {
+        val queries = mutableListOf<String>()
+        override val name = "Fake provider"
+
+        override suspend fun play(query: String): Boolean {
+            queries += query
+            return handled
+        }
+    }
+
+    @Test
+    fun playFromSearchUsesProviderBeforeMusic() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val provider = FakeSongPlaybackProvider(handled = true)
+
+        val result = MusicPlugin(music, listOf(provider)).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), provider.queries)
+        assertTrue(music.queries.isEmpty())
+        assertTrue(result.ok)
+    }
+
+    @Test
+    fun playFromSearchFallsBackToMusicWhenProviderDeclines() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val provider = FakeSongPlaybackProvider(handled = false)
+
+        val result = MusicPlugin(music, listOf(provider)).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), provider.queries)
+        assertEquals(listOf("Bohemian Rhapsody"), music.queries)
+        assertTrue(result.ok)
+    }
+
     /** A tap can fill `on` from the boolean shape; skip/previous need nothing at all. */
     @Test
-    fun everyActionIsBindableFromWhatIsOnScreen() {
+    fun actionsExposeWhatATileCanFireAndWhatNeedsAQuery() {
         val actions = MusicPlugin(FakeMusicControl).actions
         assertEquals(
-            listOf(MusicPlugin.ACTION_SET_PLAYING, MusicPlugin.ACTION_NEXT, MusicPlugin.ACTION_PREVIOUS),
+            listOf(
+                MusicPlugin.ACTION_SET_PLAYING,
+                MusicPlugin.ACTION_NEXT,
+                MusicPlugin.ACTION_PREVIOUS,
+                MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            ),
             actions.map { it.name },
         )
         assertEquals(listOf("on"), actions.first().requiredParams)
-        assertTrue(actions.drop(1).all { it.requiredParams.isEmpty() })
-        assertTrue(actions.drop(1).all { it.bindable })
+        assertTrue(actions.drop(1).dropLast(1).all { it.requiredParams.isEmpty() })
+        assertTrue(actions.drop(1).dropLast(1).all { it.bindable })
+        assertEquals(listOf("query"), actions.last().requiredParams)
+        assertFalse(actions.last().bindable)
+    }
+
+    @Test
+    fun playFromSearchNeedsAQuery() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val result = MusicPlugin(music).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "  ") },
+        )
+
+        assertEquals(PluginErrors.INVALID_ARGS, result.code)
+        assertTrue(music.queries.isEmpty())
+    }
+
+    @Test
+    fun playFromSearchRejectsNonStringQueries() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val plugin = MusicPlugin(music)
+        val objectQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", buildJsonObject { }) },
+        )
+        val numberQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", 42) },
+        )
+        val arrayQuery = plugin.invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", buildJsonArray { add("Bohemian Rhapsody") }) },
+        )
+
+        assertEquals(PluginErrors.INVALID_ARGS, objectQuery.code)
+        assertEquals(PluginErrors.INVALID_ARGS, numberQuery.code)
+        assertEquals(PluginErrors.INVALID_ARGS, arrayQuery.code)
+        assertTrue(music.queries.isEmpty())
+    }
+
+    @Test
+    fun playFromSearchTrimsTheQuery() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val result = MusicPlugin(music).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "  Bohemian Rhapsody  ") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), music.queries)
+        assertTrue(result.ok)
+    }
+
+    @Test
+    fun playFromSearchAsksTheActivePlayer() = runTest {
+        val music = SearchMusicControl(accepted = true)
+        val result = MusicPlugin(music).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertEquals(listOf("Bohemian Rhapsody"), music.queries)
+        assertTrue(result.ok)
+        assertEquals(listOf("${MusicPlugin.CATEGORY}/${MusicPlugin.ITEM_TRACK}"), result.refreshed)
+    }
+
+    @Test
+    fun playFromSearchReportsWhenNoPlayerAcceptsIt() = runTest {
+        val music = SearchMusicControl(accepted = false)
+        val result = MusicPlugin(music).invoke(
+            MusicPlugin.ACTION_PLAY_FROM_SEARCH,
+            buildJsonObject { put("query", "Bohemian Rhapsody") },
+        )
+
+        assertFalse(result.ok)
+        assertEquals(PluginErrors.UNKNOWN, result.code)
     }
 
     @Test

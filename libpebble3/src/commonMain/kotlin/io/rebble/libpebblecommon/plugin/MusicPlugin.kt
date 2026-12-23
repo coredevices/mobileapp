@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.plugin
 
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.music.PlaybackStatus
+import io.rebble.libpebblecommon.music.SongPlaybackProvider
 import io.rebble.libpebblecommon.music.SystemMusicControl
 import io.rebble.libpebblecommon.music.isActive
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -24,10 +26,11 @@ import kotlin.uuid.Uuid
  */
 internal class MusicPlugin(
     private val music: SystemMusicControl,
+    private val songPlaybackProviders: List<SongPlaybackProvider> = emptyList(),
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.MUSIC
     override val name: String = "Music"
-    override val description: String = "What is playing on the phone, with play/pause and track skipping."
+    override val description: String = "What is playing on the phone, with play/pause, track skipping, and search playback."
 
     private val logger = Logger.withTag("MusicPlugin")
 
@@ -73,6 +76,16 @@ internal class MusicPlugin(
             targets = listOf(TRACK),
             callerPermissions = CONTROL,
         ),
+        ActionDeclaration(
+            name = ACTION_PLAY_FROM_SEARCH,
+            description = "Play a song, artist, or album matching a search query.",
+            parameters = schema(
+                """{"query":{"type":"string","description":"Song, artist, or album to play."}}""",
+                required = listOf("query"),
+            ),
+            targets = listOf(TRACK),
+            callerPermissions = CONTROL,
+        ),
     )
 
     override fun observe(
@@ -110,6 +123,35 @@ internal class MusicPlugin(
         ACTION_PREVIOUS -> {
             music.previousTrack()
             ActionResult(ok = true, text = "Back a track.", refreshed = REFRESHED)
+        }
+        ACTION_PLAY_FROM_SEARCH -> {
+            val query = (args["query"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.content
+                ?.trim()
+            when {
+                query.isNullOrEmpty() ->
+                    ActionResult.error(PluginErrors.INVALID_ARGS, "query is required")
+                else -> {
+                    val playedBy = songPlaybackProviders.firstNotNullOfOrNull { provider ->
+                        if (provider.play(query)) provider.name else null
+                    }
+                    when {
+                        playedBy != null -> {
+                            logger.d { "Played \"$query\" via $playedBy" }
+                            ActionResult(
+                                ok = true,
+                                text = "Sent \"$query\" to $playedBy.",
+                                refreshed = REFRESHED,
+                            )
+                        }
+                        music.playFromSearch(query) ->
+                            ActionResult(ok = true, text = "Sent \"$query\" to your music app.", refreshed = REFRESHED)
+                        else ->
+                            ActionResult.error(PluginErrors.UNKNOWN, "Could not send the search to a music app.")
+                    }
+                }
+            }
         }
         else -> ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "no action $action")
     }
@@ -208,6 +250,7 @@ internal class MusicPlugin(
         const val ACTION_SET_PLAYING: String = "set_playing"
         const val ACTION_NEXT: String = "next_track"
         const val ACTION_PREVIOUS: String = "previous_track"
+        const val ACTION_PLAY_FROM_SEARCH: String = "play_from_search"
 
         private const val TRACK = "$CATEGORY/$ITEM_TRACK"
         private const val INSTANCE_ID = "track"
