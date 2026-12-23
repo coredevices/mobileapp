@@ -25,6 +25,9 @@ import io.rebble.libpebblecommon.database.dao.WeatherAppRealDao
 import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntryDao
 import io.rebble.libpebblecommon.database.dao.ChatContactRealDao
+import io.rebble.libpebblecommon.database.dao.ChatMessageRealDao
+import io.rebble.libpebblecommon.database.dao.ChatNetworkRealDao
+import io.rebble.libpebblecommon.database.dao.ChatThreadRealDao
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.database.dao.HealthSettingsEntryRealDao
 import io.rebble.libpebblecommon.database.entity.HealthStatDao
@@ -77,6 +80,9 @@ internal data class BlobDbDaos(
     private val notificationRuleDao: NotificationRuleDao,
     private val chatContactDao: ChatContactRealDao,
     private val chatRepliesDao: ChatRepliesEntryDao,
+    private val chatNetworkDao: ChatNetworkRealDao,
+    private val chatThreadDao: ChatThreadRealDao,
+    private val chatMessageDao: ChatMessageRealDao,
 ) {
     fun get(): Set<BlobDbDao<BlobDbRecord>> = buildSet {
         add(lockerEntryDao)
@@ -94,6 +100,9 @@ internal data class BlobDbDaos(
         add(chatContactDao)
         // After notificationAppRealDao: both use CannedResponses, and the watch's writes go to the first match.
         add(chatRepliesDao)
+        add(chatNetworkDao)
+        add(chatThreadDao)
+        add(chatMessageDao)
         // because typing
     } as Set<BlobDbDao<BlobDbRecord>>
     
@@ -109,6 +118,8 @@ internal interface TimeProvider {
 internal class RealTimeProvider : TimeProvider {
     override fun now(): Instant = Clock.System.now()
 }
+
+internal const val PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS = "devicesHaveSyncedSettings"
 
 @Serializable
 internal data class DevicesWhichHaveSyncedSettings(val identifiers: Set<String>)
@@ -130,7 +141,6 @@ internal class BlobDB(
     companion object {
         private val BLOBDB_RESPONSE_TIMEOUT = 10.seconds
         private val QUERY_REFRESH_PERIOD = 1.hours
-        private val PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS = "devicesHaveSyncedSettings"
         private const val NUL_CHAR: Char = '\u0000'
     }
 
@@ -298,6 +308,7 @@ internal class BlobDB(
 
             blobDatabases.get().forEach { db ->
                 db.deleteStaleRecords(timeProvider.now().toEpochMilliseconds())
+                if (!db.databaseId().supportedBy(capabilities)) return@forEach
                 dynamicQuery(dao = db, insert = true, insertOnlyAfter = insertOnlyAfter) { dirty ->
                     dirty.forEach { item ->
                         operationLock.withLock {
@@ -468,6 +479,13 @@ internal class BlobDB(
         }
 }
 
+// Rows for a database the watch doesn't have stay unsynced, so it gets them once its firmware does.
+internal fun BlobDatabase.supportedBy(capabilities: Set<ProtocolCapsFlag>): Boolean = when (this) {
+    BlobDatabase.Chats, BlobDatabase.ChatMessages, BlobDatabase.ChatNetworks ->
+        ProtocolCapsFlag.SupportsChatHistory in capabilities
+    else -> true
+}
+
 private fun UByteArray.keyAsString(db: BlobDatabase): String = when {
     db.keyIsUuid() -> try {
         Uuid.fromUByteArray(this).toString()
@@ -478,6 +496,7 @@ private fun UByteArray.keyAsString(db: BlobDatabase): String = when {
 }
 
 private fun BlobDatabase.keyIsUuid(): Boolean = when (this) {
-    BlobDatabase.Pin, BlobDatabase.App, BlobDatabase.Reminder, BlobDatabase.Notification -> true
+    BlobDatabase.Pin, BlobDatabase.App, BlobDatabase.Reminder, BlobDatabase.Notification,
+    BlobDatabase.Chats, BlobDatabase.ChatMessages -> true
     else -> false
 }

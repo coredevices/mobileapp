@@ -11,6 +11,7 @@ import io.rebble.libpebblecommon.packets.imagingPacketsRegister
 import io.rebble.libpebblecommon.packets.blobdb.blobDB2PacketsRegister
 import io.rebble.libpebblecommon.packets.blobdb.blobDBPacketsRegister
 import io.rebble.libpebblecommon.packets.blobdb.timelinePacketsRegister
+import io.rebble.libpebblecommon.packets.chatHistoryPacketsRegister
 import io.rebble.libpebblecommon.packets.dataLoggingPacketsRegister
 import io.rebble.libpebblecommon.packets.getBytesIncomingPacketsRegister
 import io.rebble.libpebblecommon.packets.healthSyncPacketsRegister
@@ -43,6 +44,7 @@ internal object PacketRegistry {
         appRunStatePacketsRegister()
         musicPacketsRegister()
         imagingPacketsRegister()
+        chatHistoryPacketsRegister()
         appFetchIncomingPacketsRegister()
         putBytesIncomingPacketsRegister()
         appReorderIncomingRegister()

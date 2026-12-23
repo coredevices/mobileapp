@@ -167,7 +167,10 @@ public enum class TimelineActionType(public val value: UByte) {
     Empty(0x08u),
     Remove(0x09u),
     OpenPin(0x0au),
-    AncsResponse(0x0du);
+    AncsResponse(0x0du),
+
+    /** Handled by the watch: opens the chat in its ChatId attribute, or asks us for it if there is none. */
+    OpenChat(0x15u);
 
     public companion object {
         public fun fromValue(value: UByte): TimelineActionType {
@@ -330,6 +333,9 @@ public enum class TimelineAttribute(public val id: UByte, public val maxLength: 
 
     /** Kind of weather pin, so the watch can show a translated title: 1 = sunrise, 2 = sunset. */
     WeatherPinKind(0x35u),
+
+    /** UUID, on an OpenChat action. */
+    ChatId(0x3Bu),
     ;
 
     public companion object {

@@ -22,7 +22,7 @@ internal object MessagesReplyMatcher {
     val MAX_TIME_DIFFERENCE = 2.minutes
     private const val BODY_FILTER_LENGTH = 40
 
-    private data class Message(
+    data class Message(
         val conversation: String,
         val conversationName: String,
         val author: String,
@@ -31,7 +31,7 @@ internal object MessagesReplyMatcher {
         val recipients: String,
     )
 
-    private fun parse(messages: List<String>) = messages.mapNotNull { line ->
+    fun parse(messages: List<String>) = messages.mapNotNull { line ->
         val f = line.split(SEP)
         if (f.size < 7) null else Message(
             conversation = clean(f[1]),
@@ -122,6 +122,17 @@ internal object MessagesReplyMatcher {
         return handles.takeIf { it.size >= 2 }
     }
 
+    /** Identifies a group conversation; null if [rawKey] isn't one. */
+    fun groupId(rawKey: String): String? {
+        val key = clean(rawKey)
+        if (oneToOneHandle(key) != null) return null
+        val url = key.substringBefore('|')
+        return key.substringAfter('|', "").substringAfter(";+;", "").trim().ifEmpty { null }
+            ?: GROUP_ID.find(url)?.groupValues?.get(1)?.decodeURLPart()?.trim()?.ifEmpty { null }
+            ?: ADDRESSES.find(url)?.groupValues?.get(1)?.decodeURLPart()?.split(',')
+                ?.map(::addressKey)?.filter { it.isNotEmpty() }?.sorted()?.joinToString(",")?.ifEmpty { null }
+    }
+
     /** A start of the notification's [body] that the message's body should contain, for the shortcut to find it by. */
     fun bodyFilter(body: String?): String? {
         val start = body?.lineSequence()?.firstOrNull()?.trim()?.removeSuffix("…")?.trim()?.take(BODY_FILTER_LENGTH)
@@ -131,7 +142,7 @@ internal object MessagesReplyMatcher {
     // Messages can put bidi marks around handles.
     private fun clean(key: String) = key.filterNot { it.category == CharCategory.FORMAT }
 
-    private fun isHandle(value: String) =
+    fun isHandle(value: String) =
         (PHONE.matches(value) && value.count(Char::isDigit) >= 5) || EMAIL.matches(value)
 
     private fun closeInTime(notifiedAt: Instant, date: Instant?) =
@@ -141,5 +152,5 @@ internal object MessagesReplyMatcher {
     private fun bodiesMatch(notification: String, message: String) =
         message == notification || (notification.endsWith('…') && message.startsWith(notification.dropLast(1)))
 
-    private fun normalised(text: String) = text.trim().replace(Regex("\\s+"), " ")
+    fun normalised(text: String) = text.trim().replace(Regex("\\s+"), " ")
 }

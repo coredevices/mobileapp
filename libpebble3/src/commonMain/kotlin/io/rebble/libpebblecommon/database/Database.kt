@@ -12,8 +12,16 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.russhwolf.settings.Settings
+import io.rebble.libpebblecommon.chat.CHAT_FAVOURITES_SEEDED_KEY
+import io.rebble.libpebblecommon.chat.IMESSAGE_RECHECKED_KEY
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.connection.SEEDED_BONDED_KEY
+import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS
 import io.rebble.libpebblecommon.database.dao.ChatContactRealDao
+import io.rebble.libpebblecommon.database.dao.ChatMessageRealDao
+import io.rebble.libpebblecommon.database.dao.ChatNetworkRealDao
+import io.rebble.libpebblecommon.database.dao.ChatThreadRealDao
 import io.rebble.libpebblecommon.database.dao.AppDataUsageDao
 import io.rebble.libpebblecommon.database.dao.CalendarDao
 import io.rebble.libpebblecommon.database.dao.ContactDao
@@ -37,9 +45,15 @@ import io.rebble.libpebblecommon.database.entity.AppPrefsEntryEntity
 import io.rebble.libpebblecommon.database.entity.AppPrefsEntrySyncEntity
 import io.rebble.libpebblecommon.database.entity.ChatContactEntity
 import io.rebble.libpebblecommon.database.entity.ChatContactSyncEntity
+import io.rebble.libpebblecommon.database.entity.ChatMessageEntity
+import io.rebble.libpebblecommon.database.entity.ChatMessageSyncEntity
+import io.rebble.libpebblecommon.database.entity.ChatNetworkEntity
+import io.rebble.libpebblecommon.database.entity.ChatNetworkSyncEntity
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryEntity
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntrySyncEntity
+import io.rebble.libpebblecommon.database.entity.ChatThreadEntity
+import io.rebble.libpebblecommon.database.entity.ChatThreadSyncEntity
 import io.rebble.libpebblecommon.database.entity.AppDataUsageEntity
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.database.entity.ContactEntity
@@ -72,6 +86,8 @@ import io.rebble.libpebblecommon.database.entity.WeatherAppEntryEntity
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntrySyncEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 
 internal const val DATABASE_FILENAME = "libpebble3.db"
 
@@ -109,11 +125,17 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         ChatContactSyncEntity::class,
         ChatRepliesEntryEntity::class,
         ChatRepliesEntrySyncEntity::class,
+        ChatNetworkEntity::class,
+        ChatNetworkSyncEntity::class,
+        ChatThreadEntity::class,
+        ChatThreadSyncEntity::class,
+        ChatMessageEntity::class,
+        ChatMessageSyncEntity::class,
         NotificationRuleEntity::class,
         AppDataUsageEntity::class,
         PluginActionLogEntity::class,
     ],
-    version = 58,
+    version = 59,
     autoMigrations = [
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
@@ -163,6 +185,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AutoMigration(from = 55, to = 56),
         AutoMigration(from = 56, to = 57),
         AutoMigration(from = 57, to = 58),
+        AutoMigration(from = 58, to = 59),
     ],
     exportSchema = true,
 )
@@ -188,6 +211,9 @@ internal abstract class Database : RoomDatabase() {
     abstract fun appPrefsDao(): AppPrefsEntryDao
     abstract fun chatContactDao(): ChatContactRealDao
     abstract fun chatRepliesDao(): ChatRepliesEntryDao
+    abstract fun chatNetworkDao(): ChatNetworkRealDao
+    abstract fun chatThreadDao(): ChatThreadRealDao
+    abstract fun chatMessageDao(): ChatMessageRealDao
     abstract fun notificationRuleDao(): NotificationRuleDao
     abstract fun appDataUsageDao(): AppDataUsageDao
     abstract fun pluginActionLogDao(): PluginActionLogDao
@@ -224,7 +250,8 @@ internal val MIGRATION_39_40: Migration = object : Migration(39, 40) {
     }
 }
 
-internal fun getRoomDatabase(ctx: AppContext): Database {
+internal fun getRoomDatabase(ctx: AppContext, settings: Settings): Database {
+    if (!SystemFileSystem.exists(Path(databasePath(ctx)))) settings.forgetDatabaseState()
     return getDatabaseBuilder(ctx)
         .addMigrations(MIGRATION_39_40)
         .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
@@ -234,5 +261,13 @@ internal fun getRoomDatabase(ctx: AppContext): Database {
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
 }
+
+/** Settings are restored from backups but the database isn't, so drop those which say what's in it. */
+internal fun Settings.forgetDatabaseState() {
+    val state = listOf(SEEDED_BONDED_KEY, CHAT_FAVOURITES_SEEDED_KEY, PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS, IMESSAGE_RECHECKED_KEY)
+    keys.filter { key -> state.any { key == it || key.startsWith("$it.") } }.forEach { remove(it) }
+}
+
+internal expect fun databasePath(ctx: AppContext): String
 
 internal expect fun getDatabaseBuilder(ctx: AppContext): RoomDatabase.Builder<Database>

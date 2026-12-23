@@ -157,6 +157,8 @@ kotlin {
             implementation(libs.kotlin.test.junit)
             implementation(libs.coroutines.test)
             implementation(libs.settings.test)
+            // Has the native SQLite for running Room on the host.
+            implementation(libs.sqlite.bundled.jvm)
         }
     }
 }

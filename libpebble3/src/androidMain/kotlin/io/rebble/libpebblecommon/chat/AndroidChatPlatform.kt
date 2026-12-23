@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.telephony.SmsManager
@@ -35,6 +36,9 @@ internal class AndroidChatPlatform(
     private val sendSeq = AtomicInteger(0)
     private val _availability = MutableStateFlow(currentAvailability())
     override val availability: StateFlow<ChatAvailability> = _availability.asStateFlow()
+    private val _canReadSms = MutableStateFlow(granted(Manifest.permission.READ_SMS))
+    val canReadSms: StateFlow<Boolean> = _canReadSms.asStateFlow()
+    val canReadContacts: Boolean get() = granted(Manifest.permission.READ_CONTACTS)
 
     private fun granted(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -44,6 +48,7 @@ internal class AndroidChatPlatform(
 
     override fun refresh() {
         _availability.value = currentAvailability()
+        _canReadSms.value = granted(Manifest.permission.READ_SMS)
     }
 
     /** Succeeds once the radio confirms every part, or if it doesn't answer in time (the message may still be queued). */
@@ -93,7 +98,7 @@ internal class AndroidChatPlatform(
     }
 
     override suspend fun phoneNumbers(lookupKey: String): List<ChatPhoneNumber> = withContext(Dispatchers.IO) {
-        if (!granted(Manifest.permission.READ_CONTACTS)) return@withContext emptyList()
+        if (!canReadContacts) return@withContext emptyList()
         context.contentResolver.query(
             Phone.CONTENT_URI,
             arrayOf(Phone.NUMBER, Phone.TYPE, Phone.LABEL),
@@ -111,13 +116,19 @@ internal class AndroidChatPlatform(
         }.orEmpty()
     }
 
-    /** Each starred contact's primary number, else its mobile number, else its first. */
-    override suspend fun starredContacts(): List<Pair<String, String>>? = withContext(Dispatchers.IO) {
-        if (!granted(Manifest.permission.READ_CONTACTS)) return@withContext null
+    override suspend fun starredContacts(): List<Pair<String, String>>? =
+        if (canReadContacts) contacts(Phone.CONTENT_URI, "${Phone.STARRED} = 1") else null
+
+    /** (name, number) of the contacts whose name or number matches [query]. */
+    suspend fun findContacts(query: String): List<Pair<String, String>> =
+        if (canReadContacts) contacts(Uri.withAppendedPath(Phone.CONTENT_FILTER_URI, Uri.encode(query)), null) else emptyList()
+
+    /** Each contact's primary number, else its mobile number, else its first. */
+    private suspend fun contacts(uri: Uri, selection: String?): List<Pair<String, String>> = withContext(Dispatchers.IO) {
         context.contentResolver.query(
-            Phone.CONTENT_URI,
+            uri,
             arrayOf(Phone.LOOKUP_KEY, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.TYPE, Phone.IS_SUPER_PRIMARY),
-            "${Phone.STARRED} = 1",
+            selection,
             null,
             Phone.DISPLAY_NAME,
         )?.use { cursor ->

@@ -293,6 +293,8 @@ import coreapp.pebble.generated.resources.chat_favourites_desc
 import coreapp.pebble.generated.resources.chat_replies
 import coreapp.pebble.generated.resources.chat_replies_desc
 import coreapp.pebble.generated.resources.chat_sms_permission_missing
+import coreapp.pebble.generated.resources.chat_sync_history
+import coreapp.pebble.generated.resources.chat_sync_history_desc
 import coreapp.pebble.generated.resources.chat_setup
 import coreapp.pebble.generated.resources.chat_setup_desc
 import coreapp.pebble.generated.resources.chat_shortcut_test
@@ -398,6 +400,7 @@ import coreapp.pebble.generated.resources.wispr_flow_logo_black
 import coreapp.pebble.generated.resources.wispr_flow_logo_white
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.automatic
+import coreapp.util.generated.resources.permission_description_read_sms
 import coreapp.util.generated.resources.permission_description_send_sms
 import coreapp.util.generated.resources.cancel
 import coreapp.util.generated.resources.ok
@@ -1317,14 +1320,37 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     action = { nav.navigateTo(PebbleNavBarRoutes.CannedRepliesRoute(chat = true)) },
                     show = { chatAvailability != ChatAvailability.Unsupported },
                 ) },
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.chat_sync_history),
+                    description = SettingsText(Res.string.chat_sync_history_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Chat,
+                    checked = libPebbleConfig.watchConfig.syncChatHistory,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                watchConfig = libPebbleConfig.watchConfig.copy(
+                                    syncChatHistory = it
+                                )
+                            )
+                        )
+                    },
+                    show = { chatAvailability != ChatAvailability.Unsupported },
+                ),
                 navBarNav?.let { nav -> basicSettingsActionItem(
                     title = SettingsText(Res.string.chat_sms_permission_missing),
-                    description = SettingsText(UtilRes.string.permission_description_send_sms),
+                    description = SettingsText(
+                        if (Permission.SendSms in missingPermissions) {
+                            UtilRes.string.permission_description_send_sms
+                        } else {
+                            UtilRes.string.permission_description_read_sms
+                        }
+                    ),
                     topLevelType = TopLevelType.Phone,
                     section = Section.Chat,
                     action = { nav.navigateTo(PebbleNavBarRoutes.PermissionsRoute) },
                     badge = if (coreConfig.hidePermissionWarningBadges) null else "1",
-                    show = { Permission.SendSms in missingPermissions },
+                    show = { Permission.SendSms in missingPermissions || Permission.ReadSms in missingPermissions },
                 ) },
                 SettingsItem(
                     title = SettingsText(Res.string.chat_shortcut_test),

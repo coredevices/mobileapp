@@ -1435,6 +1435,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     </plurals>
     <string name="watch_action_dismiss">Dismiss</string>
     <string name="watch_action_open_on_phone">Open on phone</string>
+    <string name="watch_action_open_chat">Open chat</string>
     <string name="watch_action_mute_app">Mute %1$s</string>
     <string name="watch_action_mute_channel">Mute Channel %1$s</string>
     <string name="watch_action_more">More</string>
@@ -1457,6 +1458,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <!-- Watch notification when a message that showed "Sending…" finishes -->
     <string name="watch_chat_message_sent">Message sent</string>
     <string name="watch_chat_message_not_sent">Message not sent</string>
+    <!-- In place of a photo or file in a conversation on the watch -->
+    <string name="watch_chat_attachment">Attachment</string>
     <!-- Action on iPhone Messages notifications on the watch -->
     <string name="watch_action_reply">Reply</string>
     <!-- Body of a silent notification that starts the iOS Chat shortcut; removed as soon as it runs -->
@@ -1503,6 +1506,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_add_selected">Add (%1$d)</string>
     <string name="chat_replies">Replies</string>
     <string name="chat_replies_desc">Offered when you send a message from your watch</string>
+    <string name="chat_sync_history">Sync history</string>
+    <string name="chat_sync_history_desc">Show your recent conversations in the Chat app on your watch</string>
     <string name="chat_sms_permission_missing">SMS permission missing</string>
     <string name="chat_replies_header">These replies are offered in the Chat app on your watch.</string>
     <string name="chat_setup">Set up messaging</string>

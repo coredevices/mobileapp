@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.connection
 
 import io.rebble.libpebblecommon.chat.Chat
+import io.rebble.libpebblecommon.chat.ChatHistory
 import io.rebble.libpebblecommon.chat.ChatManager
 import androidx.paging.PagingSource
 import co.touchlab.kermit.Logger
@@ -586,6 +587,7 @@ public class LibPebble3 internal constructor(
     private val notificationReplies: NotificationReplies,
     private val respectDoNotDisturbMigrator: RespectDoNotDisturbMigrator,
     private val chatManager: ChatManager,
+    private val chatHistory: ChatHistory,
 ) : LibPebble, Scanning by scanning, RequestSync by webSyncManager, LockerApi by locker,
     NotificationApps by notificationApi, Calendar by phoneCalendarSyncer,
     OtherPebbleApps by otherPebbleApps, PKJSToken by jsTokenUtil, Watches by watchManager,
@@ -629,6 +631,7 @@ public class LibPebble3 internal constructor(
         locker.init(this)
         lockerPluginLoader.init()
         chatManager.init()
+        chatHistory.init()
 
         performPlatformSpecificInit()
     }
