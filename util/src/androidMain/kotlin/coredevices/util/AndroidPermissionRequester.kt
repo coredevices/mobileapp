@@ -131,7 +131,9 @@ class AndroidPermissionRequester(
                 }
                 if (continuation.isActive) continuation.resume(result)
             }
-            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = "package:${context.packageName}".toUri()
+            }
             launcher.launch(intent)
         }
     }
