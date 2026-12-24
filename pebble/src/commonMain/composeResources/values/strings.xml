@@ -1252,7 +1252,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_pref_timeline_quick_view_enabled">Timeline Quick View</string>
     <string name="watch_pref_timeline_quick_view_enabled_desc">Show upcoming events below watchface</string>
     <string name="watch_pref_quiet_time_manually_enabled">Quiet Time - Manual</string>
-    <string name="watch_pref_quiet_time_manually_enabled_desc">Notifications are muted (and will stay on-screen without a timeout) when in quiet time</string>
+    <string name="watch_pref_quiet_time_manually_enabled_desc">Turn on Quiet Time to mute notifications. They stay on-screen until you dismiss them unless Quiet Time - Auto Dismiss is on</string>
     <string name="watch_pref_calendar_aware_quiet_time">Quiet Time - Calendar Aware</string>
     <string name="watch_pref_calendar_aware_quiet_time_desc">Automatically enable Quiet Time during calendar events</string>
     <string name="watch_pref_quiet_time_weekday_schedule_enabled">Quiet Time - Weekday Schedule</string>
@@ -1277,7 +1277,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_pref_quiet_time_notification_backlight">Quiet Time - Notification Backlight</string>
     <string name="watch_pref_quiet_time_notification_backlight_desc">Turn on the backlight for notifications during Quiet Time</string>
     <string name="watch_pref_quiet_time_auto_dismiss">Quiet Time - Auto Dismiss</string>
-    <string name="watch_pref_quiet_time_auto_dismiss_desc">When notifications are shown in Quiet Time, automatically dismiss them instead of leaving them on-screen</string>
+    <string name="watch_pref_quiet_time_auto_dismiss_desc">During Quiet Time, notifications disappear after the time set in Notification Timeout. If Auto Dismiss is off, they stay on-screen until you dismiss them</string>
     <string name="watch_pref_music_show_volume_controls">Show Volume Controls</string>
     <string name="watch_pref_music_show_progress_bar">Show Progress Bar</string>
     <string name="watch_pref_music_show_album_art">Show Album Art</string>
@@ -1326,7 +1326,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_pref_ambient_light_threshold">Ambient Light Threshold</string>
     <string name="watch_pref_timeline_quick_view_mins_before">Timeline Quick View - minutes before event</string>
     <string name="watch_pref_notification_timeout_ms">Notification Timeout</string>
-    <string name="watch_pref_notification_timeout_ms_desc">Notifications time out (disappear) after this period (unless Quiet Time is enabled)</string>
+    <string name="watch_pref_notification_timeout_ms_desc">Notifications disappear after this time. During Quiet Time, this applies only when Quiet Time - Auto Dismiss is on</string>
     <string name="watch_pref_backlight_color_sunrise_minute">Sunrise Time</string>
     <string name="watch_pref_backlight_color_sunset_minute">Sunset Time</string>
     <string name="watch_pref_backlight_color">Backlight Color</string>
