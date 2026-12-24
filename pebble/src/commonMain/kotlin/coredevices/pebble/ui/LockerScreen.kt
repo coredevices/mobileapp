@@ -1251,7 +1251,7 @@ fun NativeWatchfaceMainContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 5.dp, end = 5.dp),
         ) {
-            if (entry.type == AppType.Watchapp) {
+            if (entry.type == AppType.Watchapp && !entry.listImageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = entry.listImageUrl,
                     contentDescription = null,
@@ -1323,7 +1323,7 @@ fun NativeWatchfaceListItem(
             modifier = Modifier.padding(start = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (entry.type == AppType.Watchapp) {
+                if (entry.type == AppType.Watchapp && !entry.listImageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = entry.listImageUrl,
                         contentDescription = null,

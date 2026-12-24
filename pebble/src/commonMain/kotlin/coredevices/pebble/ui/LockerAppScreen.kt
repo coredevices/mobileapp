@@ -378,7 +378,7 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                         )
                         Column(modifier = Modifier.padding(horizontal = 5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (entry.type == AppType.Watchapp) {
+                                if (entry.type == AppType.Watchapp && !entry.listImageUrl.isNullOrBlank()) {
                                     AsyncImage(
                                         model = entry.listImageUrl,
                                         contentDescription = null,
