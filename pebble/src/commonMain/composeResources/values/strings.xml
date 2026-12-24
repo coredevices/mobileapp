@@ -1030,6 +1030,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_always_send_notifications_desc">Send notifications to the watch even when the phone screen is on</string>
     <string name="settings_ignore_paused_apps">Ignore Paused Apps</string>
     <string name="settings_ignore_paused_apps_desc">Don't send notifications from apps paused by Digital Wellbeing</string>
+    <string name="settings_ignore_silent_channels">Ignore Silent Channels</string>
+    <string name="settings_ignore_silent_channels_desc">Don't send notifications from channels set to Silent on your phone</string>
     <string name="settings_respect_dnd_legacy">Respect Phone Do Not Disturb (legacy watches)</string>
     <string name="settings_respect_dnd_legacy_desc">Older watches: notifications and calls won't be sent if phone is in Do Not Disturb mode (unless configured for that app/person in phone settings). Does not apply on newer watches (see Watch / Notifications / Respect Phone Do Not Disturb)</string>
     <string name="settings_mute_notification_effects">Mute phone notification effects</string>
