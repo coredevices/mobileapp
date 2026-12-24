@@ -277,6 +277,8 @@ import coreapp.pebble.generated.resources.settings_reminder_vibe_pattern
 import coreapp.pebble.generated.resources.settings_republish_gatt
 import coreapp.pebble.generated.resources.settings_ignore_paused_apps
 import coreapp.pebble.generated.resources.settings_ignore_paused_apps_desc
+import coreapp.pebble.generated.resources.settings_ignore_silent_channels
+import coreapp.pebble.generated.resources.settings_ignore_silent_channels_desc
 import coreapp.pebble.generated.resources.settings_respect_dnd_legacy
 import coreapp.pebble.generated.resources.settings_respect_dnd_legacy_desc
 import coreapp.pebble.generated.resources.settings_restore_system_app_positions
@@ -1368,6 +1370,23 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                     show = { pebbleFeatures.supportsPausedAppFiltering() },
+                ),
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.settings_ignore_silent_channels),
+                    description = SettingsText(Res.string.settings_ignore_silent_channels_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Notifications,
+                    checked = libPebbleConfig.notificationConfig.ignoreSilentChannels,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                notificationConfig = libPebbleConfig.notificationConfig.copy(
+                                    ignoreSilentChannels = it
+                                )
+                            )
+                        )
+                    },
+                    show = { pebbleFeatures.supportsNotificationFiltering() },
                 ),
                 basicSettingsToggleItem(
                     title = SettingsText(Res.string.settings_respect_dnd_legacy),

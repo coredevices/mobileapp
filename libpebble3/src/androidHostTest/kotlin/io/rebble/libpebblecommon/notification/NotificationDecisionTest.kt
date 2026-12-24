@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.notification
 
+import android.app.NotificationManager
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.entity.ChannelItem
@@ -110,6 +111,26 @@ class NotificationDecisionTest {
         isRuleFiltered = { isRuleFiltered },
         screenIsOnAndUnlocked = { screenIsOnAndUnlocked },
     )
+
+    @Test
+    fun silentChannelFilteringIsOptInAndIndependentOfDnd() {
+        assertFalse(NotificationConfig().shouldIgnoreChannel(NotificationManager.IMPORTANCE_LOW))
+        for (respectDnd in listOf(false, true)) {
+            val config = NotificationConfig(ignoreSilentChannels = true, respectDoNotDisturb = respectDnd)
+            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_NONE))
+            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_MIN))
+            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_LOW))
+            assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_DEFAULT))
+            assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_HIGH))
+        }
+    }
+
+    @Test
+    fun missingOrUnspecifiedChannelImportanceAllowsForwarding() {
+        val config = NotificationConfig(ignoreSilentChannels = true)
+        assertFalse(config.shouldIgnoreChannel(null))
+        assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_UNSPECIFIED))
+    }
 
     @Test
     fun `duplicate from non-Ring app is blocked`() = runTest {
