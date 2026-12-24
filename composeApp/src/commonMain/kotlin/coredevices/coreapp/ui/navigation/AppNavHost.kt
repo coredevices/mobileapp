@@ -185,14 +185,14 @@ fun AppNavHost(navController: NavHostController, startDestination: Any) {
                 GenericWebViewScreen(
                     coreNav = coreNav,
                     title = stringResource(Res.string.nav_whats_new_app),
-                    url = "https://ndocs.repebble.com/changelog",
+                    url = rememberChangelogUrl(ChangelogPage.MobileApp),
                 )
             }
             composable<CommonRoutes.PebbleOsChangelogRoute> {
                 GenericWebViewScreen(
                     coreNav = coreNav,
                     title = stringResource(Res.string.nav_whats_new_pebbleos),
-                    url = "https://ndocs.repebble.com/pebbleos-changelog",
+                    url = rememberChangelogUrl(ChangelogPage.PebbleOs),
                 )
             }
             composable<CommonRoutes.TroubleshootingRoute> {
