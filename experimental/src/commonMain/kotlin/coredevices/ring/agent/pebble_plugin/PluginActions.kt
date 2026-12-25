@@ -4,6 +4,9 @@ import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.BuiltInPlugins
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import kotlin.uuid.Uuid
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Action names reserved for note/reminder destinations (see [PblPluginIntegrationProvider]).
@@ -16,6 +19,27 @@ val DESTINATION_ACTION_NAMES: Set<String> = setOf(
 
 /** What a plugin can offer the Index agent; each is granted or withheld per plugin by the user. */
 enum class PluginGrant { Actions, Sources }
+
+internal const val ADD_ITEMS = "add_items"
+
+internal fun PluginMetadata.supportsShopping(): Boolean {
+    val add = action(ADD_ITEMS) ?: return false
+    if ("shopping/list" !in add.targets) return false
+    if (!serves("shopping", "list") || !serves("shopping", "item")) return false
+
+    // The unqualified request supplies only items[].name and leaves list selection to the plugin.
+    val parameters = add.parameters ?: return false
+    val items = parameters.requiredProperty("items") ?: return false
+    if (items["type"] != JsonPrimitive("array")) return false
+    val item = items["items"] as? JsonObject ?: return false
+    return item.requiredProperty("name")?.get("type") == JsonPrimitive("string")
+}
+
+private fun JsonObject.requiredProperty(name: String): JsonObject? {
+    if (this["type"] != JsonPrimitive("object")) return null
+    if ((this["required"] as? JsonArray)?.singleOrNull() != JsonPrimitive(name)) return null
+    return (this["properties"] as? JsonObject)?.get(name) as? JsonObject
+}
 
 /** The plugin's actions that become agent tools. */
 fun PluginMetadata.agentActions(): List<ActionDeclaration> = actions.filter { it.name !in DESTINATION_ACTION_NAMES }

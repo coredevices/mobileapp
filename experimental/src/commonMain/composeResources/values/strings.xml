@@ -578,6 +578,11 @@
     <string name="settings_actions_add_mcp_server">Add MCP server</string>
     <string name="settings_actions_add_mcp_server_subtitle">Connect a remote server over HTTP</string>
     <string name="settings_actions_where_notes_save">Where notes save</string>
+    <string name="lists_plugin_write_denied">Plugins cannot write to another plugin through Index lists.</string>
+    <string name="shopping_plugin_unavailable">The selected shopping plugin is unavailable or disabled.</string>
+    <string name="shopping_add_failed">Could not add the item to your shopping list.</string>
+    <string name="settings_actions_shopping">Shopping list destination</string>
+    <string name="settings_actions_shopping_default">Use the default for lists</string>
     <string name="settings_actions_where_lists_save">Where list items save</string>
     <string name="settings_actions_where_reminders_save">Where reminders save</string>
     <!-- Followed by the destination name, e.g. "Saves to Notion" -->

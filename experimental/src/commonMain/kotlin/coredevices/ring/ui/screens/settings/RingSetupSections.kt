@@ -110,6 +110,8 @@ fun IndexAgentActionsSection(
         noteProvider = noteProvider,
         reminderProvider = reminderProvider,
         listProvider = listProvider,
+        shoppingPluginId = viewModel.shoppingPluginId.collectAsState().value,
+        onSelectShoppingPlugin = viewModel::selectShoppingPlugin,
         approvedContactCount = approvedContactCount,
         noteDestinations = noteDestinations,
         reminderDestinations = reminderDestinations,

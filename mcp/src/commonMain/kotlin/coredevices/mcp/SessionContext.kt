@@ -24,6 +24,8 @@ data class SessionContext(
     val recordingFirestoreId: String? = null,
     val toolCallId: String? = null,
     val userConfirmed: Boolean = false,
+    /** Set by the native plugin bridge, never inferred from tool arguments or transcript availability. */
+    val fromPlugin: Boolean = false,
 )
 
 /** A clock frozen at this instant, for resolving relative/ambiguous times against the recording time. */

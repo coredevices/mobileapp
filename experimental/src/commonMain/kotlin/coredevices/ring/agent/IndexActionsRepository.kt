@@ -12,6 +12,7 @@ import coredevices.ring.agent.pebble_plugin.agentSources
 import coredevices.ring.agent.pebble_plugin.forAgent
 import coredevices.ring.agent.pebble_plugin.forWatchPaired
 import coredevices.ring.agent.pebble_plugin.offers
+import coredevices.ring.agent.pebble_plugin.supportsShopping
 import coredevices.ring.agent.pebble_plugin.withGrant
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +52,7 @@ data class IndexPlugin(
     val actions: PluginGrantState?,
     /** Null when the plugin declares no data sources. */
     val sources: PluginGrantState?,
+    val supportsShopping: Boolean = false,
 ) {
     val grants: Map<PluginGrant, PluginGrantState>
         get() = buildMap {
@@ -87,6 +89,11 @@ class IndexActionsRepository(
     fun grantedPlugins(grant: PluginGrant): Flow<List<PluginMetadata>> =
         combine(agentPlugins, disabledPlugins(grant)) { plugins, disabled -> plugins.withGrant(grant, disabled) }
 
+    val shoppingPlugins: Flow<List<PluginMetadata>> =
+        combine(grantedPlugins(PluginGrant.Actions), localAgentOnly) { granted, localOnly ->
+            if (localOnly) emptyList() else granted.filter { it.supportsShopping() }
+        }
+
     val plugins: Flow<List<IndexPlugin>> =
         combine(
             agentPlugins,
@@ -98,6 +105,7 @@ class IndexActionsRepository(
                 IndexPlugin(
                     pluginUuid = it.pluginUuid,
                     title = it.name,
+                    supportsShopping = !localOnly && it.supportsShopping(),
                     actions = it.grantState(
                         PluginGrant.Actions,
                         disabledActions,

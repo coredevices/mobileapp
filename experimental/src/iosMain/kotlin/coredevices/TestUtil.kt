@@ -138,6 +138,10 @@ private object PreferencesTestImpl: Preferences {
         get() = TODO("Not yet implemented")
     override val reminderProviderId: StateFlow<String>
         get() = TODO("Not yet implemented")
+    override val shoppingPluginId = MutableStateFlow<String?>(null)
+    override fun setShoppingPluginId(id: String?) {
+        shoppingPluginId.value = id
+    }
     override val listProviderId: StateFlow<String>
         get() = TODO("Not yet implemented")
     override val noteProviderId: StateFlow<String>
