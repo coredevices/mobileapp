@@ -697,6 +697,28 @@
     <string name="health_no_heart_rate">No heart rate data</string>
     <string name="health_no_heart_rate_hint">Heart rate is measured automatically by your watch</string>
     <string name="health_no_data_hint">Wear your watch to start tracking</string>
+    <string name="health_workouts">Workouts</string>
+    <!-- Workout type and duration, e.g. "Run · 32 min" -->
+    <string name="health_workout_duration">%1$s · %2$s min</string>
+    <string name="health_kcal">%1$s kcal</string>
+    <!-- Swimming strokes after the time of day, e.g. "14:00 · 486 strokes" -->
+    <plurals name="health_workout_strokes">
+        <item quantity="one">%1$s · %2$d stroke</item>
+        <item quantity="other">%1$s · %2$d strokes</item>
+    </plurals>
+    <string name="health_show_all">Show all</string>
+    <string name="health_show_less">Show less</string>
+    <string name="health_workout_walk">Walk</string>
+    <string name="health_workout_run">Run</string>
+    <string name="health_workout_open">Workout</string>
+    <string name="health_workout_cycling">Cycling</string>
+    <string name="health_workout_strength">Strength</string>
+    <string name="health_workout_swimming">Swimming</string>
+    <string name="health_workout_skiing">Skiing</string>
+    <string name="health_workout_pickleball">Pickleball</string>
+    <string name="health_workout_tennis">Tennis</string>
+    <string name="health_workout_boxing">Boxing</string>
+    <string name="health_workout_rowing">Rowing</string>
 
     <!-- Health charts -->
     <string name="health_light_sleep">Light sleep</string>

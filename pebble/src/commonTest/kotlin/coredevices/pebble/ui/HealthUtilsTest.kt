@@ -1,9 +1,12 @@
 package coredevices.pebble.ui
 
+import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
+import io.rebble.libpebblecommon.health.OverlayType
 import io.rebble.libpebblecommon.services.DailySleep
 import io.rebble.libpebblecommon.services.SleepInterval
 import io.rebble.libpebblecommon.services.SleepSession
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,7 +32,47 @@ private fun dailySleep(vararg sessions: SleepSession) = DailySleep(
     deepSleep = sessions.sumOf { it.deepSleep },
 )
 
+private fun overlay(start: Long, type: Int, steps: Int = 0) = OverlayDataEntity(
+    startTime = start, duration = 1800, type = type, steps = steps, restingKiloCalories = 0,
+    activeKiloCalories = 210, distanceCm = 0, offsetUTC = 0,
+)
+
 class HealthUtilsTest {
+    @Test
+    fun buildWorkouts_latestFirstWithoutSleepOrUnknown() {
+        val workouts = buildWorkouts(
+            listOf(
+                overlay(1000, OverlayType.Pickleball.value),
+                overlay(2000, OverlayType.Sleep.value),
+                overlay(3000, 99),
+                overlay(4000, OverlayType.Rowing.value),
+            ),
+            TimeZone.UTC,
+            showDate = true,
+            is24Hour = true,
+        )
+
+        assertEquals(listOf(OverlayType.Rowing, OverlayType.Pickleball), workouts.map { it.type })
+        assertTrue(workouts.all { it.durationMinutes == 30L && it.activeKcal == 210 })
+        assertTrue(workouts.all { it.startLabel.startsWith("Thu 1 · ") })
+    }
+
+    @Test
+    fun buildWorkouts_onlySwimsHaveStrokes() {
+        val workouts = buildWorkouts(
+            listOf(
+                overlay(1000, OverlayType.Swimming.value, steps = 486),
+                overlay(2000, OverlayType.Run.value, steps = 3000),
+            ),
+            TimeZone.UTC,
+            showDate = false,
+            is24Hour = true,
+        )
+
+        assertEquals(listOf(0, 486), workouts.map { it.strokes })
+        assertEquals("00:33", workouts.first().startLabel)
+    }
+
     @Test
     fun ordinalSuffix_1st() = assertEquals("st", ordinalSuffix(1))
 

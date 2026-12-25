@@ -217,7 +217,7 @@ public interface HealthDataApi {
     /** Returns minutes spent in each heart rate zone (keys: 0=rest, 1=light, 2=cardio, 3=high). */
     public suspend fun getHRZoneMinutes(start: Long, end: Long): Map<Int, Long>
 
-    /** Returns activity overlay entries (Walk, Run, OpenWorkout types) in the range. */
+    /** Returns activity overlay entries (workout types) in the range. */
     public suspend fun getActivitySessions(start: Long, end: Long): List<OverlayDataEntity>
 
     /** Returns hourly typical (historical average) step counts for the given weekday.

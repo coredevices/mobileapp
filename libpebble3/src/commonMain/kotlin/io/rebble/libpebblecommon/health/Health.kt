@@ -243,9 +243,7 @@ internal class Health(
         healthDao.getHeartRateZoneMinutes(start, end).associate { it.heartRateZone to it.minutes }
 
     override suspend fun getActivitySessions(start: Long, end: Long): List<OverlayDataEntity> =
-        healthDao.getOverlayEntries(start, end, listOf(
-            OverlayType.Walk.value, OverlayType.Run.value, OverlayType.OpenWorkout.value
-        ))
+        healthDao.getOverlayEntries(start, end, OverlayType.entries.filter { it.isWorkout }.map { it.value })
 
     override suspend fun getTypicalSteps(dayOfWeek: Int): List<Long> {
         val timeZone = TimeZone.currentSystemDefault()
@@ -426,11 +424,13 @@ internal class Health(
                 val sessionHour = if (random.nextBoolean()) random.nextInt(7, 9) else random.nextInt(17, 19)
                 val sessionStart = dayStart + sessionHour * 3600L
                 val sessionDur = random.nextInt(15, 60) * 60L
-                val sessionType = if (random.nextBoolean()) OverlayType.Walk else OverlayType.Run
+                val sessionType = OverlayType.entries.filter { it.isWorkout }.random(random)
+                // The steps of a swim are strokes
+                val stepsPerMinute = if (sessionType == OverlayType.Swimming) random.nextInt(12, 25) else random.nextInt(80, 160)
                 overlays.add(OverlayDataEntity(
                     startTime = sessionStart, duration = sessionDur,
                     type = sessionType.value,
-                    steps = (sessionDur / 60 * random.nextInt(80, 160)).toInt(),
+                    steps = (sessionDur / 60 * stepsPerMinute).toInt(),
                     restingKiloCalories = 0,
                     activeKiloCalories = (sessionDur / 60 * random.nextInt(4, 10)).toInt(),
                     distanceCm = (sessionDur / 60 * random.nextInt(50, 150)).toInt(),

@@ -13,7 +13,17 @@ public enum class OverlayType(public val value: Int) {
     DeepNap(4),
     Walk(5),
     Run(6),
-    OpenWorkout(7);
+    OpenWorkout(7),
+    Cycling(8),
+    Strength(9),
+    Swimming(10),
+    Skiing(11),
+    Pickleball(12),
+    Tennis(13),
+    Boxing(14),
+    Rowing(15);
+
+    public val isWorkout: Boolean get() = value >= Walk.value
 
     public companion object {
         public fun fromValue(value: Int): OverlayType? = values().firstOrNull { it.value == value }

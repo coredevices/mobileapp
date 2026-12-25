@@ -156,7 +156,7 @@ internal fun parseStepsData(payload: ByteArray, itemSize: UShort): List<HealthDa
  *
  * Overlay types include:
  * - Sleep and nap sessions (deep sleep, light sleep, naps)
- * - Walk and run activities with step counts and distance
+ * - Workouts with step counts, calories and distance
  *
  * @param payload Raw byte array from the watch
  * @param itemSize Size of each data item in bytes
@@ -207,9 +207,9 @@ internal fun parseOverlayData(payload: ByteArray, itemSize: UShort): List<Overla
         var activeKiloCalories = 0
         var distanceCm = 0
 
-        if (version < 3.toUShort() || (type != OverlayType.Walk && type != OverlayType.Run)) {
+        if (version < 3.toUShort() || !type.isWorkout) {
             if (version == 3.toUShort()) {
-                // Firmware 3.x includes calorie/distance data even for non-walk/run types
+                // Firmware 3.x includes calorie/distance data even for sleep types
                 buffer.getBytes(8)
             }
         } else {
