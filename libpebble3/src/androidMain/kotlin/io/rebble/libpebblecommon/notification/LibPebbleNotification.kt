@@ -17,6 +17,7 @@ import io.rebble.libpebblecommon.notification.NotificationDecision
 import io.rebble.libpebblecommon.notification.NotificationImage
 import io.rebble.libpebblecommon.notification.fitGroupTitle
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
+import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItemLayout
@@ -120,7 +121,7 @@ internal data class LibPebbleNotification(
     }
 
     fun toTimelineNotification(
-        userCannedResponses: List<String> = emptyList(),
+        config: NotificationConfig,
     ): TimelineNotification = buildTimelineNotification(
         timestamp = timestamp,
         parentId = ANDROID_NOTIFICATIONS_UUID,
@@ -160,13 +161,21 @@ internal data class LibPebbleNotification(
                         title { action.title }
                         if (action.type == ActionType.Reply) {
                             val combined =
-                                userCannedResponses +
+                                config.cannedResponses +
                                         action.remoteInput?.suggestedResponses.orEmpty()
                             cannedResponse { combined }
                         }
                     }
                 }
             }
+        }
+    }.let { notification ->
+        // Android indexes the original actions by ID. Change display order only after IDs are assigned.
+        val content = notification.content
+        if (config.dismissActionLast && content.actions.firstOrNull()?.type == TimelineActionType.Dismiss) {
+            notification.copy(content = content.copy(actions = content.actions.drop(1) + content.actions.first()))
+        } else {
+            notification
         }
     }
 }
