@@ -129,8 +129,11 @@ import coreapp.pebble.generated.resources.health
 import coreapp.pebble.generated.resources.notifications
 import coreapp.pebble.generated.resources.settings
 import coreapp.pebble.generated.resources.settings_about_item
-import coreapp.pebble.generated.resources.settings_always_send_notifications
-import coreapp.pebble.generated.resources.settings_always_send_notifications_desc
+import coreapp.pebble.generated.resources.settings_phone_use
+import coreapp.pebble.generated.resources.settings_phone_use_desc
+import coreapp.pebble.generated.resources.settings_forward_normal
+import coreapp.pebble.generated.resources.settings_forward_quiet
+import coreapp.pebble.generated.resources.settings_forward_block
 import coreapp.pebble.generated.resources.settings_answer_calls_on_speaker
 import coreapp.pebble.generated.resources.settings_answer_calls_on_speaker_desc
 import coreapp.pebble.generated.resources.settings_app_activity
@@ -448,6 +451,7 @@ import coredevices.util.transcription.spokenLanguageLabel
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
 import dev.gitlive.firebase.crashlytics.crashlytics
+import io.rebble.libpebblecommon.PhoneUseMode
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.ConnectedPebble
@@ -1335,18 +1339,27 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                 ),
-                basicSettingsToggleItem(
-                    title = SettingsText(Res.string.settings_always_send_notifications),
-                    description = SettingsText(Res.string.settings_always_send_notifications_desc),
+                basicSettingsDropdownItem(
+                    title = SettingsText(Res.string.settings_phone_use),
+                    description = SettingsText(Res.string.settings_phone_use_desc),
                     topLevelType = TopLevelType.Phone,
                     section = Section.Notifications,
-                    checked = libPebbleConfig.notificationConfig.alwaysSendNotifications,
-                    onCheckChanged = {
+                    items = PhoneUseMode.entries,
+                    selectedItem = libPebbleConfig.notificationConfig.phoneUseMode,
+                    selectorBelow = true,
+                    itemText = {
+                        stringResource(
+                            when (it) {
+                                PhoneUseMode.Normal -> Res.string.settings_forward_normal
+                                PhoneUseMode.Quiet -> Res.string.settings_forward_quiet
+                                PhoneUseMode.Block -> Res.string.settings_forward_block
+                            }
+                        )
+                    },
+                    onItemSelected = {
                         libPebble.updateConfig(
                             libPebbleConfig.copy(
-                                notificationConfig = libPebbleConfig.notificationConfig.copy(
-                                    alwaysSendNotifications = it
-                                )
+                                notificationConfig = libPebbleConfig.notificationConfig.withPhoneUseMode(it)
                             )
                         )
                     },

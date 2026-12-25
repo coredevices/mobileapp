@@ -1,12 +1,14 @@
 package io.rebble.libpebblecommon.notification
 
 import io.rebble.libpebblecommon.NotificationConfig
+import io.rebble.libpebblecommon.PhoneUseMode
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.entity.ChannelItem
 import io.rebble.libpebblecommon.database.entity.ContactEntity
 import io.rebble.libpebblecommon.database.entity.MuteState
 import io.rebble.libpebblecommon.database.entity.NotificationAppItem
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotification
+import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.applyPhoneUseSilence
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.decideNotification
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSendChannelMuted
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSendContactMuted
@@ -20,7 +22,9 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentScreen
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
+import io.rebble.libpebblecommon.packets.blobdb.TimelineItemFlag
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -254,6 +258,59 @@ class NotificationDecisionTest {
     @Test
     fun `rule-filtered notification is blocked`() = runTest {
         assertEquals(NotSentRuleFiltered, decide(notification(), isRuleFiltered = true))
+    }
+
+    @Test
+    fun `legacy settings retain their behavior`() {
+        fun mode(json: String) = Json.decodeFromString<NotificationConfig>(json).phoneUseMode
+        assertEquals(PhoneUseMode.Normal, mode("{}"))
+        assertEquals(PhoneUseMode.Normal, mode("""{"alwaysSendNotifications":true}"""))
+        assertEquals(PhoneUseMode.Block, mode("""{"alwaysSendNotifications":false}"""))
+    }
+
+    @Test
+    fun `changing phone use mode preserves preferences and keeps the downgrade fallback current`() {
+        val original = NotificationConfig(
+            alwaysSendNotifications = false,
+            respectDoNotDisturb = true,
+            ignorePausedApps = false,
+        )
+        var config = original
+        for (mode in listOf(PhoneUseMode.Quiet, PhoneUseMode.Normal, PhoneUseMode.Block)) {
+            config = config.withPhoneUseMode(mode)
+            val restored = Json.decodeFromString<NotificationConfig>(Json.encodeToString(config))
+            assertEquals(
+                original.copy(phoneUseMode = mode, alwaysSendNotifications = mode != PhoneUseMode.Block),
+                restored,
+            )
+        }
+    }
+
+    @Test
+    fun `quiet mode marks forwarded notifications silent only during phone use`() = runTest {
+        val config = NotificationConfig().withPhoneUseMode(PhoneUseMode.Quiet)
+        assertFalse(config.respectDoNotDisturb)
+        val n = notification()
+        assertEquals(SendToWatch, decide(n, config = config, screenIsOnAndUnlocked = true))
+        val quiet = n.applyPhoneUseSilence(config) { true }
+        assertTrue(TimelineItemFlag.SILENT in quiet.toTimelineNotification().content.flags)
+        assertFalse(n.applyPhoneUseSilence(config) { false }.silent)
+        assertFalse(n.applyPhoneUseSilence(NotificationConfig()) { true }.silent)
+        assertTrue(n.copy(silent = true).applyPhoneUseSilence(config) { false }.silent)
+        val test = notification("coredevices.coreapp", "Test Notification")
+        assertFalse(test.applyPhoneUseSilence(config) { true }.silent)
+    }
+
+    @Test
+    fun `phone use modes preserve filters and allow forwarding when inactive`() = runTest {
+        for (mode in PhoneUseMode.entries) {
+            val config = NotificationConfig().withPhoneUseMode(mode)
+            assertEquals(SendToWatch, decide(notification(), config = config))
+            assertEquals(
+                NotSentRuleFiltered,
+                decide(notification(), config = config, isRuleFiltered = true, screenIsOnAndUnlocked = true),
+            )
+        }
     }
 
     @Test
