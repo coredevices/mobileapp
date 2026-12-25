@@ -27,7 +27,7 @@ internal class MusicPlugin(
 ) : NativePlugin {
     override val pluginUuid: Uuid = BuiltInPlugins.MUSIC
     override val name: String = "Music"
-    override val description: String = "What is playing on the phone, with play/pause and track skipping."
+    override val description: String = "What is playing on the phone, with play/pause, track skipping and volume."
 
     private val logger = Logger.withTag("MusicPlugin")
 
@@ -73,6 +73,20 @@ internal class MusicPlugin(
             targets = listOf(TRACK),
             callerPermissions = CONTROL,
         ),
+        ActionDeclaration(
+            name = ACTION_VOLUME_UP,
+            description = "Turn the volume up one step.",
+            parameters = schema("{}"),
+            targets = listOf(TRACK),
+            callerPermissions = CONTROL,
+        ),
+        ActionDeclaration(
+            name = ACTION_VOLUME_DOWN,
+            description = "Turn the volume down one step.",
+            parameters = schema("{}"),
+            targets = listOf(TRACK),
+            callerPermissions = CONTROL,
+        ),
     )
 
     override fun observe(
@@ -110,6 +124,14 @@ internal class MusicPlugin(
         ACTION_PREVIOUS -> {
             music.previousTrack()
             ActionResult(ok = true, text = "Back a track.", refreshed = REFRESHED)
+        }
+        ACTION_VOLUME_UP -> {
+            music.volumeUp()
+            ActionResult(ok = true, text = "Volume up.")
+        }
+        ACTION_VOLUME_DOWN -> {
+            music.volumeDown()
+            ActionResult(ok = true, text = "Volume down.")
         }
         else -> ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "no action $action")
     }
@@ -208,6 +230,8 @@ internal class MusicPlugin(
         const val ACTION_SET_PLAYING: String = "set_playing"
         const val ACTION_NEXT: String = "next_track"
         const val ACTION_PREVIOUS: String = "previous_track"
+        const val ACTION_VOLUME_UP: String = "volume_up"
+        const val ACTION_VOLUME_DOWN: String = "volume_down"
 
         private const val TRACK = "$CATEGORY/$ITEM_TRACK"
         private const val INSTANCE_ID = "track"
