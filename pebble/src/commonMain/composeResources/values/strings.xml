@@ -1026,8 +1026,11 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_time_window">Time Window</string>
     <string name="settings_quick_replies">Quick replies</string>
     <string name="settings_quick_replies_desc">Preset messages for notification replies on the watch (canned messages)</string>
-    <string name="settings_always_send_notifications">Always send notifications</string>
-    <string name="settings_always_send_notifications_desc">Send notifications to the watch even when the phone screen is on</string>
+    <string name="settings_phone_use">While using the phone</string>
+    <string name="settings_phone_use_desc">Applies when the screen is on and unlocked. If Respect Phone Do Not Disturb is off, the watch may still alert you. With the legacy setting on, the app skips notifications marked silent for older watches.</string>
+    <string name="settings_forward_normal">Forward normally</string>
+    <string name="settings_forward_quiet">Request quiet delivery</string>
+    <string name="settings_forward_block">Don’t forward</string>
     <string name="settings_ignore_paused_apps">Ignore Paused Apps</string>
     <string name="settings_ignore_paused_apps_desc">Don't send notifications from apps paused by Digital Wellbeing</string>
     <string name="settings_respect_dnd_legacy">Respect Phone Do Not Disturb (legacy watches)</string>

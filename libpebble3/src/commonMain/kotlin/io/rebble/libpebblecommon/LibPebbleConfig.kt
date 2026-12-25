@@ -160,6 +160,9 @@ internal class BleConfigFlow(val flow: StateFlow<LibPebbleConfig>) {
 internal fun BleConfig.asFlow(): BleConfigFlow = BleConfigFlow(MutableStateFlow(LibPebbleConfig(bleConfig = this)))
 
 @Serializable
+public enum class PhoneUseMode { Normal, Quiet, Block }
+
+@Serializable
 public data class NotificationConfig(
     val dumpNotificationContent: Boolean = true,
     val obfuscateContent: Boolean = true,
@@ -167,6 +170,7 @@ public data class NotificationConfig(
     val storeNotifiationsForDays: Int = 7,
     val storeDisabledNotifications: Boolean = false,
     val addShowsUserInterfaceActions: Boolean = false,
+    /** Fallback for older apps and for settings saved before phoneUseMode existed. */
     val alwaysSendNotifications: Boolean = true,
     /**
      * Mute all notification sounds on the phone when at least one watch is connected
@@ -200,7 +204,14 @@ public data class NotificationConfig(
     val cannedResponses: List<String> = listOf("Ok", "Yes", "No", "Call me", "Call you later"),
     /** Replies offered by the watch's Chat app. */
     val chatCannedResponses: List<String> = listOf("What's up?", "On the way!", "Ready?", "I'm here.", "Where are you?"),
-)
+    val phoneUseMode: PhoneUseMode = if (alwaysSendNotifications) PhoneUseMode.Normal else PhoneUseMode.Block,
+) {
+    // Older apps can only forward normally or block while the phone is in use.
+    public fun withPhoneUseMode(mode: PhoneUseMode): NotificationConfig = copy(
+        phoneUseMode = mode,
+        alwaysSendNotifications = mode != PhoneUseMode.Block,
+    )
+}
 
 internal class NotificationConfigFlow(val flow: StateFlow<LibPebbleConfig>) {
     val value: NotificationConfig get() = flow.value.notificationConfig
