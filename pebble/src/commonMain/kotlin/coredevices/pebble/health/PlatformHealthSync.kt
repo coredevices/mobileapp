@@ -33,6 +33,8 @@ internal expect fun exerciseWriteTypes(): List<HealthDataType>
 
 internal expect fun supportsSleepWriting(): Boolean
 
+internal expect suspend fun HealthManager.writeWorkouts(workouts: List<ExerciseSessionRecord>): Result<Unit>
+
 class PlatformHealthSync(
     private val libPebble: LibPebble,
     private val tracker: HealthSyncTracker,
@@ -200,11 +202,7 @@ class PlatformHealthSync(
             OverlayType.Nap.value,
             OverlayType.DeepNap.value,
         )
-        val exerciseTypes = listOf(
-            OverlayType.Walk.value,
-            OverlayType.Run.value,
-            OverlayType.OpenWorkout.value,
-        )
+        val exerciseTypes = OverlayType.entries.filter { it.isWorkout }.map { it.value }
         val allTypes = sleepTypes + exerciseTypes
 
         val overlays = healthDataApi.getOverlayEntriesAfter(lastTimestamp, allTypes)
@@ -231,36 +229,19 @@ class PlatformHealthSync(
         }
 
         // Write exercise records separately
-        val exerciseRecords = mutableListOf<HealthRecord>()
+        val exerciseRecords = mutableListOf<ExerciseSessionRecord>()
         for (overlay in exerciseOverlays) {
             if (overlay.duration <= 0) continue
-            val startTime = Instant.fromEpochSeconds(overlay.startTime)
-            val endTime = startTime + overlay.duration.seconds
-
             val overlayType = OverlayType.fromValue(overlay.type) ?: continue
-            val exerciseType = when (overlayType) {
-                OverlayType.Walk -> ExerciseType.Walking
-                OverlayType.Run -> ExerciseType.Running
-                OverlayType.OpenWorkout -> ExerciseType.OtherWorkout
-                else -> continue
-            }
-
-            exerciseRecords += ExerciseSessionRecord(
-                startTime = startTime,
-                endTime = endTime,
-                exerciseType = exerciseType,
-                title = when (overlayType) {
-                    OverlayType.Walk -> "Walk"
-                    OverlayType.Run -> "Run"
-                    OverlayType.OpenWorkout -> "Workout"
-                    else -> null
-                },
-                exerciseRoute = null,
+            exerciseRecords += exerciseRecord(
+                type = overlayType,
+                startTime = overlay.startTime,
+                duration = overlay.duration,
                 metadata = createMetadata(overlay.startTime, "exercise"),
-            )
+            ) ?: continue
         }
         if (exerciseRecords.isNotEmpty()) {
-            val result = healthManager.writeData(exerciseRecords)
+            val result = healthManager.writeWorkouts(exerciseRecords)
             if (result.isSuccess) {
                 maxSyncedTimestamp = maxOf(maxSyncedTimestamp, exerciseOverlays.maxOf { it.startTime })
                 logger.d { "Synced ${exerciseRecords.size} exercise records" }
@@ -339,6 +320,33 @@ class PlatformHealthSync(
             device = Device(type = DeviceType.Watch),
         )
     }
+}
+
+internal fun exerciseRecord(type: OverlayType, startTime: Long, duration: Long, metadata: Metadata): ExerciseSessionRecord? {
+    val start = Instant.fromEpochSeconds(startTime)
+    return ExerciseSessionRecord(
+        startTime = start,
+        endTime = start + duration.seconds,
+        exerciseType = type.toExerciseType() ?: return null,
+        title = if (type == OverlayType.OpenWorkout) "Workout" else type.name,
+        exerciseRoute = null,
+        metadata = metadata,
+    )
+}
+
+private fun OverlayType.toExerciseType(): ExerciseType? = when (this) {
+    OverlayType.Walk -> ExerciseType.Walking
+    OverlayType.Run -> ExerciseType.Running
+    OverlayType.Cycling -> ExerciseType.Biking
+    OverlayType.Strength -> ExerciseType.StrengthTraining
+    OverlayType.Swimming -> ExerciseType.SwimmingPool
+    OverlayType.Skiing -> ExerciseType.Skiing
+    OverlayType.Tennis -> ExerciseType.Tennis
+    OverlayType.Boxing -> ExerciseType.Boxing
+    OverlayType.Rowing -> ExerciseType.Rowing
+    // Health Connect has no pickleball, the title tells it
+    OverlayType.Pickleball, OverlayType.OpenWorkout -> ExerciseType.OtherWorkout
+    OverlayType.Sleep, OverlayType.DeepSleep, OverlayType.Nap, OverlayType.DeepNap -> null
 }
 
 internal data class SleepStageInterval(val startSec: Long, val endSec: Long, val isDeep: Boolean)

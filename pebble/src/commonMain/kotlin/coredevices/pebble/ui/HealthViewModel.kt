@@ -8,9 +8,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coredevices.util.formatHourOfDay
 import coredevices.util.formatTimeOfDay
+import coredevices.util.isLocale24HourFormat
 import io.rebble.libpebblecommon.connection.KnownPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.dao.DailyMovementAggregate
+import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.health.HealthTimeRange
 import io.rebble.libpebblecommon.health.OverlayType
 import io.rebble.libpebblecommon.metadata.supportsHrm
@@ -57,7 +59,15 @@ data class ActivitySessionUi(
     val startIndex: Int,
     val endIndex: Int,
     val type: OverlayType,
-    val label: String,
+    val durationMinutes: Long,
+)
+
+data class WorkoutUi(
+    val type: OverlayType,
+    val startLabel: String,
+    val durationMinutes: Long,
+    val activeKcal: Int,
+    val strokes: Int,
 )
 
 data class StackedSleepEntry(
@@ -117,6 +127,8 @@ class HealthViewModel(
     val sleep: StateFlow<SleepUiState> = _sleep.asStateFlow()
     private val _heartRate = MutableStateFlow(HeartRateUiState())
     val heartRate: StateFlow<HeartRateUiState> = _heartRate.asStateFlow()
+    private val _workouts = MutableStateFlow(emptyList<WorkoutUi>())
+    val workouts: StateFlow<List<WorkoutUi>> = _workouts.asStateFlow()
     private val _dateLabel = MutableStateFlow("")
     val dateLabel: StateFlow<String> = _dateLabel.asStateFlow()
 
@@ -199,10 +211,10 @@ class HealthViewModel(
             val sH = ((ov.startTime - dayStart).toFloat() / 3600).toInt().coerceIn(0, 23)
             val eH = ((ov.startTime + ov.duration - dayStart).toFloat() / 3600).toInt().coerceIn(0, 23)
             val type = OverlayType.fromValue(ov.type) ?: OverlayType.Walk
-            val durMin = ov.duration / 60
-            val label = "${type.name} · ${durMin}min"
-            ActivitySessionUi(sH, eH, type, label)
+            ActivitySessionUi(sH, eH, type, ov.duration / 60)
         }
+
+        _workouts.value = buildWorkouts(sessions, tz, showDate = false)
 
         _activity.value = ActivityUiState(
             totalSteps = aggregates?.steps ?: 0,
@@ -297,6 +309,10 @@ class HealthViewModel(
         loadAggregatedMonthly(weeklySteps, labels, startEpoch, endEpoch, tz, weeks)
     }
 
+    private suspend fun loadWorkouts(start: Long, end: Long, tz: TimeZone) {
+        _workouts.value = buildWorkouts(libPebble.getActivitySessions(start, end), tz, showDate = true)
+    }
+
     private suspend fun buildActivityState(
         barValues: List<Long>, barLabels: List<String>, daysWithData: Int, start: Long, end: Long,
     ): ActivityUiState {
@@ -373,6 +389,7 @@ class HealthViewModel(
     ) {
         val daysWithData = ordered.count { it != null }.coerceAtLeast(1)
         _activity.value = buildActivityState(ordered.map { it?.steps ?: 0L }, labels, daysWithData, start, end)
+        loadWorkouts(start, end, tz)
 
         val sleepEntries = libPebble.getSleepEntries(start, end)
         // Bucket sleep by "sleep day" not calendar date: an entry starting 11 PM Sat belongs to Sun
@@ -403,6 +420,7 @@ class HealthViewModel(
     ) {
         val daysWithData = weeks.flatMap { it.second }.count { it != null }.coerceAtLeast(1)
         _activity.value = buildActivityState(weeklySteps, labels, daysWithData, start, end)
+        loadWorkouts(start, end, tz)
 
         val sleepEntries = libPebble.getSleepEntries(start, end)
         val entriesByDay = sleepEntries.groupBy { Instant.fromEpochSeconds(it.startTime + 6 * 3600L).toLocalDateTime(tz).date.toString() }
@@ -428,6 +446,26 @@ class HealthViewModel(
     }
 
 }
+
+internal fun buildWorkouts(
+    sessions: List<OverlayDataEntity>,
+    tz: TimeZone,
+    showDate: Boolean,
+    is24Hour: Boolean = isLocale24HourFormat(),
+): List<WorkoutUi> =
+    sessions.sortedByDescending { it.startTime }.mapNotNull { session ->
+        val type = OverlayType.fromValue(session.type)?.takeIf { it.isWorkout } ?: return@mapNotNull null
+        val start = Instant.fromEpochSeconds(session.startTime).toLocalDateTime(tz)
+        val time = formatTimeOfDay(start.hour, start.minute, is24Hour)
+        WorkoutUi(
+            type = type,
+            startLabel = if (showDate) "${start.date.dayOfWeek.shortName()} ${start.date.day} · $time" else time,
+            durationMinutes = session.duration / 60,
+            activeKcal = session.activeKiloCalories,
+            // The watch logs strokes as the steps of a swim
+            strokes = if (type == OverlayType.Swimming) session.steps else 0,
+        )
+    }
 
 internal fun buildDailySleepSegments(dayStart: Long, dailySleep: DailySleep?): List<SleepSegmentUi> {
     if (dailySleep == null) return emptyList()

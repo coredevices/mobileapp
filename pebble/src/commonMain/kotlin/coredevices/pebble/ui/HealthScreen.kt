@@ -16,9 +16,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DownhillSkiing
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Pool
+import androidx.compose.material.icons.filled.Rowing
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsMma
+import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +42,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import coredevices.util.formatTimeOfDay
 import coredevices.util.isLocale24HourFormat
 import io.rebble.libpebblecommon.health.HealthTimeRange
+import io.rebble.libpebblecommon.health.OverlayType
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
@@ -87,9 +101,27 @@ import coreapp.pebble.generated.resources.health_heart_rate
 import coreapp.pebble.generated.resources.health_no_heart_rate
 import coreapp.pebble.generated.resources.health_no_heart_rate_hint
 import coreapp.pebble.generated.resources.health_no_data_hint
+import coreapp.pebble.generated.resources.health_workout_strokes
+import coreapp.pebble.generated.resources.health_workouts
+import coreapp.pebble.generated.resources.health_workout_duration
+import coreapp.pebble.generated.resources.health_kcal
+import coreapp.pebble.generated.resources.health_show_all
+import coreapp.pebble.generated.resources.health_show_less
+import coreapp.pebble.generated.resources.health_workout_walk
+import coreapp.pebble.generated.resources.health_workout_run
+import coreapp.pebble.generated.resources.health_workout_open
+import coreapp.pebble.generated.resources.health_workout_cycling
+import coreapp.pebble.generated.resources.health_workout_strength
+import coreapp.pebble.generated.resources.health_workout_swimming
+import coreapp.pebble.generated.resources.health_workout_skiing
+import coreapp.pebble.generated.resources.health_workout_pickleball
+import coreapp.pebble.generated.resources.health_workout_tennis
+import coreapp.pebble.generated.resources.health_workout_boxing
+import coreapp.pebble.generated.resources.health_workout_rowing
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.next
 import coreapp.pebble.generated.resources.health
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.getString
 
@@ -99,6 +131,7 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
     val act by vm.activity.collectAsState()
     val slp by vm.sleep.collectAsState()
     val hr by vm.heartRate.collectAsState()
+    val workouts by vm.workouts.collectAsState()
     val dl by vm.dateLabel.collectAsState()
     val imperial by vm.imperialUnits.collectAsState()
     val hasHrmWatch by vm.hasHrmWatch.collectAsState()
@@ -119,6 +152,7 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ActivityCard(act, vm.selectedTimeRange, imperial)
+            if (workouts.isNotEmpty()) WorkoutsCard(workouts)
             SleepCard(slp, vm.selectedTimeRange)
             if (hasHrmWatch) HeartRateCard(hr, vm.selectedTimeRange)
             TextButton(
@@ -241,7 +275,7 @@ private fun ActivityCard(st: ActivityUiState, range: HealthTimeRange, imperial: 
             cardName = stringResource(Res.string.health_steps),
             label = headerLabel,
             subtitle = headerSub,
-            mainValue = if (sessionInfo != null) sessionInfo.label else headerVal,
+            mainValue = if (sessionInfo != null) stringResource(Res.string.health_workout_duration, workoutName(sessionInfo.type), sessionInfo.durationMinutes) else headerVal,
             typicalValue = typicalStr,
         )
         if (st.isLoading) { ChartPlaceholder(stringResource(Res.string.health_loading), "") }
@@ -270,6 +304,87 @@ private fun ActivityCard(st: ActivityUiState, range: HealthTimeRange, imperial: 
         }
     }
 }
+
+private const val COLLAPSED_WORKOUTS = 5
+
+@Composable
+private fun WorkoutsCard(workouts: List<WorkoutUi>) {
+    var expanded by remember { mutableStateOf(false) }
+    HealthCard(WorkoutBgColor) {
+        CardHeader(
+            color = WorkoutHeaderColor,
+            cardName = stringResource(Res.string.health_workouts),
+            label = stringResource(Res.string.health_total),
+            subtitle = "",
+            mainValue = formatHours(workouts.sumOf { it.durationMinutes } / 60f),
+            secondLabel = stringResource(Res.string.health_calories),
+            secondValue = "${workouts.sumOf { it.activeKcal }}",
+        )
+        val shown = if (expanded) workouts else workouts.take(COLLAPSED_WORKOUTS)
+        shown.forEach { WorkoutRow(it) }
+        if (workouts.size > COLLAPSED_WORKOUTS) {
+            TextButton({ expanded = !expanded }, Modifier.fillMaxWidth()) {
+                Text(stringResource(if (expanded) Res.string.health_show_less else Res.string.health_show_all), color = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutRow(workout: WorkoutUi) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Icon(workoutIcon(workout.type), null, tint = Color.White)
+        Column(Modifier.weight(1f)) {
+            Text(workoutName(workout.type), color = Color.White, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            val details = if (workout.strokes > 0) {
+                pluralStringResource(Res.plurals.health_workout_strokes, workout.strokes, workout.startLabel, workout.strokes)
+            } else {
+                workout.startLabel
+            }
+            Text(details, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(formatHours(workout.durationMinutes / 60f), color = Color.White, style = MaterialTheme.typography.bodyLarge)
+            if (workout.activeKcal > 0) {
+                Text(stringResource(Res.string.health_kcal, workout.activeKcal), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+private fun workoutIcon(type: OverlayType): ImageVector = when (type) {
+    OverlayType.Walk -> Icons.AutoMirrored.Filled.DirectionsWalk
+    OverlayType.Run -> Icons.AutoMirrored.Filled.DirectionsRun
+    OverlayType.Cycling -> Icons.AutoMirrored.Filled.DirectionsBike
+    OverlayType.Strength -> Icons.Default.FitnessCenter
+    OverlayType.Swimming -> Icons.Default.Pool
+    OverlayType.Skiing -> Icons.Default.DownhillSkiing
+    OverlayType.Pickleball, OverlayType.Tennis -> Icons.Default.SportsTennis
+    OverlayType.Boxing -> Icons.Default.SportsMma
+    OverlayType.Rowing -> Icons.Default.Rowing
+    else -> Icons.Default.MonitorHeart
+}
+
+@Composable
+private fun workoutName(type: OverlayType): String = stringResource(
+    when (type) {
+        OverlayType.Walk -> Res.string.health_workout_walk
+        OverlayType.Run -> Res.string.health_workout_run
+        OverlayType.Cycling -> Res.string.health_workout_cycling
+        OverlayType.Strength -> Res.string.health_workout_strength
+        OverlayType.Swimming -> Res.string.health_workout_swimming
+        OverlayType.Skiing -> Res.string.health_workout_skiing
+        OverlayType.Pickleball -> Res.string.health_workout_pickleball
+        OverlayType.Tennis -> Res.string.health_workout_tennis
+        OverlayType.Boxing -> Res.string.health_workout_boxing
+        OverlayType.Rowing -> Res.string.health_workout_rowing
+        else -> Res.string.health_workout_open
+    }
+)
 
 @Composable
 private fun SleepCard(st: SleepUiState, range: HealthTimeRange) {
