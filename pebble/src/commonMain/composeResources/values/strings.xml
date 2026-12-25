@@ -1062,6 +1062,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_reminder_vibe_pattern">Reminder Vibration Pattern</string>
     <string name="settings_declined_events">Declined Events</string>
     <string name="settings_declined_events_desc">Display declined calendar events</string>
+    <string name="settings_hide_all_day_events">Hide All-Day Events on Watchfaces</string>
+    <string name="settings_hide_all_day_events_desc">Skip all-day events when showing upcoming events on watchfaces. Timeline is unchanged.</string>
     <string name="settings_calendar_pin_colors">Calendar Colors</string>
     <string name="settings_calendar_pin_colors_desc">Color timeline pins with each calendar's color</string>
     <string name="settings_enable_health_tracking">Enable Health Tracking</string>
