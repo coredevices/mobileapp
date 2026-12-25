@@ -1086,8 +1086,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_gender">Gender</string>
     <string name="settings_health_platform_sync_desc">Write steps, heart rate, sleep, and workouts to your phone's health platform</string>
     <string name="settings_health_sync_now">Sync Now</string>
-    <string name="settings_open_google_fit">Open Google Fit</string>
-    <string name="settings_open_google_fit_desc">View your synced health data in Google Fit</string>
+    <string name="settings_open_google_health">Open Google Health</string>
+    <string name="settings_open_google_health_desc">View your synced health data in Google Health</string>
     <string name="settings_enable_weather">Enable Weather</string>
     <string name="settings_enable_weather_desc">Fetch weather for the current location, for the Weather App (requires location permission)</string>
     <string name="settings_weather_provider">Weather provider</string>

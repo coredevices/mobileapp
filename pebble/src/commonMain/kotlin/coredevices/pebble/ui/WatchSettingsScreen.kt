@@ -257,8 +257,8 @@ import coreapp.pebble.generated.resources.settings_notify_fully_charged
 import coreapp.pebble.generated.resources.settings_notify_fully_charged_desc
 import coreapp.pebble.generated.resources.settings_offline_models_note
 import coreapp.pebble.generated.resources.settings_offline_stt
-import coreapp.pebble.generated.resources.settings_open_google_fit
-import coreapp.pebble.generated.resources.settings_open_google_fit_desc
+import coreapp.pebble.generated.resources.settings_open_google_health
+import coreapp.pebble.generated.resources.settings_open_google_health_desc
 import coreapp.pebble.generated.resources.settings_passive_reconnection
 import coreapp.pebble.generated.resources.settings_passive_reconnection_desc
 import coreapp.pebble.generated.resources.settings_permission_missing
@@ -1971,13 +1971,13 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                     },
                 ),
                 basicSettingsActionItem(
-                    title = SettingsText(Res.string.settings_open_google_fit),
-                    description = SettingsText(Res.string.settings_open_google_fit_desc),
+                    title = SettingsText(Res.string.settings_open_google_health),
+                    description = SettingsText(Res.string.settings_open_google_health_desc),
                     topLevelType = TopLevelType.Phone,
                     section = Section.Health,
                     show = { healthPlatformSyncEnabled && platform == Platform.Android },
                     action = {
-                        openGoogleFitApp(uiContext)
+                        openGoogleHealthApp(uiContext)
                     },
                 ),
                 basicSettingsActionItem(
@@ -3774,7 +3774,7 @@ private fun SpokenLanguageRow(
 
 expect fun makeTokenClipEntry(token: String): ClipEntry
 
-expect fun openGoogleFitApp(uiContext: PlatformUiContext?)
+expect fun openGoogleHealthApp(uiContext: PlatformUiContext?)
 
 object SettingsKeys {
     const val KEY_ENABLE_MEMFAULT_UPLOADS = "enable_memfault_uploads"
