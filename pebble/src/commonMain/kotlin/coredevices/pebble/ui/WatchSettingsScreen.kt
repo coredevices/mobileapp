@@ -160,6 +160,8 @@ import coreapp.pebble.generated.resources.settings_data_usage
 import coreapp.pebble.generated.resources.settings_data_usage_desc
 import coreapp.pebble.generated.resources.settings_declined_events
 import coreapp.pebble.generated.resources.settings_declined_events_desc
+import coreapp.pebble.generated.resources.settings_hide_all_day_events
+import coreapp.pebble.generated.resources.settings_hide_all_day_events_desc
 import coreapp.pebble.generated.resources.settings_calendar_pin_colors
 import coreapp.pebble.generated.resources.settings_calendar_pin_colors_desc
 import coreapp.pebble.generated.resources.settings_decrease
@@ -1726,6 +1728,22 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                     show = { libPebbleConfig.watchConfig.calendarPins },
+                ),
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.settings_hide_all_day_events),
+                    description = SettingsText(Res.string.settings_hide_all_day_events_desc),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Calendar,
+                    checked = libPebbleConfig.watchConfig.calendarPluginHideAllDayEvents,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                watchConfig = libPebbleConfig.watchConfig.copy(
+                                    calendarPluginHideAllDayEvents = it
+                                )
+                            )
+                        )
+                    },
                 ),
                 basicSettingsToggleItem(
                     title = SettingsText(Res.string.settings_calendar_pin_colors),

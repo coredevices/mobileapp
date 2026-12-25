@@ -110,6 +110,7 @@ public data class WatchConfig(
     val askLegacyAppsForPermissions: Boolean = false,
     /** Ask the watch to report which notification it is displaying. Sent on connection. */
     val notificationWindowState: Boolean = false,
+    val calendarPluginHideAllDayEvents: Boolean = false,
 )
 
 internal class WatchConfigFlow internal constructor(val flow: StateFlow<LibPebbleConfig>) {
