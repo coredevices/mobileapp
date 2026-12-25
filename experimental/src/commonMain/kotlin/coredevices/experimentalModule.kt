@@ -370,7 +370,12 @@ val experimentalModule = module {
     single { createBuiltInReminderIntegration() }
     singleOf(::BuiltInReminderFeedItems)
     singleOf(::DelegatedIntegrationItems)
-    single { IntegrationProviderRepository(get(), get(), get(), get()) }
+    single {
+        IntegrationProviderRepository(
+            get(), get(), get(), get(),
+            shoppingPlugins = { get<IndexActionsRepository>().shoppingPlugins.first() },
+        )
+    }
     single { DefaultDestinationPrompter(get(), get()) }
     single { LegacyDestinations(get(), get()) } bind IndexTabBadge::class
     singleOf(::ShortcutActionHandler)

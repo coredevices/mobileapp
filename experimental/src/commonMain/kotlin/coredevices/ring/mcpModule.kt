@@ -41,6 +41,7 @@ internal val mcpModule = module {
             mcpServerCache = get(),
             plugins = get(),
             indexActions = get(),
+            preferences = get(),
         )
     }
     single {

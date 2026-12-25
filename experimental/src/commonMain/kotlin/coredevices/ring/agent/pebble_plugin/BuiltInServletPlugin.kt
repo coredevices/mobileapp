@@ -70,7 +70,7 @@ abstract class BuiltInServletPlugin(
         if (listTools().none { it.definition.name == action }) {
             return ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "$action is not available right now")
         }
-        return toActionResult(tool.call(McpJson.encodeToString(args), pluginSessionContext()))
+        return toActionResult(tool.call(McpJson.encodeToString(args), pluginSessionContext().copy(fromPlugin = true)))
     }
 
     /** A plugin caller has no recording behind it: the call is "now", with no transcript. */

@@ -1,6 +1,10 @@
 package coredevices.ring.agent.builtin_servlets.reminders
 
 import co.touchlab.kermit.Logger
+import coreapp.ring.generated.resources.Res
+import coreapp.ring.generated.resources.lists_plugin_write_denied
+import coreapp.ring.generated.resources.shopping_add_failed
+import coreapp.ring.generated.resources.shopping_plugin_unavailable
 import coredevices.indexai.time.HumanDateTimeParser
 import coredevices.indexai.time.InterpretedDateTime
 import coredevices.indexai.util.JsonSnake
@@ -17,6 +21,8 @@ import coredevices.ring.agent.integrations.itemSource
 import coredevices.ring.agent.integrations.providers.IntegrationProviderRepository
 import coredevices.ring.agent.integrations.providers.IntegrationSupport
 import coredevices.ring.agent.integrations.providers.externalDestination
+import coredevices.ring.agent.pebble_plugin.ADD_ITEMS
+import coredevices.ring.agent.pebble_plugin.PblPluginIntegrationProvider
 import coredevices.ring.agent.toolschema.builtinToolDefinitions
 import coredevices.ring.data.entity.room.indexfeed.CachedList
 import coredevices.ring.database.room.repository.ListRepository
@@ -24,6 +30,7 @@ import coredevices.toolschema.ToolDefinition
 import coredevices.toolschema.ToolParam
 import coredevices.util.capitalizeFirstWord
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
@@ -32,16 +39,24 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
-class ListTool: BuiltInMcpTool(
+class ListTool(
+    private val providers: IntegrationProviderRepository,
+    private val errorText: suspend (StringResource) -> String = { getString(it) },
+) : BuiltInMcpTool(
     definition = builtinToolDefinitions.getValue(TOOL_NAME),
     extraContext = """
         Never guess 'reminder_date_time_human' — only pass a time the user actually said, otherwise omit it.
     """.trimIndent()
 ), KoinComponent {
-    private val providers: IntegrationProviderRepository by inject()
     private val listRepo: ListRepository by inject()
 
     companion object Companion {
@@ -108,9 +123,52 @@ class ListTool: BuiltInMcpTool(
         val id: String? = null
     )
 
+    override suspend fun getExtraContext(): String? {
+        val base = super.getExtraContext()
+        if (!providers.hasShoppingOverride) return base
+        return """
+            $base
+            For shopping or grocery adds without a named destination, custom list or reminder time (e.g. "Add eggs to my shopping list"),
+            use only $TOOL_NAME with list_name='shopping' and omit destination. It routes to the user's selected plugin.
+            This takes precedence over plugin defaults. Never retry with another destination.
+            If the user explicitly names a shopping plugin, use that plugin's add_items instead.
+        """.trimIndent()
+    }
+
     override suspend fun call(jsonInput: String, context: SessionContext): ToolCallResult {
-        val listItemArgs = JsonSnake.decodeFromString<ListItemArgs>(jsonInput)
-            .let { it.copy(message = it.message.capitalizeFirstWord()) }
+        val input = JsonSnake.decodeFromString<ListItemArgs>(jsonInput)
+        // Shopping actions cannot carry a reminder time or target an explicitly named provider.
+        if (!context.fromPlugin && input.destination == null && input.reminder_date_time_human == null) {
+            try {
+                providers.shoppingIntegration(input.list_name)?.let { plugin ->
+                    val args = buildJsonObject {
+                        putJsonArray("items") { addJsonObject { put("name", input.message) } }
+                    }
+                    val result = plugin.callTool(ADD_ITEMS, args, context)
+                    val failure = result.semanticResult as? SemanticResult.GenericFailure ?: return result
+                    return result.copy(
+                        semanticResult = SemanticResult.GenericFailure(
+                            failure.userErrorMessage?.takeIf { it.isNotBlank() }
+                                ?: errorText(Res.string.shopping_add_failed)
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message = if (e is IntegrationProviderRepository.ShoppingPluginUnavailable) {
+                    errorText(Res.string.shopping_plugin_unavailable)
+                } else {
+                    logger.w(e) { "Shopping plugin dispatch failed" }
+                    errorText(Res.string.shopping_add_failed)
+                }
+                return ToolCallResult(
+                    JsonSnake.encodeToString(ListAddResult(false, message)),
+                    SemanticResult.GenericFailure(message),
+                )
+            }
+        }
+        val listItemArgs = input.copy(message = input.message.capitalizeFirstWord())
         val instant = listItemArgs.reminder_date_time_human?.let {
             val tz = TimeZone.currentSystemDefault()
             // Anchor time resolution to when the user actually spoke. When that's unknown, only
@@ -199,6 +257,15 @@ class ListTool: BuiltInMcpTool(
                 ),
                 SemanticResult.GenericFailure("Unknown list destination '${listItemArgs.destination}'", llmRecoverable = true)
             )
+
+        // WriteIndexReminders does not grant permission to invoke another plugin as Host.
+        if (context.fromPlugin && provider is PblPluginIntegrationProvider) {
+            val message = errorText(Res.string.lists_plugin_write_denied)
+            return ToolCallResult(
+                JsonSnake.encodeToString(ListAddResult(false, message)),
+                SemanticResult.GenericFailure(message),
+            )
+        }
 
         return try {
             val integration = providers.listIntegration(provider)
