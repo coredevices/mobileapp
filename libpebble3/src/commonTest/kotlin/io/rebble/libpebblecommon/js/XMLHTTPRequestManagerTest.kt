@@ -78,6 +78,38 @@ class XMLHTTPRequestManagerTest {
     }
 
     @Test
+    fun bodylessGetPassesCanonicalContentTypeToKtor() = runTest {
+        val xhr = manager(mutableListOf())
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "GET", URL, true, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "content-type", "application/json; charset=UTF-8"))
+        xhr.dispatch("setRequestHeader", listOf(id, "x-token", "AbC"))
+        xhr.dispatch("send", listOf(id, "", null))
+        awaitRequests()
+
+        val headers = sentHeaders.single()
+        // Ktor's header lookup ignores case, but the engine's merge checks the actual key.
+        assertEquals("Content-Type", headers.names().single { it.equals("Content-Type", ignoreCase = true) })
+        assertEquals(listOf("application/json; charset=UTF-8"), headers.getAll(HttpHeaders.ContentType))
+        assertEquals("AbC", headers["x-token"])
+    }
+
+    @Test
+    fun postKeepsBodyAndLastContentTypeAcrossCaseVariants() = runTest {
+        val xhr = manager(mutableListOf())
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "POST", URL, true, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "Content-Type", "text/plain"))
+        xhr.dispatch("setRequestHeader", listOf(id, "CoNtEnT-TyPe", "application/json"))
+        xhr.dispatch("send", listOf(id, "", "{}"))
+        awaitRequests()
+
+        val request = (client.engine as MockEngine).requestHistory.single()
+        assertEquals("application/json", request.body.contentType.toString())
+        assertContentEquals("{}".encodeToByteArray(), sentBodies.single())
+    }
+
+    @Test
     fun anAsyncRequestsBytesAreRecorded() = runTest {
         val evals = mutableListOf<String>()
         assertNull(manager(evals).request(async = true, body = "city=Oslo"))
