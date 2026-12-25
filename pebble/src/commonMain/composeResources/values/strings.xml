@@ -1028,6 +1028,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_quick_replies_desc">Preset messages for notification replies on the watch (canned messages)</string>
     <string name="settings_always_send_notifications">Always send notifications</string>
     <string name="settings_always_send_notifications_desc">Send notifications to the watch even when the phone screen is on</string>
+    <string name="settings_dismiss_action_last">Show Dismiss Last in Watch Notifications</string>
     <string name="settings_ignore_paused_apps">Ignore Paused Apps</string>
     <string name="settings_ignore_paused_apps_desc">Don't send notifications from apps paused by Digital Wellbeing</string>
     <string name="settings_respect_dnd_legacy">Respect Phone Do Not Disturb (legacy watches)</string>

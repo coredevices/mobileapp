@@ -275,6 +275,7 @@ import coreapp.pebble.generated.resources.settings_quick_replies
 import coreapp.pebble.generated.resources.settings_quick_replies_desc
 import coreapp.pebble.generated.resources.settings_reminder_vibe_pattern
 import coreapp.pebble.generated.resources.settings_republish_gatt
+import coreapp.pebble.generated.resources.settings_dismiss_action_last
 import coreapp.pebble.generated.resources.settings_ignore_paused_apps
 import coreapp.pebble.generated.resources.settings_ignore_paused_apps_desc
 import coreapp.pebble.generated.resources.settings_respect_dnd_legacy
@@ -1351,6 +1352,22 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                         )
                     },
                     show = { pebbleFeatures.supportsNotificationFiltering() },
+                ),
+                basicSettingsToggleItem(
+                    title = SettingsText(Res.string.settings_dismiss_action_last),
+                    topLevelType = TopLevelType.Phone,
+                    section = Section.Notifications,
+                    checked = libPebbleConfig.notificationConfig.dismissActionLast,
+                    onCheckChanged = {
+                        libPebble.updateConfig(
+                            libPebbleConfig.copy(
+                                notificationConfig = libPebbleConfig.notificationConfig.copy(
+                                    dismissActionLast = it
+                                )
+                            )
+                        )
+                    },
+                    show = { platform == Platform.Android },
                 ),
                 basicSettingsToggleItem(
                     title = SettingsText(Res.string.settings_ignore_paused_apps),

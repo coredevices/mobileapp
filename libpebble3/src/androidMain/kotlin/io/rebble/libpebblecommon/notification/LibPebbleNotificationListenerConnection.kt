@@ -144,7 +144,7 @@ internal class AndroidPebbleNotificationListenerConnection(
         notificationHandler.init(activeNotifications = ::activeNotifications)
         notificationSendQueue.onEach {
             libPebble.sendNotification(
-                it.notification.toTimelineNotification(notificationConfig.value.cannedResponses)
+                it.notification.toTimelineNotification(notificationConfig.value)
             )
             it.replaces?.let { uuid -> timelineNotificationDao.markForDeletion(uuid) }
         }.launchIn(libPebbleCoroutineScope)
