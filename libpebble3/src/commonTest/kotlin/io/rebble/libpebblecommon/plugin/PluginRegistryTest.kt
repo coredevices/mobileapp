@@ -454,7 +454,7 @@ class MusicPluginTest {
         )
     }
 
-    /** Play/pause writes one reading; skipping applies to the track however it is shown. */
+    /** Play/pause writes one reading; skipping and volume apply to the track however it is shown. */
     @Test
     fun actionsTargetWhatTheyWrite() {
         val actions = MusicPlugin(FakeMusicControl).actions
@@ -469,12 +469,18 @@ class MusicPluginTest {
         )
     }
 
-    /** A tap can fill `on` from the boolean shape; skip/previous need nothing at all. */
+    /** A tap can fill `on` from the boolean shape; skipping and volume need nothing at all. */
     @Test
     fun everyActionIsBindableFromWhatIsOnScreen() {
         val actions = MusicPlugin(FakeMusicControl).actions
         assertEquals(
-            listOf(MusicPlugin.ACTION_SET_PLAYING, MusicPlugin.ACTION_NEXT, MusicPlugin.ACTION_PREVIOUS),
+            listOf(
+                MusicPlugin.ACTION_SET_PLAYING,
+                MusicPlugin.ACTION_NEXT,
+                MusicPlugin.ACTION_PREVIOUS,
+                MusicPlugin.ACTION_VOLUME_UP,
+                MusicPlugin.ACTION_VOLUME_DOWN,
+            ),
             actions.map { it.name },
         )
         assertEquals(listOf("on"), actions.first().requiredParams)
@@ -489,6 +495,19 @@ class MusicPluginTest {
         plugin.actions.forEach {
             assertEquals(setOf(PluginPermissions.CONTROL_MUSIC), requiredOfCaller(it))
         }
+    }
+
+    @Test
+    fun volumeActionsStepTheVolume() = runTest {
+        val steps = mutableListOf<String>()
+        val music = object : SystemMusicControl by FakeMusicControl {
+            override fun volumeUp() { steps += "up" }
+            override fun volumeDown() { steps += "down" }
+        }
+        val plugin = MusicPlugin(music)
+        assertTrue(plugin.invoke(MusicPlugin.ACTION_VOLUME_UP, JsonObject(emptyMap())).ok)
+        assertTrue(plugin.invoke(MusicPlugin.ACTION_VOLUME_DOWN, JsonObject(emptyMap())).ok)
+        assertEquals(listOf("up", "down"), steps)
     }
 }
 
