@@ -7,6 +7,7 @@ import com.viktormykhailiv.kmp.health.HealthRecord
 import com.viktormykhailiv.kmp.health.records.ExerciseSessionRecord
 import com.viktormykhailiv.kmp.health.records.ExerciseType
 import com.viktormykhailiv.kmp.health.records.HeartRateRecord
+import com.viktormykhailiv.kmp.health.records.HeartRateVariabilityRecord
 import com.viktormykhailiv.kmp.health.records.SleepSessionRecord
 import com.viktormykhailiv.kmp.health.records.SleepStageType
 import com.viktormykhailiv.kmp.health.records.StepsRecord
@@ -32,6 +33,9 @@ import kotlin.time.Instant
 internal expect fun exerciseWriteTypes(): List<HealthDataType>
 
 internal expect fun supportsSleepWriting(): Boolean
+
+/** Picks the HRV measure this platform stores; the two are not interchangeable. */
+internal expect fun platformHrvMs(rmssdMs: Int, sdnnMs: Int): Int
 
 class PlatformHealthSync(
     private val libPebble: LibPebble,
@@ -69,6 +73,10 @@ class PlatformHealthSync(
             HealthDataType.Sleep,
         ) + exerciseWriteTypes()
 
+        // Not in RequestedWriteTypes: hasPermission() would turn false, and switch sync off, for
+        // everyone who enabled it before HRV was added.
+        private val HrvWriteTypes = listOf(HealthDataType.HeartRateVariability)
+
         private const val STEPS_SYNC_CHUNK_SIZE = 1000
     }
 
@@ -79,23 +87,37 @@ class PlatformHealthSync(
 
     /** Request write permissions. Returns true if granted. */
     suspend fun requestPermissions(): Boolean {
-        val result = try {
-            healthManager.requestAuthorization(
-                readTypes = RequestedReadTypes,
-                writeTypes = RequestedWriteTypes,
-            )
+        try {
+            requestWriteTypes(RequestedWriteTypes + HrvWriteTypes)
         } catch (e: Exception) {
-            logger.w(e) { "Health platform doesn't support requested types" }
-            tracker.setEnabled(false)
-            return false
+            logger.w(e) { "Health platform doesn't support HRV" }
+            try {
+                requestWriteTypes(RequestedWriteTypes)
+            } catch (e: Exception) {
+                logger.w(e) { "Health platform doesn't support requested types" }
+                tracker.setEnabled(false)
+                return false
+            }
         }
-        val success = result.getOrDefault(false)
+        val success = hasPermission()
         logger.v { "requestPermissions success=$success" }
         tracker.setEnabled(success)
         GlobalScope.launch {
             sync()
         }
         return success
+    }
+
+    private suspend fun requestWriteTypes(writeTypes: List<HealthDataType>) =
+        healthManager.requestAuthorization(
+            readTypes = RequestedReadTypes,
+            writeTypes = writeTypes,
+        )
+
+    private suspend fun canWriteHrv(): Boolean = try {
+        healthManager.isAuthorized(readTypes = emptyList(), writeTypes = HrvWriteTypes).getOrDefault(false)
+    } catch (e: Exception) {
+        false
     }
 
     suspend fun hasPermission(): Boolean {
@@ -146,9 +168,12 @@ class PlatformHealthSync(
         val records = healthDataApi.getHealthDataAfter(lastTimestamp).filter { it.timestamp <= maxTimestamp }
         if (records.isEmpty()) return
 
+        val canWriteHrv = canWriteHrv()
+
         // Health Connect rejects any single insert over 5MB.
         for (chunk in records.chunked(STEPS_SYNC_CHUNK_SIZE)) {
             val healthRecords = mutableListOf<HealthRecord>()
+            val hrvRecords = mutableListOf<HealthRecord>()
 
             for (entity in chunk) {
                 val startTime = Instant.fromEpochSeconds(entity.timestamp)
@@ -178,6 +203,16 @@ class PlatformHealthSync(
                         metadata = createMetadata(entity.timestamp, "hr"),
                     )
                 }
+
+                // HRV, within the range HeartRateVariabilityRecord accepts
+                val hrvMs = platformHrvMs(entity.hrvRmssdMs, entity.hrvSdnnMs)
+                if (canWriteHrv && hrvMs in 1..200) {
+                    hrvRecords += HeartRateVariabilityRecord(
+                        time = startTime,
+                        heartRateVariabilityMillis = hrvMs.toDouble(),
+                        metadata = createMetadata(entity.timestamp, "hrv"),
+                    )
+                }
             }
 
             if (healthRecords.isNotEmpty()) {
@@ -187,6 +222,12 @@ class PlatformHealthSync(
                     return
                 }
                 logger.d { "Synced ${healthRecords.size} step/HR records" }
+            }
+            // Written separately so an HRV failure doesn't block steps and HR
+            if (hrvRecords.isNotEmpty()) {
+                healthManager.writeData(hrvRecords)
+                    .onSuccess { logger.d { "Synced ${hrvRecords.size} HRV records" } }
+                    .onFailure { logger.e { "Failed to write HRV records: $it" } }
             }
             tracker.lastSyncedStepsTimestamp = chunk.last().timestamp
         }
