@@ -73,20 +73,43 @@ internal val ScrubLineColor = Color.White.copy(alpha = 0.7f)
 internal val AxisLabelColor = Color.White.copy(alpha = 0.5f)
 internal val CardShape = RoundedCornerShape(4.dp)
 
-internal class ScrubState { var scrubIndex by mutableStateOf<Int?>(null) }
+internal class ScrubState {
+    var scrubIndex by mutableStateOf<Int?>(null)
 
-@Composable
-internal fun rememberScrubState() = remember { ScrubState() }
+    fun tap(index: Int) {
+        scrubIndex = index.takeUnless { it == scrubIndex }
+    }
+}
+
+internal class HealthChartSelections {
+    val activity = ScrubState()
+    val sleep = ScrubState()
+    val heartRate = ScrubState()
+    val restingHeartRate = ScrubState()
+    var sleepFraction by mutableStateOf<Float?>(null)
+
+    fun tapSleep(fraction: Float) {
+        sleepFraction = if (sleepFraction == null) fraction else null
+    }
+
+    fun clear() {
+        activity.scrubIndex = null
+        sleep.scrubIndex = null
+        heartRate.scrubIndex = null
+        restingHeartRate.scrubIndex = null
+        sleepFraction = null
+    }
+}
 
 internal fun Modifier.scrubGesture(n: Int, s: ScrubState): Modifier = this
-    .pointerInput(n) {
+    .pointerInput(n, s) {
         detectTapGestures { off ->
             if (n <= 0) return@detectTapGestures
             val i = (off.x / size.width * n).toInt().coerceIn(0, n - 1)
-            s.scrubIndex = if (s.scrubIndex == i) null else i
+            s.tap(i)
         }
     }
-    .pointerInput(n) {
+    .pointerInput(n, s) {
         detectHorizontalDragGestures(
             onDragStart = { off -> if (n > 0) s.scrubIndex = (off.x / size.width * n).toInt().coerceIn(0, n - 1) },
             onDragEnd = {}, onDragCancel = {},
@@ -259,8 +282,8 @@ internal fun StackedBarChart(data: List<StackedSleepEntry>, scrub: ScrubState, t
 }
 
 @Composable
-internal fun DailySleepTimeline(segments: List<SleepSegmentUi>, totalH: Float, deepH: Float) {
-    var scrubFraction by remember { mutableStateOf<Float?>(null) }
+internal fun DailySleepTimeline(segments: List<SleepSegmentUi>, totalH: Float, deepH: Float, selections: HealthChartSelections) {
+    val scrubFraction = selections.sleepFraction
     val is24Hour = remember { isLocale24HourFormat() }
     val scrubTime = scrubFraction?.let { frac ->
         val windowHours = 18f
@@ -289,17 +312,17 @@ internal fun DailySleepTimeline(segments: List<SleepSegmentUi>, totalH: Float, d
         Spacer(Modifier.height(4.dp))
         Canvas(
             Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(4.dp))
-                .pointerInput(Unit) {
+                .pointerInput(selections) {
                     detectTapGestures { offset ->
                         val frac = (offset.x / size.width).coerceIn(0f, 1f)
-                        scrubFraction = if (scrubFraction != null) null else frac
+                        selections.tapSleep(frac)
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(selections) {
                     detectHorizontalDragGestures(
-                        onDragStart = { offset -> scrubFraction = (offset.x / size.width).coerceIn(0f, 1f) },
+                        onDragStart = { offset -> selections.sleepFraction = (offset.x / size.width).coerceIn(0f, 1f) },
                         onDragEnd = {}, onDragCancel = {},
-                    ) { change, _ -> scrubFraction = (change.position.x / size.width).coerceIn(0f, 1f) }
+                    ) { change, _ -> selections.sleepFraction = (change.position.x / size.width).coerceIn(0f, 1f) }
                 }
         ) {
             drawRect(ChartOverlayColor, size = size)
