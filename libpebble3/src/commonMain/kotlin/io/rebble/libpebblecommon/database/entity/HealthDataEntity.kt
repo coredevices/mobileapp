@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,7 +18,11 @@ public data class HealthDataEntity internal constructor(
     val distanceCm: Int,
     val heartRate: Int = 0,
     val heartRateZone: Int = 0,
-    val heartRateWeight: Int = 0
+    val heartRateWeight: Int = 0,
+    @ColumnInfo(defaultValue = "0")
+    val hrvRmssdMs: Int = 0,
+    @ColumnInfo(defaultValue = "0")
+    val hrvSdnnMs: Int = 0,
 )
 
 @Entity(

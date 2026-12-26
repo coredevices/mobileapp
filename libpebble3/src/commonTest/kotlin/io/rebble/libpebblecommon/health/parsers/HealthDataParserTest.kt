@@ -7,7 +7,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HealthDataParserTest {
-    private fun stepsItem(version: Int, sampleSize: Int, extraSampleBytes: Int, itemSize: Int, recordNum: Int = 2): ByteArray {
+    private fun stepsItem(
+        version: Int,
+        sampleSize: Int,
+        extraSampleBytes: Int,
+        itemSize: Int,
+        recordNum: Int = 2,
+        hrv: List<Pair<Int, Int>> = emptyList(),
+    ): ByteArray {
         val buffer = DataBuffer(itemSize)
         buffer.setEndian(Endian.Little)
         buffer.putUShort(version.toUShort())
@@ -28,6 +35,10 @@ class HealthDataParserTest {
             buffer.putUShort(1u) // hr weight
             buffer.putUByte(3u) // hr zone
             repeat(extraSampleBytes) { buffer.putUByte(0xAAu) }
+            hrv.getOrNull(s)?.let { (rmssd, sdnn) ->
+                buffer.putUShort(rmssd.toUShort())
+                buffer.putUShort(sdnn.toUShort())
+            }
         }
         return buffer.array().toByteArray()
     }
@@ -44,6 +55,27 @@ class HealthDataParserTest {
         assertEquals(listOf(100, 101, 100, 101), records.map { it.steps })
         assertEquals(listOf(60, 61, 60, 61), records.map { it.heartRate })
         assertTrue(records.all { it.heartRateZone == 3 && it.distanceCm == 7000 })
+    }
+
+    @Test
+    fun parsesHrvAfterSpO2() {
+        val itemSize = 9 + 15 * 22
+        val payload = stepsItem(
+            version = 15, sampleSize = 22, extraSampleBytes = 2, itemSize = itemSize, hrv = listOf(42 to 300, 0 to 0),
+        )
+
+        val records = parseStepsData(payload, itemSize.toUShort())
+
+        assertEquals(listOf(42 to 300, 0 to 0), records.map { it.hrvRmssdMs to it.hrvSdnnMs })
+        assertEquals(listOf(100, 101), records.map { it.steps })
+    }
+
+    @Test
+    fun hasNoHrvBeforeVersion15() {
+        val itemSize = 9 + 15 * 18
+        val payload = stepsItem(version = 14, sampleSize = 18, extraSampleBytes = 2, itemSize = itemSize)
+
+        assertTrue(parseStepsData(payload, itemSize.toUShort()).all { it.hrvRmssdMs == 0 && it.hrvSdnnMs == 0 })
     }
 
     @Test

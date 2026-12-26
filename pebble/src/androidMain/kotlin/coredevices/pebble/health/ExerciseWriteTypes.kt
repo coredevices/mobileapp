@@ -14,3 +14,6 @@ internal actual fun exerciseWriteTypes(): List<HealthDataType> = listOf(
 )
 
 internal actual fun supportsSleepWriting(): Boolean = true
+
+// Health Connect only has an RMSSD type
+internal actual fun platformHrvMs(rmssdMs: Int, sdnnMs: Int): Int = rmssdMs

@@ -21,6 +21,9 @@ internal actual fun exerciseWriteTypes(): List<HealthDataType> {
     )
 }
 
+// HealthKit only has an SDNN type
+internal actual fun platformHrvMs(rmssdMs: Int, sdnnMs: Int): Int = sdnnMs
+
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun supportsSleepWriting(): Boolean {
     val version = NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion }
