@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DoNotDisturb
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NetworkPing
@@ -175,6 +176,7 @@ import coreapp.pebble.generated.resources.watches_no_watches_found
 import coreapp.pebble.generated.resources.watches_open_bt_settings
 import coreapp.pebble.generated.resources.watches_other_apps_installed
 import coreapp.pebble.generated.resources.watches_press_index_button
+import coreapp.pebble.generated.resources.watches_quiet_time_active
 import coreapp.pebble.generated.resources.watches_remove_device_title
 import coreapp.pebble.generated.resources.watches_remove_nickname
 import coreapp.pebble.generated.resources.watches_rename
@@ -311,6 +313,7 @@ import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdateTrigge
 import io.rebble.libpebblecommon.connection.endpointmanager.FirmwareUpdater
 import io.rebble.libpebblecommon.connection.endpointmanager.LanguagePackInstallState
 import io.rebble.libpebblecommon.connection.endpointmanager.installing
+import io.rebble.libpebblecommon.database.entity.BoolWatchPref
 import io.rebble.libpebblecommon.database.entity.buildTimelineNotification
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -328,6 +331,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -2370,6 +2374,31 @@ fun WatchDetails(
                         text = "$batteryLevel%",
                         fontSize = 11.sp,
                         lineHeight = 12.sp,
+                    )
+                }
+            }
+        }
+        if (watch is ConnectedPebbleDevice) {
+            val libPebble = rememberLibPebble()
+            val libPebbleConfig by libPebble.config.collectAsState()
+            if (libPebbleConfig.watchConfig.enableWatchSettingsSync) {
+                val quietTimeEnabledFlow = remember(libPebble) {
+                    libPebble.watchPrefs.map { prefs ->
+                        prefs.firstOrNull { it.pref == BoolWatchPref.QuietTimeManuallyEnabled }
+                            ?.let { BoolWatchPref.QuietTimeManuallyEnabled.castParent(it).valueOrDefault() }
+                            ?: false
+                    }.distinctUntilChanged()
+                }
+                val quietTimeEnabled by quietTimeEnabledFlow.collectAsState(initial = false)
+                if (quietTimeEnabled) {
+                    Icon(
+                        imageVector = Icons.Filled.DoNotDisturb,
+                        contentDescription = stringResource(Res.string.watches_quiet_time_active),
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(end = 5.dp)
+                            .size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

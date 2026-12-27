@@ -112,6 +112,7 @@
     <string name="watches_share">Share</string>
     <string name="watches_dev_connection_active">Developer connection active</string>
     <string name="watches_battery">Battery</string>
+    <string name="watches_quiet_time_active">Quiet Time active</string>
     <string name="watches_install_pebbleos">Install PebbleOS %1$s</string>
     <string name="watches_update_pebbleos">Update PebbleOS</string>
     <string name="watches_error_pairing">Error Pairing</string>
