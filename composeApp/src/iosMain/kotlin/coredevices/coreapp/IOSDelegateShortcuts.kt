@@ -163,6 +163,16 @@ object IOSDelegateShortcuts : KoinComponent {
     }
 
     /**
+     * Called from the iOS Shortcut to turn dark mode on or off on the watch.
+     */
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName("setDarkModeWithEnabled")
+    fun setDarkMode(enabled: Boolean) {
+        val watchInfoActions: PebbleWatchInfoActions = get()
+        watchInfoActions.setDarkMode(enabled)
+    }
+
+    /**
      * Called from the iOS Shortcut to set notification filter: AllOn, PhoneCalls, or AllOff.
      */
     @OptIn(ExperimentalObjCName::class)

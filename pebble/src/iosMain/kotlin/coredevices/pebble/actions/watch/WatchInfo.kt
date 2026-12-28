@@ -7,6 +7,9 @@ import coredevices.util.imageBitmapToPngBytes
 import io.rebble.libpebblecommon.connection.ConnectedPebble
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
+import io.rebble.libpebblecommon.database.dao.WatchPreference
+import io.rebble.libpebblecommon.database.entity.DarkModeSetting
+import io.rebble.libpebblecommon.database.entity.EnumWatchPref
 
 /**
  * Returns the battery level (0–100) of the connected watch, or null if no watch is connected
@@ -37,6 +40,12 @@ fun setBacklightMotion(libPebble: LibPebble, enabled: Boolean) {
             enabled,
         ),
     )
+}
+
+/** Turns dark mode on or off on the watch. */
+fun setDarkMode(libPebble: LibPebble, enabled: Boolean) {
+    val setting = if (enabled) DarkModeSetting.On else DarkModeSetting.Off
+    libPebble.setWatchPref(WatchPreference(EnumWatchPref.DarkMode, setting))
 }
 
 /**
