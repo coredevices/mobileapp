@@ -522,6 +522,34 @@ class HumanDateTimeParserTest {
     }
 
     @Test
+    fun testGermanReminderTime() {
+        val expected = InterpretedDateTime.AbsoluteTime(LocalTime(10, 15))
+        val prefix = "Erinnerung "
+        for (phrase in listOf("10.15 Uhr", "um 10.15 Uhr", "10:15 Uhr", "um 10:15 Uhr")) {
+            assertEquals(expected, parser.parse(phrase))
+            val message = "$prefix$phrase - Brötchen einkaufen"
+            val reminder = assertNotNull(parser.parseFromMessage(message))
+            assertEquals(expected, reminder.dateTime)
+            assertEquals(phrase, reminder.matchedText)
+            assertEquals(prefix.length until (prefix.length + phrase.length), reminder.range)
+        }
+    }
+
+    @Test
+    fun testGermanTimeBoundaries() {
+        assertNull(parser.parse("10.15"))
+        assertNull(parser.parseFromMessage("Preis 10.15 Euro"))
+        for (separator in listOf(".", ":")) {
+            assertEquals(InterpretedDateTime.AbsoluteTime(LocalTime(0, 0)), parser.parse("00${separator}00 Uhr"))
+            assertEquals(InterpretedDateTime.AbsoluteTime(LocalTime(23, 59)), parser.parse("23${separator}59 Uhr"))
+            for (invalid in listOf("24${separator}00 Uhr", "10${separator}60 Uhr", "10${separator}15 Uhrzeit")) {
+                assertNull(parser.parse(invalid), invalid)
+                assertNull(parser.parseFromMessage("Erinnerung um $invalid"), invalid)
+            }
+        }
+    }
+
+    @Test
     fun testAbsoluteTimeWithDottedAmPm() {
         val result = parser.parse("at 3:30 p.m.")
         assertIs<InterpretedDateTime.AbsoluteTime>(result)
