@@ -104,18 +104,35 @@ Several features (e.g. bug reporting, google login, memfault, online transcripti
 
 5. **Configure Entitlements**
 
-   Set `iosApp/iosApp/iosApp.entitlements` to:
+   If you are using a **free Apple account (Personal Team)**, App Groups (`com.apple.security.application-groups`) are not supported. Remove that key from **both** entitlements files:
 
-   ```xml
-   <?xml version="1.0" encoding="UTF-8"?>
-   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-   <plist version="1.0">
-      <dict>
-         <key>com.apple.developer.healthkit</key>
-         <true/>
-      </dict>
-   </plist>
-   ```
+   - Set `iosApp/iosApp/iosApp.entitlements` to:
+
+     ```xml
+     <?xml version="1.0" encoding="UTF-8"?>
+     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+     <plist version="1.0">
+        <dict>
+           <key>com.apple.developer.healthkit</key>
+           <true/>
+        </dict>
+     </plist>
+     ```
+
+   - Set `iosApp/RemindersWidget/RemindersWidget.entitlements` to:
+
+     ```xml
+     <?xml version="1.0" encoding="UTF-8"?>
+     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+     <plist version="1.0">
+        <dict>
+        </dict>
+     </plist>
+     ```
+
+   *(The main app will work normally; only the Reminders home screen widget will not be able to share data with the app.)*
+
+   If you have a **paid Apple Developer account**, you can keep both entitlements files as-is — `group.$(BUNDLE_ID)$(TEAM_ID)` will automatically use your own App Group once you update `BUNDLE_ID` in step 7.
 
 6. **Install CocoaPods dependencies**
 
@@ -128,9 +145,10 @@ Several features (e.g. bug reporting, google login, memfault, online transcripti
 7. **Configure Bundle ID and Signing**
 
    - Open `iosApp/iosApp.xcworkspace` in Xcode (⚠️ **Important**: use `.xcworkspace`, not `.xcodeproj`)
-   - Go to the target `iosApp` → **Signing & Capabilities**
-   - Set your **Team** (your Apple Developer account)
-   - Set **Bundle Identifier** to your own (e.g., `com.yourname.coredevices.coreapp`)
+   - Set `BUNDLE_ID` to your own identifier (e.g., `com.yourname.coredevices.coreapp`) in **both** places (changing only **Bundle Identifier** in **Signing & Capabilities** leaves `BUNDLE_ID` as `coredevices.coreapp`, causing App Group and `RemindersWidget` signing errors):
+     - In `iosApp/Configuration/Config.xcconfig`, change `BUNDLE_ID=coredevices.coreapp` to your bundle ID
+     - In Xcode, select the `iosApp` target → **Build Settings** → search for `BUNDLE_ID` (under **User-Defined**) and update it to the same bundle ID
+   - Under **Signing & Capabilities**, set your **Team** (your Apple Developer account) on **both** the `iosApp` and `RemindersWidget` targets
 
 8. **Configure Firebase**
 
