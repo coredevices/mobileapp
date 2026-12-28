@@ -55,7 +55,7 @@ class RealRepairableIndexDevice(
 }
 
 class RealInterviewedIndexDevice(
-    indexDevice: KnownIndexDevice,
+    private val indexDevice: KnownIndexDevice,
     override val name: String,
     override val updating: Boolean,
     private val state: KMPHaversineSatelliteState
@@ -63,14 +63,29 @@ class RealInterviewedIndexDevice(
     override val firmwareVersion: String = state.firmwareVersion
     override val serialNumber: String = state.programmedSerialNumber ?: state.serialNumber
     override val mac: String = state.serialNumber
+
+    internal fun withNickname(nickname: String?): RealInterviewedIndexDevice =
+        RealInterviewedIndexDevice(
+            indexDevice = (indexDevice as? RealKnownIndexDevice)?.withNickname(nickname) ?: indexDevice,
+            name = name,
+            updating = updating,
+            state = state,
+        )
 }
 
 class RealKnownIndexDevice(
     indexDevice: IndexDevice,
     private val prefs: BasePreferences,
     private val system: IndexSystem,
+    override val nickname: String? = null,
+    override val firmwareVersion: String? = null,
+    override val serialNumber: String? = null,
 ): IndexDevice by indexDevice, KnownIndexDevice {
     override val name: String = indexDevice.name
+    override fun setNickname(nickname: String?) {
+        prefs.setRingPairedNickname(nickname?.takeIf { it.isNotEmpty() })
+    }
+
     override fun remove() {
         prefs.setRingPaired(null)
     }
@@ -78,6 +93,16 @@ class RealKnownIndexDevice(
     override suspend fun measureRSSI(connectionTimeout: Duration): RSSIMeasurement {
         return system.measureRSSI(this, connectionTimeout)
     }
+
+    internal fun withNickname(nickname: String?): RealKnownIndexDevice =
+        RealKnownIndexDevice(
+            indexDevice = RealIndexDevice(identifier, name),
+            prefs = prefs,
+            system = system,
+            nickname = nickname,
+            firmwareVersion = firmwareVersion,
+            serialNumber = serialNumber,
+        )
 }
 
 class IndexDeviceFactory(
@@ -97,7 +122,16 @@ class IndexDeviceFactory(
         isUpdating: Boolean = false,
     ): IndexDevice {
         val base = RealIndexDevice(identifier, name)
-        val known = if (isPaired) RealKnownIndexDevice(base, prefs, indexSystem) else null
+        val known = if (isPaired) {
+            RealKnownIndexDevice(
+                indexDevice = base,
+                prefs = prefs,
+                system = indexSystem,
+                nickname = prefs.ringPairedNickname.value,
+                firmwareVersion = prefs.ringPairedFirmware.value,
+                serialNumber = prefs.ringPairedSerial.value,
+            )
+        } else null
 
         return when {
             known != null && satellite != null && satelliteState != null ->

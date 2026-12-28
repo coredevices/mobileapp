@@ -721,6 +721,9 @@ private class E2EPreferences : Preferences {
     override val cactusMode: CactusSTTMode = CactusSTTMode.fromId(0)
     override val ringPaired: StateFlow<String?> = MutableStateFlow(null)
     override val ringPairedName: StateFlow<String?> = MutableStateFlow(null)
+    override val ringPairedNickname: StateFlow<String?> = MutableStateFlow(null)
+    override val ringPairedFirmware: StateFlow<String?> = MutableStateFlow(null)
+    override val ringPairedSerial: StateFlow<String?> = MutableStateFlow(null)
     override val ringPairingKeyHash: StateFlow<Int?> = MutableStateFlow(null)
     override val ringPairedOld: StateFlow<Boolean> = MutableStateFlow(false)
     override val musicControlMode: StateFlow<MusicControlMode> = MutableStateFlow(MusicControlMode.Disabled)
@@ -749,6 +752,9 @@ private class E2EPreferences : Preferences {
     override fun setCactusMode(mode: CactusSTTMode) {}
     override fun setRingPaired(id: String?) {}
     override fun setRingPairedName(name: String?) {}
+    override fun setRingPairedNickname(nickname: String?) {}
+    override fun setRingPairedFirmware(firmware: String?) {}
+    override fun setRingPairedSerial(serial: String?) {}
     override fun setRingPairingKeyHash(hash: Int?) {}
     override fun setMusicControlMode(mode: MusicControlMode) {}
     override suspend fun setLastSyncIndex(index: Int?) {}

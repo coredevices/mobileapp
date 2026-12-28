@@ -120,6 +120,12 @@ private object PreferencesTestImpl: Preferences {
         get() = TODO("Not yet implemented")
     override val ringPairedName: StateFlow<String?>
         get() = TODO("Not yet implemented")
+    override val ringPairedNickname: StateFlow<String?>
+        get() = TODO("Not yet implemented")
+    override val ringPairedFirmware: StateFlow<String?>
+        get() = TODO("Not yet implemented")
+    override val ringPairedSerial: StateFlow<String?>
+        get() = TODO("Not yet implemented")
     override val ringPairingKeyHash: StateFlow<Int?>
         get() = TODO("Not yet implemented")
     override val ringPairedOld: StateFlow<Boolean>
@@ -192,6 +198,18 @@ private object PreferencesTestImpl: Preferences {
     }
 
     override fun setRingPairedName(name: String?) {
+        TODO("Not yet implemented")
+    }
+
+    override fun setRingPairedNickname(nickname: String?) {
+        TODO("Not yet implemented")
+    }
+
+    override fun setRingPairedFirmware(firmware: String?) {
+        TODO("Not yet implemented")
+    }
+
+    override fun setRingPairedSerial(serial: String?) {
         TODO("Not yet implemented")
     }
 

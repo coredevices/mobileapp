@@ -257,6 +257,7 @@ import coredevices.libindex.device.IndexPairingResult
 import coredevices.libindex.device.IndexPairingState
 import coredevices.libindex.device.InterviewedIndexDevice
 import coredevices.libindex.device.KnownIndexDevice
+import coredevices.libindex.device.displayName
 import coredevices.libindex.device.PairableIndexDevice
 import coredevices.libindex.device.isPairedToAnotherDevice
 import coredevices.libindex.device.needsButtonPress
@@ -952,6 +953,10 @@ fun WatchesPreview() {
                                 override val serialNumber = "SN12345678"
                                 override val updating: Boolean = false
                                 override val mac: String = "00:11:22:33:44:55"
+                                override fun setNickname(nickname: String?) {
+                                    TODO("Not yet implemented")
+                                }
+
                                 override fun remove() {
                                     TODO("Not yet implemented")
                                 }
@@ -1036,7 +1041,7 @@ fun RingItem(
     ListItem(
         headlineContent = {
             Text(
-                text = ring.name,
+                text = ring.displayName(),
                 fontSize = 23.sp,
                 fontWeight = if (ring is DiscoveredIndexDevice) FontWeight.Normal else FontWeight.Bold,
             )
@@ -1064,6 +1069,11 @@ fun RingItem(
                     fontSize = 16.sp,
                     fontWeight = if (ring is DiscoveredIndexDevice) FontWeight.Normal else FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 3.dp),
+                )
+                Text(
+                    text = "Pebble Index 01",
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
                 )
                 // Re-check once the system association dialog resolves so the
                 // warning clears if the user approved it.
@@ -1299,6 +1309,7 @@ expect fun RemovePairingMenuItem(ring: KnownIndexDevice, onShowRemoveDialog: () 
 @Composable
 private fun RingMenu(ring: KnownIndexDevice) {
     var showMenu by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
 
     Box {
@@ -1308,7 +1319,42 @@ private fun RingMenu(ring: KnownIndexDevice) {
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
+            modifier = Modifier.widthIn(min = 250.dp),
         ) {
+            val firmwareVersion = ring.firmwareVersion
+            if (firmwareVersion != null) {
+                val formattedVersion = if (firmwareVersion.startsWith("v", ignoreCase = true)) {
+                    firmwareVersion
+                } else {
+                    "v$firmwareVersion"
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Ring Firmware $formattedVersion",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                HorizontalDivider()
+            }
+
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.watches_rename)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.DriveFileRenameOutline,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    showMenu = false
+                    showRenameDialog = true
+                }
+            )
+
             RemovePairingMenuItem(
                 ring = ring,
                 onShowRemoveDialog = {
@@ -1317,13 +1363,37 @@ private fun RingMenu(ring: KnownIndexDevice) {
                 },
                 onHideMenu = { showMenu = false }
             )
+
+            val serial = ring.serialNumber
+            if (serial != null) {
+                HorizontalDivider()
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(Res.string.watches_serial, serial),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
         }
+    }
+
+    if (showRenameDialog) {
+        NicknameDialog(
+            currentName = ring.name,
+            currentNickname = ring.nickname,
+            onSave = { ring.setNickname(it) },
+            onDismissRequest = { showRenameDialog = false },
+        )
     }
 
     if (showRemoveDialog) {
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
-            title = { Text(stringResource(Res.string.watches_remove_device_title, ring.name)) },
+            title = { Text(stringResource(Res.string.watches_remove_device_title, ring.displayName())) },
             text = { Text(stringResource(Res.string.watches_are_you_sure)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -1339,12 +1409,17 @@ private fun RingMenu(ring: KnownIndexDevice) {
 }
 
 @Composable
-private fun NicknameDialog(watch: KnownPebbleDevice, onDismissRequest: () -> Unit) {
-    var nickname by remember { mutableStateOf(watch.nickname) }
+private fun NicknameDialog(
+    currentName: String,
+    currentNickname: String?,
+    onSave: (String?) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var nickname by remember { mutableStateOf(currentNickname) }
     val focusRequester = remember { FocusRequester() }
 
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(nickname ?: watch.name))
+        mutableStateOf(TextFieldValue(nickname ?: currentName))
     }
 
     // 1. Initial "Select All" logic when dialog opens
@@ -1373,7 +1448,7 @@ private fun NicknameDialog(watch: KnownPebbleDevice, onDismissRequest: () -> Uni
                         onValueChange = {
                             if (it.text.length <= 25) {
                                 textFieldValue = it
-                                nickname = if (it.text == watch.name) null else it.text
+                                nickname = if (it.text == currentName) null else it.text
                             }
                         },
                         modifier = Modifier
@@ -1385,7 +1460,7 @@ private fun NicknameDialog(watch: KnownPebbleDevice, onDismissRequest: () -> Uni
                         IconButton(
                             onClick = {
                                 nickname = null
-                                textFieldValue = TextFieldValue(watch.name)
+                                textFieldValue = TextFieldValue(currentName)
                             },
                         ) {
                             Icon(Icons.Default.Cancel, contentDescription = stringResource(Res.string.watches_remove_nickname))
@@ -1397,10 +1472,10 @@ private fun NicknameDialog(watch: KnownPebbleDevice, onDismissRequest: () -> Uni
         confirmButton = {
             TextButton(
                 onClick = {
-                    watch.setNickname(nickname)
+                    onSave(nickname)
                     onDismissRequest()
                 },
-                enabled = nickname != watch.nickname
+                enabled = nickname != currentNickname
             ) {
                 Text(stringResource(UtilRes.string.save))
             }
@@ -1961,7 +2036,12 @@ fun WatchMenu(watch: PebbleDevice, navBarNav: NavBarNav) {
     }
 
     if (showRenameDialog && watch is KnownPebbleDevice) {
-        NicknameDialog(watch, onDismissRequest = { showRenameDialog = false })
+        NicknameDialog(
+            currentName = watch.name,
+            currentNickname = watch.nickname,
+            onSave = { watch.setNickname(it) },
+            onDismissRequest = { showRenameDialog = false },
+        )
     }
     if (showScreenshotDialog && watch is ConnectedPebble.Screenshot) {
         ScreenshotDialog(watch, onDismissRequest = { showScreenshotDialog = false }, navBarNav)
