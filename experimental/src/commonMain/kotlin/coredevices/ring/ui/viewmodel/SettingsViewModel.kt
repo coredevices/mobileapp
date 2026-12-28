@@ -7,8 +7,8 @@ import org.jetbrains.compose.resources.getString
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import coredevices.libindex.device.IndexDeviceManager
-import coredevices.libindex.device.InterviewedIndexDevice
 import coredevices.libindex.device.KnownIndexDevice
+import coredevices.libindex.device.displayName
 import coredevices.libindex.device.RSSIMeasurement
 import coredevices.ring.RingDelegate
 import coredevices.ring.agent.integrations.providers.IntegrationProvider
@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -74,7 +73,7 @@ class SettingsViewModel(
     }
     val ringPaired = preferences.ringPaired
     val currentRingFirmware = currentRing
-        .mapNotNull { (it as? InterviewedIndexDevice)?.firmwareVersion }
+        .map { (it as? KnownIndexDevice)?.firmwareVersion }
         .stateIn(
             viewModelScope,
             started = SharingStarted.Lazily,
@@ -82,7 +81,7 @@ class SettingsViewModel(
         )
 
     val currentRingName = currentRing
-        .map { it?.name }
+        .map { it?.displayName() }
         .stateIn(
             viewModelScope,
             started = SharingStarted.Lazily,

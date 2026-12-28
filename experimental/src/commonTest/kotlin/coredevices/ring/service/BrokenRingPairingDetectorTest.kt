@@ -17,6 +17,9 @@ class BrokenRingPairingDetectorTest {
     private class FakePrefs : BasePreferences {
         override val ringPaired: StateFlow<String?> = MutableStateFlow(null)
         override val ringPairedName: StateFlow<String?> = MutableStateFlow(null)
+        override val ringPairedNickname: StateFlow<String?> = MutableStateFlow(null)
+        override val ringPairedFirmware: StateFlow<String?> = MutableStateFlow(null)
+        override val ringPairedSerial: StateFlow<String?> = MutableStateFlow(null)
         private val _ringPairingKeyHash = MutableStateFlow<Int?>(null)
         override val ringPairingKeyHash: StateFlow<Int?> = _ringPairingKeyHash
         override val lastSyncIndex: StateFlow<Int?> = MutableStateFlow(null)
@@ -24,6 +27,9 @@ class BrokenRingPairingDetectorTest {
 
         override fun setRingPaired(id: String?) {}
         override fun setRingPairedName(name: String?) {}
+        override fun setRingPairedNickname(nickname: String?) {}
+        override fun setRingPairedFirmware(firmware: String?) {}
+        override fun setRingPairedSerial(serial: String?) {}
         override fun setRingPairingKeyHash(hash: Int?) { _ringPairingKeyHash.value = hash }
         override suspend fun setLastSyncIndex(index: Int?) {}
         override fun setScanByPairedAddress(enabled: Boolean) {}

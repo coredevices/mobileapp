@@ -10,6 +10,12 @@ val DEFAULT_RSSI_CONNECTION_TIMEOUT = 30.seconds
 sealed interface IndexDevice {
     val identifier: IndexIdentifier
     val name: String
+    val nickname: String? get() = null
+}
+
+fun IndexDevice.displayName(): String {
+    val actualNickname = nickname
+    return if (!actualNickname.isNullOrEmpty()) actualNickname else name
 }
 
 expect fun String.toPlatformAddress(): String
@@ -47,6 +53,9 @@ enum class IndexImage {
 }
 
 interface KnownIndexDevice: IndexDevice {
+    val firmwareVersion: String? get() = null
+    val serialNumber: String? get() = null
+    fun setNickname(nickname: String?)
     fun remove()
     suspend fun measureRSSI(connectionTimeout: Duration = DEFAULT_RSSI_CONNECTION_TIMEOUT): RSSIMeasurement
 }
@@ -119,8 +128,8 @@ interface RepairableIndexDevice: DiscoveredIndexDevice {
 }
 
 interface InterviewedIndexDevice: KnownIndexDevice {
-    val firmwareVersion: String
-    val serialNumber: String
+    override val firmwareVersion: String
+    override val serialNumber: String
     val mac: String
     val updating: Boolean
 }

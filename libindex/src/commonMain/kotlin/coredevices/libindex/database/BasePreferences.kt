@@ -9,6 +9,15 @@ interface BasePreferences {
     fun setRingPairedName(name: String?)
     val ringPairedName: StateFlow<String?>
 
+    fun setRingPairedNickname(nickname: String?)
+    val ringPairedNickname: StateFlow<String?>
+
+    fun setRingPairedFirmware(firmware: String?)
+    val ringPairedFirmware: StateFlow<String?>
+
+    fun setRingPairedSerial(serial: String?)
+    val ringPairedSerial: StateFlow<String?>
+
     fun setRingPairingKeyHash(hash: Int?)
     val ringPairingKeyHash: StateFlow<Int?>
 

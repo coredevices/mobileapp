@@ -42,9 +42,15 @@ class RingListTest {
         override suspend fun forceFailsafe() {}
     }
 
-    private fun known(id: String, deviceName: String) = object : KnownIndexDevice {
+    private fun known(
+        id: String,
+        deviceName: String,
+        deviceNickname: String? = null,
+    ) = object : KnownIndexDevice {
         override val identifier = IndexIdentifier(id)
         override val name = deviceName
+        override val nickname = deviceNickname
+        override fun setNickname(nickname: String?) {}
         override fun remove() {}
         override suspend fun measureRSSI(connectionTimeout: Duration): RSSIMeasurement = RSSIMeasurement(-50f, -50f)
     }
@@ -180,5 +186,54 @@ class RingListTest {
         assertNull(
             (listOf(known(primaryAddress, ringName)).getByIDNamePair(IndexIdentifier(primaryAddress), ringName) as? DiscoveredIndexDevice)?.currentImage,
         )
+    }
+
+    @Test
+    fun displayNamePrefersNonEmptyNickname() {
+        assertEquals(ringName, known(primaryAddress, ringName, deviceNickname = null).displayName())
+        assertEquals(ringName, known(primaryAddress, ringName, deviceNickname = "").displayName())
+        assertEquals("My Ring", known(primaryAddress, ringName, deviceNickname = "My Ring").displayName())
+    }
+
+    @Test
+    fun realKnownIndexDeviceUsesOverriddenNicknameInDisplayName() {
+        val prefs = object : coredevices.libindex.database.BasePreferences {
+            private val _nickname = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+            override val ringPaired = kotlinx.coroutines.flow.MutableStateFlow<String?>(primaryAddress)
+            override val ringPairedName = kotlinx.coroutines.flow.MutableStateFlow<String?>(ringName)
+            override val ringPairedNickname = _nickname
+            override val ringPairedFirmware = kotlinx.coroutines.flow.MutableStateFlow<String?>("3.86")
+            override val ringPairedSerial = kotlinx.coroutines.flow.MutableStateFlow<String?>("SN123")
+            override val ringPairingKeyHash = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
+            override val lastSyncIndex = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
+            override val scanByPairedAddress = kotlinx.coroutines.flow.MutableStateFlow(true)
+            override fun setRingPaired(id: String?) {}
+            override fun setRingPairedName(name: String?) {}
+            override fun setRingPairedNickname(nickname: String?) { _nickname.value = nickname }
+            override fun setRingPairedFirmware(firmware: String?) {}
+            override fun setRingPairedSerial(serial: String?) {}
+            override fun setRingPairingKeyHash(hash: Int?) {}
+            override suspend fun setLastSyncIndex(index: Int?) {}
+            override fun setScanByPairedAddress(enabled: Boolean) {}
+        }
+        val system = object : IndexSystem {
+            override suspend fun forceFailsafe(scanResult: IndexScanResult) {}
+            override suspend fun measureRSSI(device: IndexDevice, connectionTimeout: Duration) =
+                RSSIMeasurement(-50f, -50f)
+        }
+        val base = RealIndexDevice(IndexIdentifier(primaryAddress), ringName)
+        val device = RealKnownIndexDevice(
+            indexDevice = base,
+            prefs = prefs,
+            system = system,
+            nickname = "Mi Anillo",
+            firmwareVersion = "3.86",
+            serialNumber = "SN123",
+        )
+        assertEquals("Mi Anillo", device.displayName())
+        assertEquals(ringName, device.withNickname(null).displayName())
+        assertEquals("Otro Nombre", device.withNickname("Otro Nombre").displayName())
+        device.setNickname("Guardado")
+        assertEquals("Guardado", prefs.ringPairedNickname.value)
     }
 }

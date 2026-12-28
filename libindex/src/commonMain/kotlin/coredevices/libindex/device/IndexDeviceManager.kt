@@ -85,8 +85,21 @@ class IndexDeviceManager(
             val existingIdx = prev.indexOfFirst { satellite.id.equals(it.identifier.asString, ignoreCase = true) }
             val existing = if (existingIdx != -1) prev[existingIdx] as? KnownIndexDevice else null
             if (existingIdx != -1 && existing != null) {
+                val resolvedState = state ?: run {
+                    logger.w { "State is stale for ring update, ignoring" }
+                    return@update prev
+                }
                 if (prefs.ringPairedName.value != satellite.name) {
                     prefs.setRingPairedName(satellite.name)
+                }
+                val fw = resolvedState.firmwareVersion.takeIf { it.isNotBlank() }
+                if (fw != null && prefs.ringPairedFirmware.value != fw) {
+                    prefs.setRingPairedFirmware(fw)
+                }
+                val serial = (resolvedState.programmedSerialNumber ?: resolvedState.serialNumber)
+                    .takeIf { it.isNotBlank() }
+                if (serial != null && prefs.ringPairedSerial.value != serial) {
+                    prefs.setRingPairedSerial(serial)
                 }
                 prev
                     .toMutableList()
@@ -98,10 +111,7 @@ class IndexDeviceManager(
                                 name = existing.name,
                                 isPaired = true,
                                 satellite = satellite,
-                                satelliteState = state ?: run {
-                                    logger.w { "State is stale for ring update, ignoring" }
-                                    return@update prev
-                                },
+                                satelliteState = resolvedState,
                                 isUpdating = isUpdating
                                     ?: (existing is InterviewedIndexDevice && (existing as InterviewedIndexDevice).updating)
                             )
@@ -135,6 +145,11 @@ class IndexDeviceManager(
                 }
                 val next = current.applyDecision(decision)
                 if (next != current) {
+                    if (decision is PairedRingDecision.Clear || decision is PairedRingDecision.Adopt) {
+                        prefs.setRingPairedNickname(null)
+                        prefs.setRingPairedFirmware(null)
+                        prefs.setRingPairedSerial(null)
+                    }
                     prefs.setRingPaired(next.id)
                     prefs.setRingPairedName(next.name)
                 }
@@ -184,6 +199,9 @@ class IndexDeviceManager(
                 // remove old if it isnt the same as new, otherwise keep it to avoid UI flickering
                 if (old != null && old != new) {
                     logger.d { "Removing old from list" }
+                    prefs.setRingPairedNickname(null)
+                    prefs.setRingPairedFirmware(null)
+                    prefs.setRingPairedSerial(null)
                     _rings.update { prev ->
                         prev.filterNot { it.identifier.asString.equals(old, ignoreCase = true) }
                     }
@@ -200,6 +218,20 @@ class IndexDeviceManager(
                 // Also makes the library let go of the old ring, whatever the scan mode.
                 satelliteManager.notifyPairedSatelliteChanged()
             }.launchIn(scope)
+        prefs.ringPairedNickname
+            .drop(1)
+            .onEach { nickname ->
+                _rings.update { prev ->
+                    prev.map { device ->
+                        when (device) {
+                            is RealInterviewedIndexDevice -> device.withNickname(nickname)
+                            is RealKnownIndexDevice -> device.withNickname(nickname)
+                            else -> device
+                        }
+                    }
+                }
+            }
+            .launchIn(scope)
         satelliteManager.lastRing
             .flatMapLatest { satellite ->
                 satellite?.state

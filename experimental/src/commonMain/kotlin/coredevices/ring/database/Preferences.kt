@@ -104,6 +104,12 @@ class PreferencesImpl(private val settings: Settings): Preferences {
         }
     )
     override val ringPairedName = _ringPairedName.asStateFlow()
+    private val _ringPairedNickname = MutableStateFlow(settings.getStringOrNull("ring_paired_nickname"))
+    override val ringPairedNickname = _ringPairedNickname.asStateFlow()
+    private val _ringPairedFirmware = MutableStateFlow(settings.getStringOrNull("ring_paired_firmware"))
+    override val ringPairedFirmware = _ringPairedFirmware.asStateFlow()
+    private val _ringPairedSerial = MutableStateFlow(settings.getStringOrNull("ring_paired_serial"))
+    override val ringPairedSerial = _ringPairedSerial.asStateFlow()
     private val _ringPairingKeyHash = MutableStateFlow(settings.getIntOrNull("ring_pairing_key_hash"))
     override val ringPairingKeyHash = _ringPairingKeyHash.asStateFlow()
     override val ringPairedOld = MutableStateFlow(
@@ -211,6 +217,27 @@ class PreferencesImpl(private val settings: Settings): Preferences {
             settings.putString("ring_paired_name", it)
         } ?: settings.remove("ring_paired_name")
         _ringPairedName.value = name
+    }
+
+    override fun setRingPairedNickname(nickname: String?) {
+        nickname?.let {
+            settings.putString("ring_paired_nickname", it)
+        } ?: settings.remove("ring_paired_nickname")
+        _ringPairedNickname.value = nickname
+    }
+
+    override fun setRingPairedFirmware(firmware: String?) {
+        firmware?.let {
+            settings.putString("ring_paired_firmware", it)
+        } ?: settings.remove("ring_paired_firmware")
+        _ringPairedFirmware.value = firmware
+    }
+
+    override fun setRingPairedSerial(serial: String?) {
+        serial?.let {
+            settings.putString("ring_paired_serial", it)
+        } ?: settings.remove("ring_paired_serial")
+        _ringPairedSerial.value = serial
     }
 
     override fun setRingPairingKeyHash(hash: Int?) {
