@@ -118,19 +118,19 @@
     <string name="onboarding_sign_in_body">Войдите в аккаунт Pebble, чтобы сохранить приложения, настройки и т.п.</string>
     <string name="onboarding_connect_pebble">Подключить Pebble!</string>
     <!-- Android permission dialog button label; must match the system dialog wording -->
-    <string name="onboarding_android_location_highlight">While using the app</string>
+    <string name="onboarding_android_location_highlight">Разрешить только во время использования приложения</string>
     <!-- %1$s is the highlighted system button label -->
     <string name="onboarding_android_location">Нажмите %1$s для более точной погоды, восхода/заката и другой информации</string>
     <!-- Android system settings option label; must match the system wording -->
-    <string name="onboarding_android_background_location_highlight">Allow All The Time</string>
+    <string name="onboarding_android_background_location_highlight">Разрешить в любом режиме</string>
     <!-- %1$s is the highlighted system option label -->
     <string name="onboarding_android_background_location">Нажмите %1$s чтобы устройства Pebble корректно работали, пока приложение работает в фоне</string>
     <!-- iOS permission dialog button label; must match the system dialog wording -->
-    <string name="onboarding_ios_location_highlight">Allow While Using App</string>
+    <string name="onboarding_ios_location_highlight">При использовании приложения</string>
     <!-- %1$s is the highlighted system button label -->
     <string name="onboarding_ios_location">Нажмите %1$s для более точной погоды и другой информации</string>
     <!-- iOS permission dialog button label; must match the system dialog wording -->
-    <string name="onboarding_ios_background_location_highlight">Change to Always Allow</string>
+    <string name="onboarding_ios_background_location_highlight">Всегда разрешать</string>
     <!-- %1$s is the highlighted system button label -->
     <string name="onboarding_ios_background_location">Нажмите %1$s чтобы устройства Pebble корректно работали, пока приложение работает в фоне</string>
     <!-- Watch onboarding -->

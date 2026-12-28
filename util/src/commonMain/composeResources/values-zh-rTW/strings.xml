@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delete">刪除</string>
+    <string name="search">搜尋</string>
+    <string name="sign_out">登出</string>
+</resources>
