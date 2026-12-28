@@ -1251,6 +1251,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="watch_pref_backlight_motion_desc">Turn on backlight by flicking wrist</string>
     <string name="watch_pref_backlight_color_day_night_enabled">Change Backlight Color at Night</string>
     <string name="watch_pref_backlight_color_day_night_enabled_desc">Use a different backlight color between sunset and sunrise (color-backlight watches only)</string>
+    <string name="watch_pref_timeline_future_up_past_down">Future Up, Past Down</string>
+    <string name="watch_pref_timeline_future_up_past_down_desc">Later events appear above earlier ones. Set watchface shortcuts separately in Quick Launch.</string>
     <string name="watch_pref_timeline_quick_view_enabled">Timeline Quick View</string>
     <string name="watch_pref_timeline_quick_view_enabled_desc">Show upcoming events below watchface</string>
     <string name="watch_pref_quiet_time_manually_enabled">Quiet Time - Manual</string>

@@ -30,6 +30,8 @@ import coreapp.pebble.generated.resources.watch_pref_vibe_score_calls
 import coreapp.pebble.generated.resources.watch_pref_vibe_score_alarms
 import coreapp.pebble.generated.resources.watch_pref_timezone_source_is_manual_desc
 import coreapp.pebble.generated.resources.watch_pref_timezone_source_is_manual
+import coreapp.pebble.generated.resources.watch_pref_timeline_future_up_past_down_desc
+import coreapp.pebble.generated.resources.watch_pref_timeline_future_up_past_down
 import coreapp.pebble.generated.resources.watch_pref_timeline_quick_view_unsupported_faces_desc
 import coreapp.pebble.generated.resources.watch_pref_timeline_quick_view_unsupported_faces
 import coreapp.pebble.generated.resources.watch_pref_timeline_quick_view_mins_before
@@ -183,6 +185,9 @@ import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import io.rebble.libpebblecommon.SystemAppIDs.SYSTEM_SHORTCUTS
+import io.rebble.libpebblecommon.SystemAppIDs.TIMELINE_FUTURE_UUID
+import io.rebble.libpebblecommon.SystemAppIDs.TIMELINE_MENU_ENTRY_UUID
+import io.rebble.libpebblecommon.SystemAppIDs.TIMELINE_PAST_UUID
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.dao.WatchPreference
 import io.rebble.libpebblecommon.database.entity.BacklightPresetMode
@@ -281,6 +286,7 @@ fun watchPrefs(): List<SettingsItem> {
     val weatherFetcher = koinInject<WeatherFetcher>()
     val quickLaunchOptions = quickLaunchOptions(libPebble)
     val mapped = remember(settings, quickLaunchOptions, coreConfig, showHealthPrefs) {
+        val futureUp = settings.firstOrNull { it.pref == BoolWatchPref.TimelineFutureUpPastDown }?.valueOrDefault() == true
         settings.inLayoutOrder()
             .hidePresetManagedBacklightPrefs()
             .hideTouchNavigationWhenTouchOff()
@@ -291,7 +297,7 @@ fun watchPrefs(): List<SettingsItem> {
                 val setting = when (val pref = item.pref) {
                     is BoolWatchPref -> booleanPref(pref.castParent(item), libPebble)
                     is EnumWatchPref -> enumPref(pref.castParent(item), libPebble)
-                    is QuicklaunchWatchPref -> quicklaunchPref(pref.castParent(item), libPebble, quickLaunchOptions)
+                    is QuicklaunchWatchPref -> quicklaunchPref(pref.castParent(item), libPebble, quickLaunchOptions, futureUp)
                     is ColorWatchPref -> colorPref(pref.castParent(item), libPebble)
                     is RgbColorWatchPref -> rgbColorPref(pref.castParent(item), libPebble)
                     is NumberWatchPref -> numberPref(pref.castParent(item), libPebble)
@@ -409,6 +415,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
     PrefLayout(BoolWatchPref.TimezoneSourceIsManual, Section.Time, name = Res.string.watch_pref_timezone_source_is_manual, description = Res.string.watch_pref_timezone_source_is_manual_desc),
     PrefLayout(BoolWatchPref.Clock24h, Section.Time, name = Res.string.watch_pref_clock24h),
 
+    PrefLayout(BoolWatchPref.TimelineFutureUpPastDown, Section.Timeline, name = Res.string.watch_pref_timeline_future_up_past_down, description = Res.string.watch_pref_timeline_future_up_past_down_desc),
     PrefLayout(BoolWatchPref.TimelineQuickViewEnabled, Section.Timeline, SettingsGroup.QuickView, title = Res.string.settings_prefs_show_upcoming_events, name = Res.string.watch_pref_timeline_quick_view_enabled, description = Res.string.watch_pref_timeline_quick_view_enabled_desc),
     PrefLayout(NumberWatchPref.TimelineQuickViewMinsBefore, Section.Timeline, SettingsGroup.QuickView, title = Res.string.settings_prefs_minutes_before_event, name = Res.string.watch_pref_timeline_quick_view_mins_before),
     PrefLayout(EnumWatchPref.TimelineQuickViewUnsupportedFaces, Section.Timeline, SettingsGroup.QuickView, title = Res.string.settings_prefs_unsupported_faces, name = Res.string.watch_pref_timeline_quick_view_unsupported_faces, description = Res.string.watch_pref_timeline_quick_view_unsupported_faces_desc),
@@ -835,7 +842,28 @@ private fun quickLaunchOptions(libPebble: LibPebble): List<QuickLaunchOption> {
     }
 }
 
-private fun quicklaunchPref(item: WatchPreference<QuickLaunchSetting>, libPebble: LibPebble, options: List<QuickLaunchOption>): SettingsItem {
+internal fun List<QuickLaunchOption>.forQuickLaunch(
+    item: WatchPreference<QuickLaunchSetting>,
+    futureUp: Boolean,
+): List<QuickLaunchOption> {
+    val opensFuture = when (item.pref) {
+        QuicklaunchWatchPref.QlSingleClickUp -> futureUp
+        QuicklaunchWatchPref.QlSingleClickDown -> !futureUp
+        else -> return this
+    }
+    val opposite = if (opensFuture) TIMELINE_PAST_UUID else TIMELINE_FUTURE_UUID
+    val current = item.valueOrDefault().uuid
+    // Keep the current shortcut visible even if the user changes Timeline direction.
+    return filterNot { it.uuid != current && (it.uuid == opposite || it.uuid == TIMELINE_MENU_ENTRY_UUID) }
+}
+
+private fun quicklaunchPref(
+    item: WatchPreference<QuickLaunchSetting>,
+    libPebble: LibPebble,
+    allOptions: List<QuickLaunchOption>,
+    futureUp: Boolean,
+): SettingsItem {
+    val options = allOptions.forQuickLaunch(item, futureUp)
     val default = item.valueOrDefault()
     val defaultQl = options.firstOrNull { it.uuid == default.uuid } ?: options[0]
     return basicSettingsDropdownItem(
