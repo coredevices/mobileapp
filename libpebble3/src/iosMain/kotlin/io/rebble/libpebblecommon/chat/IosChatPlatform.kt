@@ -145,6 +145,10 @@ internal class IosChatPlatform(
         return result?.takeIf { it.success }
     }
 
+    // Runs without the user asking, so a failure doesn't turn Chat off.
+    override suspend fun readNewestMessages(limit: Int, before: Instant?): ShortcutResult? =
+        run(ChatShortcutTask.OP_READ, text = READ_MESSAGES_ONLY, messageLimit = limit, messagesBefore = before)?.takeIf { it.success }
+
     override fun takeShortcutTask(): ChatShortcutTask? = queue.take()
 
     override fun reportShortcutResult(taskId: String, result: ShortcutResult) {

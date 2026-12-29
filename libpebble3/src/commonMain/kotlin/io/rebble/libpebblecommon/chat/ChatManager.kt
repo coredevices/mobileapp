@@ -15,6 +15,7 @@ import io.rebble.libpebblecommon.database.entity.ChatRepliesEntryDao
 import io.rebble.libpebblecommon.database.entity.buildTimelineNotification
 import io.rebble.libpebblecommon.database.entity.setChatContacts
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
+import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,6 +41,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
+
+internal const val CHAT_FAVOURITES_SEEDED_KEY = "chat_favourites_seeded"
 
 internal class ChatManager(
     private val contactDao: ChatContactRealDao,
@@ -93,7 +97,18 @@ internal class ChatManager(
                 prefsExisted = prefsExist
             }
         }
+        scope.launch {
+            config.flow.map { it.watchConfig.syncChatHistory }.distinctUntilChanged().drop(1).collect { resendMessagesPrefs() }
+        }
         seedFromStarredContacts()
+    }
+
+    /** They only have the Open chat action for watches with chat history, while it's on. */
+    private suspend fun resendMessagesPrefs() = notificationAppDao.bumpRulesFingerprint(ChatRepliesEntry.MESSAGES_APP_ID)
+
+    /** A watch which got the Messages prefs before it had chat history needs them again. */
+    suspend fun onWatchConnected(capabilities: Set<ProtocolCapsFlag>, previousCapabilities: Set<ProtocolCapsFlag>) {
+        if (ProtocolCapsFlag.SupportsChatHistory in capabilities - previousCapabilities) resendMessagesPrefs()
     }
 
     fun handlePermissionsGranted() {
@@ -104,7 +119,7 @@ internal class ChatManager(
 
     /** Once, the first time the OS's starred contacts can be read. */
     private fun seedFromStarredContacts() {
-        if (settings.getBoolean(KEY_SEEDED, false)) return
+        if (settings.getBoolean(CHAT_FAVOURITES_SEEDED_KEY, false)) return
         scope.launch {
             val starred = platform.starredContacts() ?: return@launch
             favouritesLock.withLock {
@@ -114,7 +129,7 @@ internal class ChatManager(
                     })
                 }
             }
-            settings.putBoolean(KEY_SEEDED, true)
+            settings.putBoolean(CHAT_FAVOURITES_SEEDED_KEY, true)
         }
     }
 
@@ -299,7 +314,6 @@ internal class ChatManager(
     companion object {
         /** The item id the firmware's Send Text app sends replies on (`UUID_SEND_SMS`). */
         val SEND_SMS_ITEM_ID: Uuid = Uuid.parse("0f71aaba-5814-4b5c-96e2-c9828c9734cb")
-        private const val KEY_SEEDED = "chat_favourites_seeded"
         private const val MAX_PENDING_REPLIES = 5
         private val WATCH_ANSWER_WAIT = 4.seconds
         private const val UNFILTERED_READ_LIMIT = 10

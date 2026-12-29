@@ -17,10 +17,12 @@ import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesBlobItem
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue
 import io.rebble.libpebblecommon.database.entity.HeartRatePreferencesValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.HrmPreferencesBlobItem
-import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue
-import io.rebble.libpebblecommon.database.entity.HrmPreferencesValue.Companion.encodeToString
+import io.rebble.libpebblecommon.database.entity.KEY_SPO2_PREFERENCES
+import io.rebble.libpebblecommon.database.entity.SensorMonitoringPrefsValue
+import io.rebble.libpebblecommon.database.entity.SensorMonitoringPrefsValue.Companion.encodeToString
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue
 import io.rebble.libpebblecommon.database.entity.UnitsDistanceValue.Companion.encodeToString
+import io.rebble.libpebblecommon.database.entity.supportsSpO2
 import io.rebble.libpebblecommon.database.entity.updateAgeDerivedSettings
 import io.rebble.libpebblecommon.packets.blobdb.BlobResponse
 import io.rebble.libpebblecommon.services.blobdb.DbWrite
@@ -62,9 +64,13 @@ internal interface HealthSettingsEntryRealDao : HealthSettingsEntryDao {
                         imperialUnits = blob.imperialUnits.get() != 0.toByte(),
                     ).encodeToString()
                 }
-                "hrmPreferences" -> {
+                "hrmPreferences", KEY_SPO2_PREFERENCES -> {
+                    // v4.41 sends spo2Preferences as a single interval byte
+                    if (key == KEY_SPO2_PREFERENCES && !params.platform.supportsSpO2(params.firmwareVersion)) {
+                        return BlobResponse.BlobStatus.Success
+                    }
                     // SOptional auto-detects presence from remaining buffer length; absent
-                    // fields fall back to HrmPreferencesValue defaults below.
+                    // fields fall back to SensorMonitoringPrefsValue defaults below.
                     val blob = HrmPreferencesBlobItem(
                         enabled = false,
                         measurementInterval = 0,
@@ -73,8 +79,8 @@ internal interface HealthSettingsEntryRealDao : HealthSettingsEntryDao {
                         hasActivityTrackingEnabled = true,
                     )
                     blob.fromBytes(value)
-                    val defaults = HrmPreferencesValue()
-                    HrmPreferencesValue(
+                    val defaults = SensorMonitoringPrefsValue()
+                    SensorMonitoringPrefsValue(
                         enabled = blob.enabled.get() != 0.toByte(),
                         measurementInterval = blob.measurementInterval.get()
                             ?.let { HRMonitoringInterval.fromInt(it) }

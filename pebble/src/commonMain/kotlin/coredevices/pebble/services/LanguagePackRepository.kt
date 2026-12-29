@@ -130,7 +130,7 @@ class LanguagePackRepository(
         val manifest = manifest.filterNotNull().first()
         val available = languagePacksForWatch(manifest, watch)
         // Once per pack per process, so a version mismatch between manifest and pack can't reinstall on every connection.
-        fun updateFor(locale: String, version: Int) = languagePackUpdate(available, locale, version)
+        fun updateFor(locale: String, version: Int) = languagePackUpdate(available, manifest.legacyLanguages, locale, version)
             ?.takeIf { autoUpdateAttempts.add("${watch.identifier.asString}:${it.id}") }
         try {
             autoUpdateLock.withLock {
@@ -203,10 +203,22 @@ class LanguagePackRepository(
     }
 }
 
-/** Only to a published pack, which replaces any legacy pack even with a lower version. */
-internal fun languagePackUpdate(available: List<LanguagePack>, locale: String, version: Int): LanguagePack? =
-    available.firstOrNull { canonicalLocale(it.isoLocal) == canonicalLocale(locale) }
-        ?.takeIf { it.published != null && it.version != version }
+/**
+ * Only to a published pack, which replaces a known legacy pack even with a lower version.
+ * Any other higher version is a custom pack.
+ */
+internal fun languagePackUpdate(
+    available: List<LanguagePack>,
+    legacy: List<LegacyLanguagePack>,
+    locale: String,
+    version: Int,
+): LanguagePack? {
+    val canonical = canonicalLocale(locale)
+    val update = available.firstOrNull { canonicalLocale(it.isoLocal) == canonical }
+        ?.takeIf { it.published != null && it.version != version } ?: return null
+    val isLegacy = legacy.any { canonicalLocale(it.locale) == canonical && it.version == version }
+    return update.takeIf { version < it.version || isLegacy }
+}
 
 internal fun WatchHardwarePlatform.languagePackPlatform(): WatchHardwarePlatform = when {
     isCoreDevice() -> WatchHardwarePlatform.PEBBLE_SILK

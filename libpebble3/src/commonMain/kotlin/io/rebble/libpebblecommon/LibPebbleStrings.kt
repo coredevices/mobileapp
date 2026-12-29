@@ -28,7 +28,11 @@ public data class LibPebbleStrings(
     val chatSending: String = "Sending…",
     val chatMessageSent: String = "Message sent",
     val chatMessageNotSent: String = "Message not sent",
+    /** Shown for an attachment that the watch can't show. */
+    val chatAttachment: String = "Attachment",
     val actionReply: String = "Reply",
+    /** On a text message notification: opens the conversation in the watch's Chat app. */
+    val actionOpenChat: String = "Open chat",
     /** Body of the silent notification that triggers the iOS Chat shortcut. */
     val chatShortcutTrigger: String = "Pebble Chat",
     val chatShortcutBrokenTitle: String = "Chat stopped working",

@@ -12,6 +12,7 @@ import coreapp.pebble.generated.resources.watch_action_maybe
 import coreapp.pebble.generated.resources.watch_action_more
 import coreapp.pebble.generated.resources.watch_action_mute_app
 import coreapp.pebble.generated.resources.watch_action_mute_channel
+import coreapp.pebble.generated.resources.watch_action_open_chat
 import coreapp.pebble.generated.resources.watch_action_open_on_phone
 import coreapp.pebble.generated.resources.watch_action_remove
 import coreapp.pebble.generated.resources.watch_attendance_accepted
@@ -40,6 +41,7 @@ import coreapp.pebble.generated.resources.watch_result_disliked
 import coreapp.pebble.generated.resources.watch_result_failed
 import coreapp.pebble.generated.resources.watch_result_sent
 import coreapp.pebble.generated.resources.watch_action_reply
+import coreapp.pebble.generated.resources.watch_chat_attachment
 import coreapp.pebble.generated.resources.watch_chat_cant_reply
 import coreapp.pebble.generated.resources.watch_chat_message_not_sent
 import coreapp.pebble.generated.resources.watch_chat_message_sent
@@ -104,7 +106,9 @@ class LibPebbleStringsLoader(private val appContext: AppContext) {
             chatSending = getString(Res.string.watch_chat_sending),
             chatMessageSent = getString(Res.string.watch_chat_message_sent),
             chatMessageNotSent = getString(Res.string.watch_chat_message_not_sent),
+            chatAttachment = getString(Res.string.watch_chat_attachment),
             actionReply = getString(Res.string.watch_action_reply),
+            actionOpenChat = getString(Res.string.watch_action_open_chat),
             chatShortcutTrigger = getString(Res.string.chat_shortcut_trigger),
             chatShortcutBrokenTitle = getString(Res.string.chat_shortcut_broken_title),
             chatShortcutBrokenBody = getString(Res.string.chat_shortcut_broken_body),

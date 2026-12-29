@@ -1138,4 +1138,10 @@
         <item quantity="many">%1$d minuti</item>
         <item quantity="other">%1$d minuti</item>
     </plurals>
+    <plurals name="watches_found_tap_to_connect">
+        <item quantity="one">Orologio trovato. Tocca per connettere:</item>
+        <item quantity="many">Orologi trovati. Tocca per connettere:</item>
+        <item quantity="other">Orologi trovati. Tocca per connettere:</item>
+    </plurals>
+    <string name="watches_ring_pairing_incomplete">Abbinamento incompleto. Premi un pulsante e riprova.</string>
 </resources>

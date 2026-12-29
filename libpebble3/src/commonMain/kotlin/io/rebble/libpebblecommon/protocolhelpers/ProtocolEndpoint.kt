@@ -11,6 +11,7 @@ public enum class ProtocolEndpoint(public val value: UShort) {
     MUSIC_CONTROL(32u),
     PHONE_CONTROL(33u),
     IMAGING(53u /* 0x35 */),
+    CHAT_HISTORY(55u /* 0x37 */),
     APP_MESSAGE(48u),
     LEGACY_APP_LAUNCH(49u),
     APP_CUSTOMIZE(50u),

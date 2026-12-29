@@ -1,12 +1,15 @@
 package coredevices.pebble.ui
 
+import io.rebble.libpebblecommon.database.dao.SpO2Reading
 import io.rebble.libpebblecommon.services.DailySleep
 import io.rebble.libpebblecommon.services.SleepInterval
 import io.rebble.libpebblecommon.services.SleepSession
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 private fun light(start: Long, end: Long) = SleepInterval(start, end, isDeep = false)
 private fun deep(start: Long, end: Long) = SleepInterval(start, end, isDeep = true)
@@ -30,6 +33,27 @@ private fun dailySleep(vararg sessions: SleepSession) = DailySleep(
 )
 
 class HealthUtilsTest {
+    @Test
+    fun oxygenBucketsUseLocalDatesAndLeaveGapsAcrossDaylightSaving() {
+        val zone = TimeZone.of("America/Los_Angeles")
+        val start = LocalDate(2026, 3, 8)
+        val rows = listOf(
+            SpO2Reading(Instant.parse("2026-03-08T09:30:00Z").epochSeconds, 96),
+            SpO2Reading(Instant.parse("2026-03-08T10:15:00Z").epochSeconds, 98),
+            SpO2Reading(Instant.parse("2026-03-09T06:30:00Z").epochSeconds, 97),
+        )
+        val day = oxygenState(rows, start, start, true, zone, true)
+        assertEquals(24, day.buckets.size)
+        assertEquals(96, day.buckets[1]?.average)
+        assertEquals(null, day.buckets[2])
+        assertEquals(98, day.buckets[3]?.average)
+        assertEquals(OxygenSummary(97, 96, 98, 97, "23:30"), day.summary)
+        val week = oxygenState(rows, start, LocalDate(2026, 3, 14), false, zone, true)
+        assertEquals(97, week.buckets.first()?.average)
+        assertTrue(week.buckets.drop(1).all { it == null })
+        assertEquals(null, oxygenState(emptyList(), start, start, true, zone, true).summary)
+    }
+
     @Test
     fun ordinalSuffix_1st() = assertEquals("st", ordinalSuffix(1))
 

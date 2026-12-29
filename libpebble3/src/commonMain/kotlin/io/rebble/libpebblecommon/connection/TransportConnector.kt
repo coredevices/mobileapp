@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.connection
 
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.WatchConfigFlow
+import io.rebble.libpebblecommon.chat.ChatManager
 import io.rebble.libpebblecommon.connection.ConnectingPebbleState.Connected
 import io.rebble.libpebblecommon.connection.ConnectingPebbleState.Connecting
 import io.rebble.libpebblecommon.connection.ConnectingPebbleState.Failed
@@ -24,6 +25,7 @@ import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
 import io.rebble.libpebblecommon.imaging.ImagingService
 import io.rebble.libpebblecommon.imaging.NotificationImageProvider
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
+import io.rebble.libpebblecommon.services.ChatHistoryService
 import io.rebble.libpebblecommon.services.AppFetchService
 import io.rebble.libpebblecommon.services.DataLoggingService
 import io.rebble.libpebblecommon.services.FirmwareVersion
@@ -160,6 +162,8 @@ internal class RealPebbleConnector(
     private val musicService: MusicService,
     private val musicControlManager: MusicControlManager,
     private val imagingService: ImagingService,
+    private val chatHistoryService: ChatHistoryService,
+    private val chatManager: ChatManager,
     private val firmwareUpdateManager: FirmwareUpdateManager,
     private val devConnectionManager: DevConnectionManager,
     private val screenshotService: ScreenshotService,
@@ -218,6 +222,7 @@ internal class RealPebbleConnector(
         dataLoggingService.initialInit()
         // Allow the service to buffer up writeback sync messages
         blobDBService.init()
+        chatHistoryService.init()
 
         val watchInfo = negotiator.negotiate(
             systemService,
@@ -292,6 +297,8 @@ internal class RealPebbleConnector(
         musicControlManager.init()
         notificationImageProvider.register(imagingService)
         imagingService.init()
+        chatHistoryService.handleRequests()
+        chatManager.onWatchConnected(watchInfo.capabilities, knownWatchProperties?.capabilities.orEmpty())
         voiceSessionManager.init()
         dataLoggingService.realInit(watchInfo)
         appOrderManager.init(forceResend = watchInfo.isUnfaithful || !previouslyConnected)

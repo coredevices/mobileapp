@@ -54,6 +54,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
+internal const val SEEDED_BONDED_KEY = "seeded_bonded_watches_v1"
+
 /** Everything that is persisted, not including fields that are duplicated elsewhere (e.g. goal) */
 internal data class KnownWatchProperties(
     val name: String,
@@ -752,7 +754,6 @@ internal class WatchManager(
         val DISCONNECT_TIMEOUT = 3.seconds
         private val APP_START_WAIT_TO_CONNECT = 2.5.seconds
         private val PERIPHERAL_NOT_FOUND_RETRY_DELAY = 5.seconds
-        private const val SEEDED_BONDED_KEY = "seeded_bonded_watches_v1"
     }
 }
 
