@@ -56,7 +56,14 @@ internal actual class PhoneSoundPlayer(
         }
         try {
             mediaPlayer = MediaPlayer().apply {
-                setDataSource(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                try {
+                    setDataSource(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                } catch (e: Exception) {
+                    // The default alarm sound can be None or an unreadable file.
+                    logger.w(e) { "Can't play default alarm sound, using a built-in ringtone" }
+                    reset()
+                    setDataSource(context, RingtoneManager.getValidRingtoneUri(context))
+                }
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
