@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.notification
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotification
@@ -46,9 +47,9 @@ class NotificationActionOrderTest {
             ActionType.Dismiss, ActionType.Reply, ActionType.Generic, ActionType.Generic,
             ActionType.OpenOnPhone, ActionType.MuteApp, ActionType.MuteChannel,
         )
-        val original = mail.toTimelineNotification(defaults).content.actions
+        val original = mail.toTimelineNotification(defaults, LibPebbleStrings()).content.actions
         assertEquals(mail.actions.indices.toList(), original.map { it.actionID.toInt() })
-        val reordered = mail.toTimelineNotification(dismissLast).content.actions
+        val reordered = mail.toTimelineNotification(dismissLast, LibPebbleStrings()).content.actions
         assertEquals(listOf(1, 2, 3, 4, 5, 6, 0), reordered.map { it.actionID.toInt() })
         val responses = reordered.first().attributes.single { it.attribute == TimelineAttribute.CannedResponse }
         assertEquals(listOf("On my way"), (responses as BaseAttribute.TextListAttribute).text)
@@ -59,8 +60,8 @@ class NotificationActionOrderTest {
     fun missingOrSoleDismissLeavesMenuUnchanged() {
         for (item in listOf(notification(), notification(ActionType.Dismiss), notification(ActionType.Reply, ActionType.MuteApp))) {
             assertEquals(
-                item.toTimelineNotification(defaults).content.actions,
-                item.toTimelineNotification(dismissLast).content.actions,
+                item.toTimelineNotification(defaults, LibPebbleStrings()).content.actions,
+                item.toTimelineNotification(dismissLast, LibPebbleStrings()).content.actions,
             )
         }
     }

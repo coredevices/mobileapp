@@ -9,6 +9,7 @@ enum class Permission {
     Calendar,
     Contacts,
     SendSms,
+    ReadSms,
     ReadPhoneState,
     ReadNotifications,
     RecordAudio,

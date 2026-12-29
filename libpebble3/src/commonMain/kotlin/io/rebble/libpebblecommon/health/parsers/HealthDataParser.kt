@@ -18,6 +18,7 @@ private val logger = Logger.withTag("HealthDataParser")
  * - Firmware 4.0 (version 7) - adds heart rate data
  * - Firmware 4.1 (version 12) - adds heart rate weight
  * - Firmware 4.3 (version 13) - adds heart rate zone
+ * - Version 14 adds SpO2 percentage and signal quality
  *
  * @param payload Raw byte array from the watch
  * @param itemSize Size of each data item in bytes
@@ -109,6 +110,11 @@ internal fun parseStepsData(payload: ByteArray, itemSize: UShort): List<HealthDa
                 heartRateZone = buffer.getUByte().toInt()
             }
 
+            // AlgMinuteDLSSample v14. Zero means no measurement this minute.
+            val hasOxygen = version >= 14u && sampleSize >= VERSION_FW_4_3_SAMPLE_SIZE + 2
+            val percent = if (hasOxygen) buffer.getUByte().toInt().takeIf { it in 1..100 } else null
+            val quality = if (hasOxygen) buffer.getUByte().toInt().takeIf { it in 0..7 } else null
+
             // Newer versions append fields to each sample
             val unread = sampleSize - (buffer.readPosition - sampleStart)
             if (unread > 0) buffer.getBytes(unread)
@@ -126,7 +132,9 @@ internal fun parseStepsData(payload: ByteArray, itemSize: UShort): List<HealthDa
                     distanceCm = distanceCm,
                     heartRate = heartRate,
                     heartRateZone = heartRateZone,
-                    heartRateWeight = heartRateWeight
+                    heartRateWeight = heartRateWeight,
+                    spo2Percent = percent,
+                    spo2Quality = quality.takeIf { percent != null },
                 )
             )
 

@@ -210,6 +210,12 @@ private val TimelineAttribute.requiredCapability: ProtocolCapsFlag?
         else -> null
     }
 
+private val TimelineActionType.requiredCapability: ProtocolCapsFlag?
+    get() = when (this) {
+        TimelineActionType.OpenChat -> ProtocolCapsFlag.SupportsChatHistory
+        else -> null
+    }
+
 internal interface DbTimelineItem : BlobDbItem {
     val itemId: Uuid
     val content: TimelineItemFields
@@ -233,7 +239,9 @@ internal interface DbTimelineItem : BlobDbItem {
             attributes = content.attributes.filterNot { attr ->
                 attr.attribute.requiredCapability?.let { it !in params.capabilities } == true
             }.map { it.asAttribute() },
-            actions = content.actions.map { it.asAction() },
+            actions = content.actions.filterNot { action ->
+                action.type.requiredCapability?.let { it !in params.capabilities } == true
+            }.map { it.asAction() },
         )
         return item.toBytes()
     }

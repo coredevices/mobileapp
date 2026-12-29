@@ -52,6 +52,14 @@ public enum class ChatAvailability {
     Ready,
 }
 
+/** Why nothing can be read or sent; null when ready. */
+internal fun ChatAvailability.problem(): ChatResult? = when (this) {
+    ChatAvailability.Ready -> null
+    ChatAvailability.Unsupported -> ChatResult.Unsupported
+    ChatAvailability.NeedsPermission -> ChatResult.NeedsPermission
+    ChatAvailability.NeedsShortcut, ChatAvailability.NeedsShortcutUpdate -> ChatResult.NeedsSetup
+}
+
 public data class ChatPhoneNumber(val number: String, val label: String?)
 
 /**
@@ -93,6 +101,12 @@ internal interface ChatPlatform {
      * supported. Only messages containing [bodyFilter], if set, and the [limit] latest before [before], if set.
      */
     suspend fun readMessages(bodyFilter: String = "", before: Instant? = null, limit: Int? = null): ShortcutResult? = null
+
+    /**
+     * iOS: the [limit] latest messages in any conversation, before [before] if set. Without recipients, which take much
+     * longer to read.
+     */
+    suspend fun readNewestMessages(limit: Int, before: Instant? = null): ShortcutResult? = null
     fun takeShortcutTask(): ChatShortcutTask? = null
     fun reportShortcutResult(taskId: String, result: ShortcutResult) {}
 }

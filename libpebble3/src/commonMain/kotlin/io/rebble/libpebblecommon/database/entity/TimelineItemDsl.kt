@@ -53,8 +53,24 @@ public class ActionsListBuilder internal constructor() {
         actions.add(builder.build())
     }
 
+    /** An action the watch handles itself. Its id is outside the sequence, so doesn't affect the others'. */
+    internal fun openChat(chatId: Uuid?, title: String) {
+        actions.add(
+            ActionBuilder(OPEN_CHAT_ACTION_ID, TimelineActionType.OpenChat).apply {
+                attributes {
+                    title { title }
+                    chatId?.let { uuid(TimelineAttribute.ChatId) { it } }
+                }
+            }.build()
+        )
+    }
+
     internal fun build(): List<BaseAction> {
         return actions
+    }
+
+    internal companion object {
+        const val OPEN_CHAT_ACTION_ID: UByte = 255u
     }
 }
 
@@ -85,6 +101,10 @@ public class AttributesListBuilder internal constructor() {
 
     public fun uByte(attribute: TimelineAttribute, block: () -> UByte) {
         attributes.add(BaseAttribute.UByteAttribute(attribute, block()))
+    }
+
+    internal fun uuid(attribute: TimelineAttribute, block: () -> Uuid) {
+        attributes.add(BaseAttribute.UByteArrayAttribute(attribute, block().toUByteArray()))
     }
 
     public fun title(block: () -> String) {

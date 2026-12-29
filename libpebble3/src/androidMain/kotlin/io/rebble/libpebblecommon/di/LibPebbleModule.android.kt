@@ -22,7 +22,11 @@ import io.rebble.libpebblecommon.connection.NotificationReplies
 import io.rebble.libpebblecommon.connection.endpointmanager.timeline.PlatformNotificationActionHandler
 import io.rebble.libpebblecommon.contacts.SystemContacts
 import io.rebble.libpebblecommon.chat.AndroidChatPlatform
+import io.rebble.libpebblecommon.chat.AndroidSmsProvider
 import io.rebble.libpebblecommon.chat.ChatPlatform
+import io.rebble.libpebblecommon.chat.ChatSource
+import io.rebble.libpebblecommon.chat.SmsChatSource
+import io.rebble.libpebblecommon.chat.SmsProvider
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.calls.AndroidPhoneReceiver
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.calls.AndroidSystemCallLog
 import io.rebble.libpebblecommon.connection.bt.classic.transport.AndroidClassicScanner
@@ -70,6 +74,7 @@ internal actual val platformModule: Module = module {
                 ProtocolCapsFlag.SupportsTwoWayDismissal,
                 ProtocolCapsFlag.SupportsNotificationWindowState,
                 ProtocolCapsFlag.SupportsSendTextApp,
+                ProtocolCapsFlag.SupportsChatHistory,
             )
         )
     }
@@ -91,6 +96,8 @@ internal actual val platformModule: Module = module {
     singleOf(::OtherPebbleAndroidApps) bind OtherPebbleApps::class
     singleOf(::AndroidSystemContacts) bind SystemContacts::class
     singleOf(::AndroidChatPlatform) bind ChatPlatform::class
+    singleOf(::AndroidSmsProvider) bind SmsProvider::class
+    singleOf(::SmsChatSource) bind ChatSource::class
     singleOf(::AndroidPhoneReceiver) bind LegacyPhoneReceiver::class
     singleOf(::NotificationCallDetector)
     singleOf(::PhoneBatteryMonitor)
@@ -101,7 +108,7 @@ internal actual val platformModule: Module = module {
     single { PlatformPlugins(setOf(get<MusicPlugin>(), get<NotificationsPlugin>())) }
     single { get<AppContext>().context }
     single { get<AppContext>().context as Application }
-    single { NotificationHandler(setOf(get<BasicNotificationProcessor>()), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { NotificationHandler(setOf(get<BasicNotificationProcessor>()), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     singleOf(::BasicNotificationProcessor)
     singleOf(::NotificationImageStore) bind NotificationImageProvider::class
     single { get<Application>().contentResolver }

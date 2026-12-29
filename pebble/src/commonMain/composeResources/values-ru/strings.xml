@@ -48,7 +48,7 @@
     <!-- Content description for an info button; %1$s is the menu item label -->
     <string name="watches_about_item">Про %1$s</string>
     <string name="watches_ring_failsafe_mode">Безопасный режим</string>
-    <string name="watches_ring_production_test_mode">Production test mode</string>
+    <string name="watches_ring_production_test_mode">Режим производственного теста</string>
     <string name="watches_ring_available_to_pair">Доступно к привязке</string>
     <string name="watches_ring_updating">Обновление...</string>
     <string name="watches_ring_bluetooth_sync_disabled">Синхронизация Bluetooth выключена</string>
@@ -219,7 +219,7 @@
     <string name="locker_dismiss">Отклонить</string>
     <string name="locker_capability_location">Местоположение</string>
     <!-- Permission that lets an app create Pebble timeline pins -->
-    <string name="locker_capability_timeline">Хронология</string>
+    <string name="locker_capability_timeline">Таймлайн</string>
     <string name="locker_capability_web_sign_in">Веб-вход</string>
     <string name="locker_capability_health_description">Имеет доступ к данным о здоровье</string>
     <string name="locker_capability_location_description">Имеет доступ к местоположению</string>
@@ -318,7 +318,7 @@
     <string name="plugin_permissions_title_legacy">Разрешения (старое приложение)</string>
     <string name="plugin_permissions_not_installed">Показывается когда приложение было установлено на ваши часы.</string>
     <string name="plugin_permissions_none">Это приложение не требует каких-либо разрешений.</string>
-    <string name="plugin_permissions_legacy_explanation">Приложения, созданные до системы разрешений, будут использовать эти по умолчанию. Чтобы появился запрос, включите Запрос перед использованием старых приложений в Настройках.</string>
+    <string name="plugin_permissions_legacy_explanation">Приложения, созданные до системы разрешений, будут использовать эти разрешения по умолчанию. Чтобы появился запрос, включите Запрос перед использованием старых приложений в Настройках.</string>
     <string name="plugin_permission_not_used_yet">Не использовалось</string>
     <!-- %1$s is a relative time, e.g. "5 minutes ago" -->
     <string name="plugin_permission_used">Использовалось %1$s</string>
@@ -442,9 +442,9 @@
     <string name="permissions_policy_details_intro">В не зависимости от того, что вы выберете, вы можете просматривать и менять разрешения каждого приложения на его странице. Для приложений, которые были созданы до системы разрешений, есть своя настройка Запрос перед использованием старых приложений.</string>
     <!-- %1$s is a permission policy option name -->
     <string name="permissions_policy_default">%1$s (по умолчанию)</string>
-    <string name="permissions_intro_body_watch_and_index">Циферблаты, приложения и плагины (включая те что Index использует для сохранения ваших заметок и напоминаний) теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и хронология.</string>
-    <string name="permissions_intro_body_index">Плагины, включая те что Index использует для сохранения ваших заметок и напоминаний, теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и хронология.</string>
-    <string name="permissions_intro_body_watch">Циферблаты, приложения и плагины теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и хронология.</string>
+    <string name="permissions_intro_body_watch_and_index">Циферблаты, приложения и плагины (включая те что Index использует для сохранения ваших заметок и напоминаний) теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и таймлайн.</string>
+    <string name="permissions_intro_body_index">Плагины, включая те что Index использует для сохранения ваших заметок и напоминаний, теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и таймлайн.</string>
+    <string name="permissions_intro_body_watch">Циферблаты, приложения и плагины теперь могут спрашивать перед использованием функций вашего телефона: выход в интернет, местоположение, уведомления, календарь, контакты, музыка, файлы, настройки часов и таймлайн.</string>
     <string name="permissions_intro_change_mode">Измените режим разрешений для всех приложений ниже (а также в Настройки/Приложения), и настройте индивидуальные настройки каждого приложения на их экране</string>
     <string name="permissions_intro_older_apps">Старые приложения без системы разрешений не подвержены влиянию, если только вы не выберете это принудительно для них в Настройках -&gt; Приложения.</string>
     <string name="permissions_intro_title">Разрешения приложений</string>
@@ -588,7 +588,7 @@
     <string name="notif_app_no_rules">Нет правил</string>
     <string name="notif_app_rules_blocked">Совпадающие уведомления будут заблокированы:</string>
     <!-- Notification rule match type: regular expression -->
-    <string name="notif_app_match_regex">Regex</string>
+    <string name="notif_app_match_regex">Регулярное выражение</string>
     <!-- Notification rule match type: plain text -->
     <string name="notif_app_match_text">Текст</string>
     <!-- Notification field to match: the title -->
@@ -611,7 +611,7 @@
     <string name="notif_app_match_field">Совпадение по полю</string>
     <string name="notif_app_pattern">Шаблон</string>
     <string name="notif_app_case_sensitive">Чувствительность к регистру</string>
-    <string name="notif_app_view_notifications">Смотреть уведомления</string>
+    <string name="notif_app_view_notifications">Просмотр уведомлений</string>
     <!-- Weather -->
     <string name="weather_refresh">Обновить погоду</string>
     <string name="weather_title">Локации погоды</string>
@@ -862,7 +862,7 @@
     <string name="settings_section_about">О приложении</string>
     <string name="settings_section_support">Помощь</string>
     <string name="settings_section_defaults">По умолчанию</string>
-    <string name="settings_section_quick_launch">Быстрый запуск</string>
+    <string name="settings_section_quick_launch">Быстрые действия</string>
     <string name="settings_section_general">Общие</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_section_plugins">Плагины</string>
@@ -874,7 +874,7 @@
     <string name="settings_section_vibrations">Звук и вибрация</string>
     <string name="settings_section_weather">Погода</string>
     <string name="settings_section_time">Время</string>
-    <string name="settings_section_timeline">Хронология</string>
+    <string name="settings_section_timeline">Таймлайн</string>
     <!-- Watch do-not-disturb mode -->
     <string name="settings_section_quiet_time">Тихий режим</string>
     <string name="settings_section_connectivity">Соединение</string>
@@ -1015,7 +1015,7 @@
     <string name="settings_store_disabled">Хранить отключенные уведомления</string>
     <string name="settings_store_disabled_desc">Хранить уведомления от отключенных приложений/каналов, чтобы смотреть их в истории.</string>
     <string name="settings_disable_cdm">Выключить Менеджер устройств-компаньонов</string>
-    <string name="settings_disable_cdm_desc">Не использовать Менеджер устройств-компаньонов Android для подключения. Эта опция нужна только если ваше приложение закрывается каждый раз, когда вы нажимаете "Подключить" и вы не можете дальше продолжить настройку. Это отключит некоторые функции (например каналы уведомлений), и некоторые разрешение необходимо будет предоставить вручную.</string>
+    <string name="settings_disable_cdm_desc">Не использовать Менеджер устройств-компаньонов Android для подключения. Эта опция нужна только если ваше приложение закрывается каждый раз, когда вы нажимаете Подключить и вы не можете дальше продолжить настройку. Это отключит некоторые функции (например каналы уведомлений), и некоторые разрешение необходимо будет предоставить вручную.</string>
     <string name="settings_enable_calendar">Включить календарь</string>
     <string name="settings_enable_calendar_desc">Показывать события календаря в хронологии</string>
     <string name="settings_calendar_reminders">Напоминания календаря</string>
@@ -1054,7 +1054,7 @@
     <string name="settings_enable_weather">Включить погоду</string>
     <string name="settings_enable_weather_desc">Получать погоду для текущего местоположения, в приложении Погода (требуется доступ к местоположению)</string>
     <string name="settings_weather_provider">Провайдер погоды</string>
-    <string name="settings_weather_provider_desc">Откуда приложение погоды и хронология отправляют прогноз погоды на часы</string>
+    <string name="settings_weather_provider_desc">Откуда приложение погоды и таймлайн получают прогноз погоды на часах</string>
     <string name="settings_weather_refresh">Интервал обновления погоды</string>
     <string name="settings_weather_pins">События погоды</string>
     <string name="settings_weather_pins_desc">Добавлять события погоды в хронологию</string>
@@ -1179,7 +1179,7 @@
     <string name="settings_color_select_desc">Выбрать цвет</string>
     <string name="settings_color_presets">Предустановки</string>
     <!-- Hexadecimal color code input -->
-    <string name="settings_color_hex">Hex</string>
+    <string name="settings_color_hex">HEX</string>
     <!-- Tabs shown in the bottom bar -->
     <string name="settings_navbar_in_bar">На панели</string>
     <!-- Tabs shown under the More tab -->
@@ -1298,7 +1298,7 @@
     <string name="watch_pref_backlight_color">Цвет подсветки</string>
     <string name="watch_pref_backlight_color_desc">Цветной светодиод используется когда подсветка включена, если только не переопределено приложением (только часы с цветной подсветкой)</string>
     <string name="watch_pref_backlight_color_night">Цвет ночной подсветки</string>
-    <string name="watch_pref_backlight_color_night_desc">Цветной светодиод используется когда "Менять цвет подсветки ночью" включено</string>
+    <string name="watch_pref_backlight_color_night_desc">Цветной светодиод используется когда Менять цвет подсветки ночью включено</string>
     <!-- Options in watch setting pickers (text sizes, vibration patterns, backlight modes...) -->
     <string name="watch_pref_option_smaller">Меньше</string>
     <string name="watch_pref_option_default">По умолчанию</string>
@@ -1307,7 +1307,7 @@
     <string name="watch_pref_option_all_off">Всё выключено</string>
     <string name="watch_pref_option_phone_calls">Звонки</string>
     <string name="watch_pref_option_other">Другое</string>
-    <string name="watch_pref_option_all_on_legacy">Всё включено (старые)</string>
+    <string name="watch_pref_option_all_on_legacy">Всё включено (устаревшее)</string>
     <string name="watch_pref_option_all_on">Всё включено</string>
     <string name="watch_pref_option_hide">Спрятать</string>
     <string name="watch_pref_option_show">Показать</string>
@@ -1473,11 +1473,11 @@
     <string name="chat_setup">Настроить сообщения</string>
     <string name="chat_setup_complete">Сообщения настроены!</string>
     <string name="chat_setup_desc">Отправлять сообщения iMessage с ваших часов</string>
-    <string name="chat_setup_intro">Отправьте сообщение iMessage из приложения Чат на ваших часах и ответьте на уведомление от Сообщений.</string>
+    <string name="chat_setup_intro">Отправляйте iMessage из чата на часах и отвечайте на уведомления «Сообщений».</string>
     <string name="chat_setup_delete_old">Ваш ярлык Pebble Чат устарел. Сначала удалите его в ярлыках (нажмите и удерживайте, затем нажмите удалить), затем следуйте шагам ниже.</string>
     <string name="chat_setup_install">1. Нажмите Установить ярлык. Ярлыки откроются: нажмите добавить ярлык, затем вернитесь в приложение Pebble.</string>
     <string name="chat_setup_install_button">Установить ярлык</string>
-    <string name="chat_setup_enable">2. На экране Автоматизация, включите "Когда я хочу получать уведомления от Pebble", затем вернитесь в приложение Pebble.</string>
+    <string name="chat_setup_enable">2. На экране Автоматизация, включите Когда я хочу получать уведомления от Pebble, затем вернитесь в приложение Pebble.</string>
     <string name="chat_setup_enable_button">Открыть ярлыки</string>
     <string name="chat_setup_test">3. Нажмите Тестировать сообщения. Если появится запрос на доступ к Сообщениям, разрешите. Ничего не передаётся.</string>
     <string name="chat_setup_done">Сообщения настроены! Теперь вы можете отправлять iMessage и отвечать со своих часов!</string>
@@ -1485,4 +1485,7 @@
     <string name="chat_shortcut_testing">Проверка…</string>
     <string name="chat_shortcut_working">Готово к использованию</string>
     <string name="chat_shortcut_not_working">Не работает: проверьте что ярлык Pebble Чат установлен и включен.</string>
+    <string name="notif_decision_app_paused">Приложение приостановлено</string>
+    <string name="settings_ignore_paused_apps">Игнорировать приостановленные приложения</string>
+    <string name="settings_ignore_paused_apps_desc">Не отправлять уведомления от приложений, приостановленных в «Цифровом благополучии»</string>
 </resources>

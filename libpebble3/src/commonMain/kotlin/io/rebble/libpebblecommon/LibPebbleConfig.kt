@@ -110,6 +110,8 @@ public data class WatchConfig(
     val askLegacyAppsForPermissions: Boolean = false,
     /** Ask the watch to report which notification it is displaying. Sent on connection. */
     val notificationWindowState: Boolean = false,
+    /** Copy the phone's recent messages, for the watch's Chat app to show. When turned off, the copies are deleted. */
+    val syncChatHistory: Boolean = true,
 )
 
 internal class WatchConfigFlow internal constructor(val flow: StateFlow<LibPebbleConfig>) {

@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.di
 
+import io.rebble.libpebblecommon.chat.ChatHistory
 import io.rebble.libpebblecommon.chat.ChatManager
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
@@ -160,6 +161,7 @@ import io.rebble.libpebblecommon.plugin.files.PluginFileSystem
 import io.rebble.libpebblecommon.plugin.files.platformPluginFileSystem
 import io.rebble.libpebblecommon.plugin.WatchStatePlugin
 import io.rebble.libpebblecommon.plugin.WatchSettingsPlugin
+import io.rebble.libpebblecommon.services.ChatHistoryService
 import io.rebble.libpebblecommon.services.AppFetchService
 import io.rebble.libpebblecommon.services.AppReorderService
 import io.rebble.libpebblecommon.services.AudioStreamService
@@ -381,7 +383,7 @@ internal fun initKoin(
                 single { transcriptionProvider }
                 singleOf(::SpeexAudioFrameDecoder) bind AudioFrameDecoder::class
                 single { injectedPKJSHttpInterceptors }
-                single { getRoomDatabase(get()) }
+                single { getRoomDatabase(get(), get()) }
                 singleOf(::StaticLockerPBWCache) bind LockerPBWCache::class
                 singleOf(::PebbleDeviceFactory)
                 single { get<Database>().knownWatchDao() }
@@ -407,7 +409,11 @@ internal fun initKoin(
                 single { get<Database>().appPrefsDao() }
                 single { get<Database>().chatContactDao() }
                 single { get<Database>().chatRepliesDao() }
+                single { get<Database>().chatNetworkDao() }
+                single { get<Database>().chatThreadDao() }
+                single { get<Database>().chatMessageDao() }
                 singleOf(::ChatManager)
+                single { ChatHistory(get(), get(), get(), get(), getAll(), get(), get(), get(), get()) }
                 singleOf(::LegacyBtClassicMigrator)
                 singleOf(::RespectDoNotDisturbMigrator)
                 singleOf(::WatchManager) binds arrayOf(WatchConnector::class, Watches::class)
@@ -432,6 +438,7 @@ internal fun initKoin(
                         get(),
                         get(),
                         get(), // lockerPluginLoader
+                        get(),
                         get(),
                         get(),
                         get(),
@@ -596,7 +603,7 @@ internal fun initKoin(
                             get(), get(), get(),
                             get(), get(), get(),
                             get(), get(), get(), get(), get(),
-                            get(),
+                            get(), get(), get(),
                         )
                     } bind PebbleConnector::class
                     scopedOf(::PebbleProtocolRunner)
@@ -629,6 +636,7 @@ internal fun initKoin(
                     scopedOf(::PhoneControlService)
                     scopedOf(::MusicService)
                     scopedOf(::ImagingService)
+                    scopedOf(::ChatHistoryService)
                     scopedOf(::ScreenshotService)
                     scopedOf(::VoiceService)
                     scopedOf(::AudioStreamService)

@@ -8,6 +8,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import co.touchlab.kermit.Logger
+import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
@@ -34,6 +35,7 @@ internal class AndroidPebbleNotificationListenerConnection(
     private val notificationConfig: NotificationConfigFlow,
     private val context: Context,
     private val timelineNotificationDao: TimelineNotificationRealDao,
+    private val strings: LibPebbleStringsFlow,
 ) : NotificationListenerConnection {
     private val logger = Logger.withTag("AndroidPebbleNotificationListenerConnection")
 
@@ -144,7 +146,7 @@ internal class AndroidPebbleNotificationListenerConnection(
         notificationHandler.init(activeNotifications = ::activeNotifications)
         notificationSendQueue.onEach {
             libPebble.sendNotification(
-                it.notification.toTimelineNotification(notificationConfig.value)
+                it.notification.toTimelineNotification(notificationConfig.value, strings.value)
             )
             it.replaces?.let { uuid -> timelineNotificationDao.markForDeletion(uuid) }
         }.launchIn(libPebbleCoroutineScope)

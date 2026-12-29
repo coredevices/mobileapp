@@ -131,7 +131,9 @@ class AndroidPermissionRequester(
                 }
                 if (continuation.isActive) continuation.resume(result)
             }
-            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = "package:${context.packageName}".toUri()
+            }
             launcher.launch(intent)
         }
     }
@@ -202,6 +204,7 @@ private fun Permission.asAndroidPermissions(): List<String> = when (this) {
 
     Permission.Contacts -> listOf(Manifest.permission.READ_CONTACTS)
     Permission.SendSms -> listOf(Manifest.permission.SEND_SMS)
+    Permission.ReadSms -> listOf(Manifest.permission.READ_SMS)
     Permission.ReadPhoneState -> listOf(Manifest.permission.READ_PHONE_STATE)
     Permission.ReadNotifications -> throw IllegalArgumentException("Shouldn't be calling this")
     Permission.RecordAudio -> listOf(Manifest.permission.RECORD_AUDIO)

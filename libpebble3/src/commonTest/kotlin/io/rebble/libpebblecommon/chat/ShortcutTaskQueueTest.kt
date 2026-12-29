@@ -75,6 +75,7 @@ class ShortcutTaskQueueTest {
         result.cancel()
         runCurrent()
         assertNull(queue.take())
+        assertEquals(posted, removed)
     }
 
     @Test

@@ -16,4 +16,8 @@
     <exclude
         domain="sharedpref"
         path="com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MTo0NjA5Nzc4Mzg5NTY6YW5kcm9pZDpjNjJlZDRhMTVjMDc4MWU2MzAzMTQ5.xml" />
+    <exclude domain="database" path="libpebble3.db" />
+    <exclude domain="database" path="libpebble3.db-journal" />
+    <exclude domain="database" path="libpebble3.db-shm" />
+    <exclude domain="database" path="libpebble3.db-wal" />
 </full-backup-content>

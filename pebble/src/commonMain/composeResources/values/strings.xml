@@ -20,6 +20,7 @@
     <string name="watches_classic_watch">Classic Watch</string>
     <string name="watches_add_classic_watch">Add Classic Watch</string>
     <string name="watches_enable_bluetooth_banner">Enable bluetooth to connect to your watch.</string>
+    <string name="watches_allow_bluetooth_banner">Allow Bluetooth access for this app in your phone's Settings to connect to your watch.</string>
     <string name="watches_other_apps_installed">One or more other PebbleOS companions apps are installed. Please uninstall them (%1$s) to avoid connectivity problems.</string>
     <string name="watches_cdm_crash_hint">If the app crashes every time you press Connect, try checking "Disable Companion Device Manager" in Settings</string>
     <string name="watches_scanning_for_devices">Scanning for devices...</string>
@@ -75,6 +76,7 @@
     <string name="watches_more_options">More options</string>
     <string name="watches_remove_device_title">Remove %1$s?</string>
     <string name="watches_are_you_sure">Are you sure?</string>
+    <string name="watches_ring_remove_needs_reset">To pair it again, you'll first need to reset the ring by pressing the button in an 'SOS' sequence.</string>
     <string name="watches_rename">Rename</string>
     <string name="watches_remove_nickname">Remove Nickname</string>
     <string name="watches_fw_error_download">Failed to download firmware</string>
@@ -1434,6 +1436,7 @@ Data charges may apply, Wi-Fi is recommended.</string>
     </plurals>
     <string name="watch_action_dismiss">Dismiss</string>
     <string name="watch_action_open_on_phone">Open on phone</string>
+    <string name="watch_action_open_chat">Open chat</string>
     <string name="watch_action_mute_app">Mute %1$s</string>
     <string name="watch_action_mute_channel">Mute Channel %1$s</string>
     <string name="watch_action_more">More</string>
@@ -1456,6 +1459,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <!-- Watch notification when a message that showed "Sending…" finishes -->
     <string name="watch_chat_message_sent">Message sent</string>
     <string name="watch_chat_message_not_sent">Message not sent</string>
+    <!-- In place of a photo or file in a conversation on the watch -->
+    <string name="watch_chat_attachment">Attachment</string>
     <!-- Action on iPhone Messages notifications on the watch -->
     <string name="watch_action_reply">Reply</string>
     <!-- Body of a silent notification that starts the iOS Chat shortcut; removed as soon as it runs -->
@@ -1502,6 +1507,8 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_add_selected">Add (%1$d)</string>
     <string name="chat_replies">Replies</string>
     <string name="chat_replies_desc">Offered when you send a message from your watch</string>
+    <string name="chat_sync_history">Sync history</string>
+    <string name="chat_sync_history_desc">Show your recent conversations in the Chat app on your watch</string>
     <string name="chat_sms_permission_missing">SMS permission missing</string>
     <string name="chat_replies_header">These replies are offered in the Chat app on your watch.</string>
     <string name="chat_setup">Set up messaging</string>
@@ -1519,4 +1526,13 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="chat_shortcut_testing">Testing…</string>
     <string name="chat_shortcut_working">Ready to use</string>
     <string name="chat_shortcut_not_working">Not working: check the Pebble Chat shortcut is installed and turned on.</string>
+    <string name="health_spo2">Blood oxygen (SpO₂)</string>
+    <string name="settings_spo2_enabled">Measure blood oxygen</string>
+    <string name="settings_spo2_desc">Your watch estimates blood oxygen when you're still. Turning this off keeps past readings.</string>
+    <string name="settings_spo2_sampling">More frequent checks use more battery. Movement can delay a reading.</string>
+    <string name="health_spo2_range">Range</string>
+    <string name="health_spo2_latest">Latest %1$s · %2$s</string>
+    <string name="health_spo2_none">No readings for this period</string>
+    <string name="health_spo2_off">Blood oxygen monitoring is off</string>
+    <string name="health_spo2_hint">Wear your watch snugly while resting, then sync it with your phone.</string>
 </resources>

@@ -86,8 +86,8 @@ actual fun RemovePairingMenuItem(
         text = { Text(if (canForget) stringResource(Res.string.pairing_forget) else stringResource(Res.string.pairing_remove_in_android_settings)) },
         leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
         onClick = {
-            if (canForget && companionDevice.removeBond(ring.identifier)) {
-                onHideMenu()
+            if (canForget) {
+                onShowRemoveDialog()
                 return@DropdownMenuItem
             }
             val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
