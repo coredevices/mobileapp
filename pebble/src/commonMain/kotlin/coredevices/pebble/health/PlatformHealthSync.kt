@@ -114,25 +114,36 @@ class PlatformHealthSync(
 
     /** Run a sync: query new data from Room DB, map to HealthKMP records, write. */
     suspend fun sync() {
-        if (!tracker.enabled.value) return
-        if (!_syncing.compareAndSet(expect = false, update = true)) return
-        try {
+        syncWithResult()
+    }
+
+    /**
+     * Run a sync and report whether it completed successfully.
+     * Returns false if health platform sync is disabled, lacks permissions, is already running,
+     * or fails to write records.
+     */
+    suspend fun syncWithResult(): Boolean {
+        if (!tracker.enabled.value) return false
+        if (!_syncing.compareAndSet(expect = false, update = true)) return false
+        return try {
             if (!hasPermission()) {
                 logger.w { "No health sync permission during sync attempt!" }
                 tracker.setEnabled(false)
-                return
+                return false
             }
-            syncStepsAndHeartRate()
-            syncOverlays()
-            logger.d { "Health platform sync completed" }
+            val stepsOk = syncStepsAndHeartRate()
+            val overlaysOk = syncOverlays()
+            logger.d { "Health platform sync completed (stepsOk=$stepsOk, overlaysOk=$overlaysOk)" }
+            stepsOk && overlaysOk
         } catch (e: Exception) {
             logger.e(e) { "Health platform sync failed" }
+            false
         } finally {
             _syncing.value = false
         }
     }
 
-    private suspend fun syncStepsAndHeartRate() {
+    private suspend fun syncStepsAndHeartRate(): Boolean {
         val now = Clock.System.now()
         val maxTimestamp = (now + 1.days).epochSeconds
         if (tracker.lastSyncedStepsTimestamp > maxTimestamp) {
@@ -140,11 +151,11 @@ class PlatformHealthSync(
             tracker.lastSyncedStepsTimestamp = now.epochSeconds
         }
         val lastTimestamp = tracker.lastSyncedStepsTimestamp
-        val latestTimestamp = healthDataApi.getLatestTimestamp() ?: return
-        if (latestTimestamp <= lastTimestamp) return
+        val latestTimestamp = healthDataApi.getLatestTimestamp() ?: return true
+        if (latestTimestamp <= lastTimestamp) return true
 
         val records = healthDataApi.getHealthDataAfter(lastTimestamp).filter { it.timestamp <= maxTimestamp }
-        if (records.isEmpty()) return
+        if (records.isEmpty()) return true
 
         // Health Connect rejects any single insert over 5MB.
         for (chunk in records.chunked(STEPS_SYNC_CHUNK_SIZE)) {
@@ -184,15 +195,16 @@ class PlatformHealthSync(
                 val result = healthManager.writeData(healthRecords)
                 if (result.isFailure) {
                     logger.e { "Failed to write step/HR records: ${result.exceptionOrNull()}" }
-                    return
+                    return false
                 }
                 logger.d { "Synced ${healthRecords.size} step/HR records" }
             }
             tracker.lastSyncedStepsTimestamp = chunk.last().timestamp
         }
+        return true
     }
 
-    private suspend fun syncOverlays() {
+    private suspend fun syncOverlays(): Boolean {
         val lastTimestamp = tracker.lastSyncedOverlayTimestamp
         val sleepTypes = listOf(
             OverlayType.Sleep.value,
@@ -208,12 +220,13 @@ class PlatformHealthSync(
         val allTypes = sleepTypes + exerciseTypes
 
         val overlays = healthDataApi.getOverlayEntriesAfter(lastTimestamp, allTypes)
-        if (overlays.isEmpty()) return
+        if (overlays.isEmpty()) return true
 
         val sleepOverlays = overlays.filter { it.type in sleepTypes }
         val exerciseOverlays = overlays.filter { it.type in exerciseTypes }
 
         var maxSyncedTimestamp = lastTimestamp
+        var allSucceeded = true
 
         // Write sleep sessions separately so exercise failures don't block sleep
         val sleepRecords = if (supportsSleepWriting()) buildSleepSessions(sleepOverlays) else emptyList()
@@ -224,6 +237,7 @@ class PlatformHealthSync(
                 maxSyncedTimestamp = maxOf(maxSyncedTimestamp, sleepOverlays.maxOf { it.startTime })
                 logger.d { "Synced ${sleepRecords.size} sleep records" }
             } else {
+                allSucceeded = false
                 logger.e { "Failed to write sleep records: ${result.exceptionOrNull()}" }
             }
         } else if (sleepOverlays.isNotEmpty()) {
@@ -265,6 +279,7 @@ class PlatformHealthSync(
                 maxSyncedTimestamp = maxOf(maxSyncedTimestamp, exerciseOverlays.maxOf { it.startTime })
                 logger.d { "Synced ${exerciseRecords.size} exercise records" }
             } else {
+                allSucceeded = false
                 logger.e { "Failed to write exercise records: ${result.exceptionOrNull()}" }
             }
         } else if (exerciseOverlays.isNotEmpty()) {
@@ -274,6 +289,7 @@ class PlatformHealthSync(
         if (maxSyncedTimestamp > lastTimestamp) {
             tracker.lastSyncedOverlayTimestamp = maxSyncedTimestamp
         }
+        return allSucceeded
     }
 
     private fun buildSleepSessions(overlays: List<OverlayDataEntity>): List<SleepSessionRecord> {

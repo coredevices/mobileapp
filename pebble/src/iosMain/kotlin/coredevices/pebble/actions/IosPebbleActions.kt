@@ -1,7 +1,10 @@
 package coredevices.pebble.actions
 
+import coredevices.pebble.actions.watch.connectWatchByIdentifier
 import coredevices.pebble.actions.watch.deleteTimelinePin
+import coredevices.pebble.actions.watch.disconnectCurrentWatch
 import coredevices.pebble.actions.watch.getConnectedWatchName
+import coredevices.pebble.actions.watch.getKnownWatches
 import coredevices.pebble.actions.watch.getWatchBatteryLevel
 import coredevices.pebble.actions.watch.getWatchScreenshotBase64
 import coredevices.pebble.actions.watch.getWatchScreenshotBytes
@@ -17,6 +20,7 @@ import coredevices.pebble.actions.watch.setNotificationFilter
 import coredevices.pebble.actions.watch.setQuietTimeEnabled
 import coredevices.pebble.actions.watch.setQuietTimeInterruptions
 import coredevices.pebble.actions.watch.setQuietTimeShowNotifications
+import coredevices.pebble.health.PlatformHealthSync
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.connection.NotificationApps
 import io.rebble.libpebblecommon.database.entity.MuteState
@@ -124,12 +128,25 @@ class IosPebbleWatchInfoActions(
     override fun setBacklightMotion(enabled: Boolean) {
         setBacklightMotion(libPebble, enabled)
     }
+
+    override suspend fun getKnownWatches(): List<KnownWatchShortcutItem> =
+        getKnownWatches(libPebble)
+
+    override suspend fun disconnectCurrentWatch(): Boolean =
+        disconnectCurrentWatch(libPebble)
+
+    override suspend fun connectWatch(identifier: String): Boolean =
+        connectWatchByIdentifier(libPebble, identifier)
 }
 
 class IosPebbleHealthActions(
     private val libPebble: LibPebble,
+    private val platformHealthSync: PlatformHealthSync,
 ) : PebbleHealthActions {
     override suspend fun getHealthStatsJson(): String =
         healthDebugStatsToJson(libPebble.getHealthDebugStats())
+
+    override suspend fun syncToAppleHealth(): Boolean =
+        platformHealthSync.syncWithResult()
 }
 

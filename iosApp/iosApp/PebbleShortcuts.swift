@@ -279,6 +279,62 @@ struct NotificationAppEntityQuery: EntityQuery, EntityStringQuery {
     }
 }
 
+@available(iOS 16.0, *)
+struct KnownWatchEntity: AppEntity {
+    var id: String
+    var title: String
+    var subtitle: String?
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(
+        name: "Watch"
+    )
+
+    var displayRepresentation: DisplayRepresentation {
+        if let subtitle, !subtitle.isEmpty {
+            return DisplayRepresentation(title: "\(title)", subtitle: "\(subtitle)")
+        }
+        return DisplayRepresentation(title: "\(title)")
+    }
+
+    static var defaultQuery = KnownWatchEntityQuery()
+}
+
+@available(iOS 16.0, *)
+struct KnownWatchEntityQuery: EntityQuery, EntityStringQuery {
+    /// Resolves specific identifiers into entities.
+    func entities(for identifiers: [String]) async throws -> [KnownWatchEntity] {
+        let all = await fetchKnownWatches()
+        return identifiers.compactMap { id in
+            all.first(where: { $0.id == id })
+        }
+    }
+
+    /// Provides the default list of real paired watches for the picker.
+    func suggestedEntities() async throws -> [KnownWatchEntity] {
+        await fetchKnownWatches()
+    }
+
+    /// Filters watches based on a search string.
+    func entities(matching string: String) async throws -> [KnownWatchEntity] {
+        let all = await fetchKnownWatches()
+        guard !string.isEmpty else { return all }
+        return all.filter {
+            $0.title.localizedCaseInsensitiveContains(string)
+                || ($0.subtitle?.localizedCaseInsensitiveContains(string) == true)
+        }
+    }
+
+    private func fetchKnownWatches() async -> [KnownWatchEntity] {
+        await withCheckedContinuation { continuation in
+            IOSDelegateShortcuts.shared.getKnownWatchesForShortcutsWithCompletion(callback: { items in
+                continuation.resume(returning: items.map {
+                    KnownWatchEntity(id: $0.id, title: $0.title, subtitle: $0.subtitle)
+                })
+            })
+        }
+    }
+}
+
 // Intents
 
 @available(iOS 16.0, *)
@@ -792,6 +848,81 @@ struct GetWatchScreenshotIntent: AppIntent {
     }
 }
 
+@available(iOS 16.0, *)
+struct DisconnectWatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Disconnect Watch"
+    static var description = IntentDescription(
+        "Disconnects the currently connected or connecting watch without needing to choose one.",
+        categoryName: "Watch"
+    )
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Disconnect current watch")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        let value = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            IOSDelegateShortcuts.shared.disconnectCurrentWatchWithCompletion(callback: { disconnected in
+                continuation.resume(returning: disconnected.boolValue)
+            })
+        }
+        return .result(value: value)
+    }
+}
+
+@available(iOS 16.0, *)
+struct ConnectWatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Connect Watch"
+    static var description = IntentDescription(
+        "Connects to a selected paired watch from your real devices list. Automatically disconnects any other currently connected watch.",
+        categoryName: "Watch"
+    )
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    @Parameter(title: "Watch")
+    var watch: KnownWatchEntity?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Connect to \(\.$watch)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        guard let watch else {
+            return .result(value: false)
+        }
+        let value = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            IOSDelegateShortcuts.shared.connectWatch(identifier: watch.id, callback: { connected in
+                continuation.resume(returning: connected.boolValue)
+            })
+        }
+        return .result(value: value)
+    }
+}
+
+@available(iOS 16.0, *)
+struct SyncAppleHealthIntent: AppIntent {
+    static var title: LocalizedStringResource = "Sync to Apple Health"
+    static var description = IntentDescription(
+        "Immediately syncs Pebble health data (steps, heart rate, sleep, and workouts) to Apple Health, matching the Sync Now button in Health settings. Requires Sync to Apple Health to be enabled in the app.",
+        categoryName: "Watch"
+    )
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Sync Pebble health data to Apple Health")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        let value = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            IOSDelegateShortcuts.shared.syncToAppleHealthWithCompletion(callback: { synced in
+                continuation.resume(returning: synced.boolValue)
+            })
+        }
+        return .result(value: value)
+    }
+}
+
 // Shortcuts Provider
 
 @available(iOS 16.0, *)
@@ -837,6 +968,27 @@ struct PebbleShortcutsProvider: AppShortcutsProvider {
             phrases: [
                 "Get watch screenshot in \(.applicationName)",
                 "Watch screenshot in \(.applicationName)"
+            ]
+        )
+        AppShortcut(
+            intent: DisconnectWatchIntent(),
+            phrases: [
+                "Disconnect watch in \(.applicationName)",
+                "Disconnect current watch in \(.applicationName)"
+            ]
+        )
+        AppShortcut(
+            intent: ConnectWatchIntent(),
+            phrases: [
+                "Connect watch in \(.applicationName)",
+                "Switch watch in \(.applicationName)"
+            ]
+        )
+        AppShortcut(
+            intent: SyncAppleHealthIntent(),
+            phrases: [
+                "Sync to Apple Health in \(.applicationName)",
+                "Sync health data in \(.applicationName)"
             ]
         )
     }
