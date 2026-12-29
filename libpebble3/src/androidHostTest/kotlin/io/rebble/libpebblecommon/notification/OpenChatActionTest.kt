@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.notification
 import io.rebble.libpebblecommon.LibPebbleConfig
 import io.rebble.libpebblecommon.LibPebbleConfigFlow
 import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.chat.ChatLink
 import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification.LibPebbleNotification
@@ -41,7 +42,7 @@ class OpenChatActionTest {
         vibrationPattern = null,
         previousUuids = emptyList(),
         chatLink = chatLink,
-    ).toTimelineNotification(emptyList(), LibPebbleStrings())
+    ).toTimelineNotification(NotificationConfig(cannedResponses = emptyList()), LibPebbleStrings())
 
     private fun ids(chatLink: ChatLink?, vararg types: ActionType) =
         notification(chatLink, *types).content.actions.map { it.actionID.toInt() }
