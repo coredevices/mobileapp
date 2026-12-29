@@ -40,6 +40,7 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentRuleFi
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.NotificationImageStore
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
+import io.rebble.libpebblecommon.notification.shouldIgnoreChannel
 import io.rebble.libpebblecommon.util.PrivateLogger
 import io.rebble.libpebblecommon.util.obfuscate
 import kotlinx.coroutines.channels.Channel
@@ -87,13 +88,14 @@ internal class NotificationHandler(
         val sbn: StatusBarNotification,
         val silent: Boolean,
         val appPaused: Boolean,
+        val channelImportance: Int?,
         val isSummaryRecheck: Boolean = false,
     )
 
     fun init(activeNotifications: () -> List<StatusBarNotification>?) {
         this.activeNotifications = activeNotifications
         notificationsToProcess.consumeAsFlow().onEach {
-            val notification = processNotification(it.sbn, it.silent, it.appPaused, it.isSummaryRecheck) ?: return@onEach
+            val notification = processNotification(it) ?: return@onEach
             sendNotification(notification)
         }.launchIn(libPebbleCoroutineScope)
     }
@@ -135,12 +137,8 @@ internal class NotificationHandler(
         return channelGroups.flatMap { it.channels }.find { it.id == channelId }
     }
 
-    private suspend fun processNotification(
-        sbn: StatusBarNotification,
-        silent: Boolean,
-        appPaused: Boolean,
-        isSummaryRecheck: Boolean,
-    ): LibPebbleNotification? {
+    private suspend fun processNotification(post: NotificationToProcess): LibPebbleNotification? {
+        val (sbn, silent, appPaused) = post
         // Don't even check (or persist) ongoing notifications
         if (sbn.isOngoing) {
             verboseLog {
@@ -152,13 +150,13 @@ internal class NotificationHandler(
         // summary, then send it only if the group still has no non-summary notifications (children
         // may be posted after the summary, so this can't be checked at arrival time).
         if (sbn.notification.isGroupSummary()) {
-            if (!isSummaryRecheck) {
+            if (!post.isSummaryRecheck) {
                 verboseLog {
                     "Parking group summary from ${sbn.packageName.obfuscate(privateLogger)} pending recheck"
                 }
                 libPebbleCoroutineScope.launch {
                     delay(GROUP_SUMMARY_RECHECK_DELAY)
-                    notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, isSummaryRecheck = true)).also {
+                    notificationsToProcess.trySend(post.copy(isSummaryRecheck = true)).also {
                         if (it.isFailure) {
                             logger.w { "Couldn't write summary recheck to processing queue" }
                         }
@@ -231,6 +229,7 @@ internal class NotificationHandler(
             notification = notification,
             appEntry = appEntry,
             channel = channel,
+            channelImportance = post.channelImportance,
             appProperties = appProperties,
             inflightNotifications = inflightNotifications.values,
             notificationConfig = notificationConfig.value,
@@ -371,9 +370,14 @@ internal class NotificationHandler(
         }
     }
 
-    fun handleNotificationPosted(sbn: StatusBarNotification, silent: Boolean, appPaused: Boolean) {
+    fun handleNotificationPosted(
+        sbn: StatusBarNotification,
+        silent: Boolean,
+        appPaused: Boolean,
+        channelImportance: Int? = null,
+    ) {
         logger.d { "onNotificationPosted(${sbn.packageName.obfuscate(privateLogger)})  ($this)" }
-        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused)).also {
+        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, channelImportance)).also {
             if (it.isFailure) {
                 logger.w { "Couldn't write notification to processing queue" }
             }
@@ -509,6 +513,7 @@ internal suspend fun decideNotification(
     notificationConfig: NotificationConfig,
     isLocalOnly: Boolean,
     appPaused: Boolean,
+    channelImportance: Int? = null,
     isRuleFiltered: suspend () -> Boolean,
     screenIsOnAndUnlocked: () -> Boolean,
 ): NotificationDecision {
@@ -517,6 +522,7 @@ internal suspend fun decideNotification(
     val showLocalOnlyNotifications = notificationConfig.sendLocalOnlyNotifications || appProperties?.showLocalOnlyNotifications == true
     val allowDuplicates = appEntry.allowDuplicates
     return when {
+        notificationConfig.shouldIgnoreChannel(channelImportance) -> NotSendChannelMuted
         isLocalOnly && !showLocalOnlyNotifications -> NotSentLocalOnly
         appPaused && notificationConfig.ignorePausedApps -> NotSentAppPaused
         anyContactMuted -> NotSendContactMuted

@@ -95,6 +95,7 @@ class NotificationDecisionTest {
         config: NotificationConfig = NotificationConfig(),
         appEntry: NotificationAppItem = appEntry(notification.packageName),
         channel: ChannelItem? = null,
+        channelImportance: Int? = null,
         isLocalOnly: Boolean = false,
         appPaused: Boolean = false,
         isRuleFiltered: Boolean = false,
@@ -103,6 +104,7 @@ class NotificationDecisionTest {
         notification = notification,
         appEntry = appEntry,
         channel = channel,
+        channelImportance = channelImportance,
         appProperties = appProperties,
         inflightNotifications = inflight,
         notificationConfig = config,
@@ -111,6 +113,16 @@ class NotificationDecisionTest {
         isRuleFiltered = { isRuleFiltered },
         screenIsOnAndUnlocked = { screenIsOnAndUnlocked },
     )
+
+    @Test
+    fun `silent channel is recorded as muted even for starred contacts`() = runTest {
+        val config = NotificationConfig(ignoreSilentChannels = true)
+        val starred = notification().copy(people = listOf(contact(MuteState.Exempt)))
+        assertEquals(NotSendChannelMuted, decide(notification(), config = config, channelImportance = NotificationManager.IMPORTANCE_LOW))
+        assertEquals(NotSendChannelMuted, decide(starred, config = config, channelImportance = NotificationManager.IMPORTANCE_LOW))
+        assertEquals(SendToWatch, decide(notification(), channelImportance = NotificationManager.IMPORTANCE_LOW))
+        assertEquals(SendToWatch, decide(notification(), config = config))
+    }
 
     @Test
     fun silentChannelFilteringIsOptInAndIndependentOfDnd() {

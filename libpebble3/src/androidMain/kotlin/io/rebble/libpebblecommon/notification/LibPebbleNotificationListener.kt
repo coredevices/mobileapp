@@ -209,10 +209,10 @@ public class LibPebbleNotificationListener internal constructor() : Notification
         }
 
         val ranking = Ranking().takeIf { currentRanking?.getRanking(sbn.key, it) == true }
-        if (configHolder.value.shouldIgnoreChannel(ranking?.channel?.importance)) return
 
         notificationHandler.handleNotificationPosted(
             sbn,
+            channelImportance = ranking?.channel?.importance,
             silent = ranking?.matchesInterruptionFilter() == false,
             appPaused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ranking?.isSuspended == true,
         )
