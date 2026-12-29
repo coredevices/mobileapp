@@ -10,12 +10,17 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Telephony
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
 import co.touchlab.kermit.Logger
 import kotlin.coroutines.cancellation.CancellationException
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.PhoneUseMode
+import io.rebble.libpebblecommon.chat.ChatHistory
+import io.rebble.libpebblecommon.chat.ChatLink
+import io.rebble.libpebblecommon.chat.SmsChatSource
 import io.rebble.libpebblecommon.connection.endpointmanager.blobdb.TimeProvider
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.NotificationAppRealDao
@@ -67,6 +72,7 @@ internal class NotificationHandler(
     private val context: Context,
     private val notificationRuleDao: NotificationRuleDao,
     private val notificationImageStore: NotificationImageStore,
+    private val chatHistory: ChatHistory,
 ) {
     companion object {
         private val logger = Logger.withTag("NotificationHandler")
@@ -256,7 +262,25 @@ internal class NotificationHandler(
             verboseLog { "Not sending notification from ${sbn.packageName.obfuscate(privateLogger)} because $decision" }
             return null
         }
-        return notification.applyPhoneUseSilence(config, ::screenIsOnAndUnlocked)
+        return notification.copy(chatLink = chatLink(sbn, notification))
+            .applyPhoneUseSilence(config, ::screenIsOnAndUnlocked)
+    }
+
+    private suspend fun chatLink(sbn: StatusBarNotification, notification: LibPebbleNotification): ChatLink? {
+        if (sbn.packageName != Telephony.Sms.getDefaultSmsPackage(context)) return null
+        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(sbn.notification)
+        return try {
+            chatHistory.chatLink(
+                sourceId = SmsChatSource.ID,
+                sender = notification.sender ?: notification.title,
+                isGroup = style?.isGroupConversation == true,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e(e) { "Couldn't look for the notification's chat" }
+            null
+        }
     }
 
     private suspend fun checkRuleFiltered(appEntry: NotificationAppItem, notification: LibPebbleNotification): Boolean {

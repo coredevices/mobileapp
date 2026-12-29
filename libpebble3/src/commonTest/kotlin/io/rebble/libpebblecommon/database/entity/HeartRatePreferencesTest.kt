@@ -34,6 +34,17 @@ private val PARAMS = ValueParams(
 
 class HeartRatePreferencesTest {
     @Test
+    fun oxygenUsesThreeBytesOnCompatibleTime2FirmwareOnly() {
+        val params = PARAMS.copy(firmwareVersion = PARAMS.firmwareVersion.copy(minor = 42, patch = 0))
+        val entry = HealthSettingsEntry(KEY_SPO2_PREFERENCES, """{"enabled":true,"measurementInterval":"OneHour"}""")
+        assertContentEquals(ubyteArrayOf(1u, 2u, 0u), entry.value(params))
+        assertContentEquals(ubyteArrayOf(0u, 0u, 0u), entry.copy(value = """{"enabled":false}""").value(params))
+        assertEquals(null, entry.value(PARAMS))
+        assertEquals(null, entry.value(params.copy(platform = WatchType.GABBRO)))
+        assertEquals(null, entry.value(params.copy(capabilities = emptySet())))
+    }
+
+    @Test
     fun age30MatchesTheFirmwareDefaults() {
         val expected = HeartRatePreferencesValue(
             restingHr = 70,

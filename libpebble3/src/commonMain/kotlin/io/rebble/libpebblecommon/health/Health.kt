@@ -9,6 +9,7 @@ import io.rebble.libpebblecommon.connection.WatchManager
 import io.rebble.libpebblecommon.database.dao.DailyMovementAggregate
 import io.rebble.libpebblecommon.database.dao.HealthAggregates
 import io.rebble.libpebblecommon.database.dao.HealthDao
+import io.rebble.libpebblecommon.database.dao.SpO2Reading
 import io.rebble.libpebblecommon.database.entity.HealthDataEntity
 import io.rebble.libpebblecommon.database.entity.HRMonitoringInterval
 import io.rebble.libpebblecommon.database.entity.HealthGender
@@ -191,6 +192,9 @@ internal class Health(
     }
 
     override suspend fun getLatestTimestamp(): Long? = healthDao.getLatestTimestamp()
+
+    override suspend fun getSpO2Readings(start: Long, end: Long): List<SpO2Reading> =
+        healthDao.getSpO2Readings(start, end)
 
     override suspend fun getHealthDataAfter(afterTimestamp: Long): List<HealthDataEntity> =
         healthDao.getHealthDataAfter(afterTimestamp)
@@ -467,7 +471,11 @@ public data class HealthSettings internal constructor(
     val hrZone1Threshold: Short,
     val hrZone2Threshold: Short,
     val hrZone3Threshold: Short,
-)
+    val spo2Enabled: Boolean = false,
+    val spo2Interval: HRMonitoringInterval = HRMonitoringInterval.TenMin,
+) {
+    public val spo2Monitoring: Boolean get() = spo2Enabled && spo2Interval != HRMonitoringInterval.Disabled
+}
 
 /** Time range for displaying health data */
 public enum class HealthTimeRange {

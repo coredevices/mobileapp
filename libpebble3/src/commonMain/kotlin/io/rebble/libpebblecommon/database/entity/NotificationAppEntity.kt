@@ -9,6 +9,7 @@ import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.dao.BlobDbItem
 import io.rebble.libpebblecommon.database.dao.ValueParams
+import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineItem
@@ -22,6 +23,7 @@ import io.rebble.libpebblecommon.structmapper.StructMappable
 import io.rebble.libpebblecommon.structmapper.StructMapper
 import io.rebble.libpebblecommon.util.DataBuffer
 import io.rebble.libpebblecommon.util.Endian
+import io.rebble.libpebblecommon.util.TimelineAttributeFactory
 import kotlinx.serialization.Serializable
 import io.rebble.libpebblecommon.timeline.toPebbleColor
 import kotlin.coroutines.cancellation.CancellationException
@@ -138,16 +140,26 @@ public data class NotificationAppItem internal constructor(
             }
         }.map { it.asAttribute() }
         
-        // While Chat can send, Messages notifications on iOS get a Reply action.
-        val messagesReply = if (packageName == ChatRepliesEntry.MESSAGES_APP_ID) {
+        // While Chat can send, Messages notifications on iOS get a Reply action, and one to open the chat on the watch.
+        val replies = if (packageName == ChatRepliesEntry.MESSAGES_APP_ID) {
             params.chatRepliesDao?.let { runBlocking { it.getEntry(ChatRepliesEntry.KEY) } }
-                ?.replyAction(
-                    ChatRepliesEntry.MESSAGES_REPLY_ACTION_ID,
-                    TimelineActionType.AncsResponse,
-                    title = params.strings?.value?.actionReply,
-                )
         } else null
-        val entity = NotificationAppBlobItem(attributes = attributesList, actions = listOfNotNull(messagesReply))
+        val reply = replies?.replyAction(
+            ChatRepliesEntry.MESSAGES_REPLY_ACTION_ID,
+            TimelineActionType.AncsResponse,
+            title = params.strings?.value?.actionReply,
+        )
+        val openChat = params.strings?.value?.actionOpenChat?.takeIf {
+            replies != null && ProtocolCapsFlag.SupportsChatHistory in params.capabilities &&
+                params.libPebbleConfigFlow.value.watchConfig.syncChatHistory
+        }?.let { title ->
+            TimelineItem.Action(
+                ActionsListBuilder.OPEN_CHAT_ACTION_ID,
+                TimelineActionType.OpenChat,
+                listOf(TimelineAttributeFactory.createTextAttribute(TimelineAttribute.Title, title)),
+            )
+        }
+        val entity = NotificationAppBlobItem(attributes = attributesList, actions = listOfNotNull(reply, openChat))
         return entity.toBytes()
     }
 

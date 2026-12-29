@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.notification
 
+import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.PhoneUseMode
 import io.rebble.libpebblecommon.database.MillisecondInstant
@@ -293,7 +294,7 @@ class NotificationDecisionTest {
         val n = notification()
         assertEquals(SendToWatch, decide(n, config = config, screenIsOnAndUnlocked = true))
         val quiet = n.applyPhoneUseSilence(config) { true }
-        assertTrue(TimelineItemFlag.SILENT in quiet.toTimelineNotification().content.flags)
+        assertTrue(TimelineItemFlag.SILENT in quiet.toTimelineNotification(config.cannedResponses, LibPebbleStrings()).content.flags)
         assertFalse(n.applyPhoneUseSilence(config) { false }.silent)
         assertFalse(n.applyPhoneUseSilence(NotificationConfig()) { true }.silent)
         assertTrue(n.copy(silent = true).applyPhoneUseSilence(config) { false }.silent)

@@ -55,13 +55,16 @@ class LanguagePackRepositoryTest {
     }
 
     @Test
-    fun autoUpdatesOnlyToADifferentPublishedVersion() {
+    fun autoUpdatesOlderAndLegacyPacksToThePublishedVersion() {
         val available = listOf(published.copy(version = 16).asLanguagePack(), legacy("he_IL"))
-        assertEquals(16, languagePackUpdate(available, "de_DE", 235)?.version)
-        assertEquals(16, languagePackUpdate(available, "de-de", 15)?.version)
-        assertNull(languagePackUpdate(available, "de_DE", 16))
-        assertNull(languagePackUpdate(available, "he_IL", 1))
-        assertNull(languagePackUpdate(available, "fr_FR", 1))
+        val legacy = listOf(legacyPack.copy(locale = "de_DE", version = 34), legacyPack.copy(locale = "fr_FR", version = 38))
+        assertEquals(16, languagePackUpdate(available, legacy, "de_DE", 34)?.version)
+        assertEquals(16, languagePackUpdate(available, legacy, "de-de", 15)?.version)
+        assertNull(languagePackUpdate(available, legacy, "de_DE", 16))
+        assertNull(languagePackUpdate(available, legacy, "de_DE", 38))
+        assertNull(languagePackUpdate(available, legacy, "de_DE", 31338))
+        assertNull(languagePackUpdate(available, legacy, "he_IL", 1))
+        assertNull(languagePackUpdate(available, legacy, "fr_FR", 1))
     }
 
     @Test

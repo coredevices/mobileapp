@@ -25,8 +25,9 @@ enum class RecordingIntent(internal val key: String, internal val criteria: Stri
     SearchQuestion(
         "search_question",
         "A question that none of the tools listed in $STATE_TOOLS or the data sources listed in " +
-            "$STATE_SOURCES can answer but a live internet " +
-                "search can",
+            "$STATE_SOURCES can answer but a live internet search can. " +
+            "Never a recording that also asks the assistant to do something a tool in $STATE_TOOLS can do, " +
+            "such as starting a task or sending a message, even when the rest is a question to pass on to it",
     ),
     Other(
         "other",

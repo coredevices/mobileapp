@@ -88,7 +88,8 @@ internal class ShortcutTaskQueue(
             return result ?: ShortcutResult(success = false, shortcutVersion = 0)
         } finally {
             synchronized(lock) {
-                queue.remove(pending)
+                // Cancelled before the shortcut picked it up.
+                if (queue.remove(pending)) removeTrigger(pending.task.id)
                 inFlight.remove(pending.task.id)
             }
         }

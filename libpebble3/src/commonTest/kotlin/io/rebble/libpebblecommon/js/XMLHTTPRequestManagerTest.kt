@@ -37,7 +37,10 @@ private const val URL = "https://api.example.com/weather"
 private data class Recorded(val url: String, val sent: Long, val received: Long, val requests: Int)
 
 /** The mock engine answers on a real thread, so wait on the request's job rather than virtual time. */
-private suspend fun TestScope.awaitRequests() = coroutineContext.job.children.toList().joinAll()
+private suspend fun TestScope.awaitRequests() {
+    // A finishing request launches another job to deliver its response.
+    while (coroutineContext.job.children.any()) coroutineContext.job.children.toList().joinAll()
+}
 
 class XMLHTTPRequestManagerTest {
     private val recorded = mutableListOf<Recorded>()

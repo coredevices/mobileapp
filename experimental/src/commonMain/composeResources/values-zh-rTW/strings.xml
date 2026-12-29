@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter">篩選</string>
+    <string name="search">搜尋</string>
+    <string name="add_bookmark">增設書籤</string>
+    <string name="remove_bookmark">撤除書籤</string>
+    <string name="play">播放</string>
+    <string name="pause">暫停</string>
+    <string name="open_on_map">於地圖開啟</string>
+    <string name="more_options">更多選項</string>
+    <string name="attach_to_message">隨訊夾帶媒體</string>
+    <string name="format_text">編排文字格式</string>
+    <string name="begin_recording_reply">開始錄製回覆</string>
+    <string name="sign_out">登出</string>
+    <string name="service_control">服務管控</string>
+    <string name="export_recording">匯出錄音</string>
+    <string name="delete">刪除</string>
+    <string name="feed">動態消息</string>
+    <string name="notes">筆記</string>
+    <string name="missing_info">缺漏資訊</string>
+    <string name="manual_add_feed">增列新項</string>
+    <string name="monday">星期一</string>
+    <string name="tuesday">星期二</string>
+    <string name="wednesday">星期三</string>
+    <string name="thursday">星期四</string>
+    <string name="friday">星期五</string>
+    <string name="saturday">星期六</string>
+    <string name="sunday">星期日</string>
+    <string name="yesterday">昨日</string>
+    <string name="today">今日</string>
+    <string name="tomorrow">明日</string>
+    <string name="january">一月</string>
+    <string name="february">二月</string>
+    <string name="march">三月</string>
+    <string name="april">四月</string>
+    <string name="may">五月</string>
+    <string name="june">六月</string>
+    <string name="july">七月</string>
+    <string name="august">八月</string>
+    <string name="september">九月</string>
+    <string name="october">十月</string>
+    <string name="november">十一月</string>
+    <string name="december">十二月</string>
+    <string name="january_short">1月</string>
+    <string name="february_short">2月</string>
+    <string name="march_short">3月</string>
+    <string name="april_short">4月</string>
+    <string name="may_short">5月</string>
+    <string name="june_short">6月</string>
+    <string name="july_short">7月</string>
+    <string name="august_short">8月</string>
+    <string name="september_short">9月</string>
+    <string name="october_short">10月</string>
+    <string name="november_short">11月</string>
+    <string name="december_short">12月</string>
+    <string name="am">上午</string>
+    <string name="pm">下午</string>
+    <string name="assistant_message">助理訊息</string>
+    <string name="reminder_added">已增設提醒</string>
+    <string name="timer_started">已啟動計時</string>
+    <string name="alarm_set">已設定鬧鐘</string>
+    <string name="added_to_list">已收入「%1$s」清單</string>
+    <string name="transcription_failed">錄音轉寫異常</string>
+    <string name="assistant_not_run">AI 運作異常</string>
+    <string name="logged_in_as">目前登入身分：%1$s</string>
+    <string name="account">帳號</string>
+    <string name="noted">已錄存</string>
+    <string name="noted_to_list">已錄入「%1$s」清單</string>
+    <string name="reminders_alarms">提醒與鬧鐘</string>
+    <string name="lists">清單</string>
+    <string name="no_reminders_alarms">尚無提醒或鬧鐘</string>
+    <string name="time">時間</string>
+    <string name="date">日期</string>
+    <string name="repeat">重複</string>
+    <string name="one_time">單次</string>
+    <string name="notification">通知</string>
+    <string name="app">應用程式</string>
+    <string name="upcoming">即將到來</string>
+    <string name="all">全部</string>
+    <string name="feed_set_due_date">設定期限⋯⋯</string>
+    <string name="feed_clear">清除</string>
+    <!-- Fallback title for a list with no name -->
+    <string name="feed_list_untitled">清單</string>
+    <string name="feed_new_list">新增清單</string>
+    <!-- Content description for an overflow menu button -->
+    <string name="feed_more">更多</string>
+    <string name="feed_rename_list">更改清單名稱</string>
+    <string name="feed_change_list_type">變更清單類型</string>
+    <string name="feed_delete_list">刪除清單</string>
+    <string name="feed_no_matches">查無相符項目。</string>
+    <string name="feed_nothing_here_yet">此處尚無內容。</string>
+    <string name="feed_add_item">新增項目</string>
+    <string name="feed_add_note">新增筆記</string>
+    <!-- Used as %1$s in feed_delete_list_subitem_count when the list has no name -->
+    <string name="feed_this_list">此清單</string>
+    <string name="feed_list_type">清單類型</string>
+    <string name="feed_list_type_select_default">選擇新項目的預設類型：</string>
+    <!-- Entry type: a plain note -->
+    <string name="feed_type_note">筆記</string>
+    <!-- Entry type: a checklist item -->
+    <string name="feed_type_checkbox">核取方塊</string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_keep_as">維持為「%1$s」</string>
+    <!-- %1$s is an entry type, e.g. Note -->
+    <string name="feed_list_type_switch_to">切換為「%1$s」</string>
+    <string name="feed_delete_list_title">刪除清單？</string>
+    <!-- %1$s is the list name -->
+    <plurals name="feed_delete_list_subitem_count">
+        <item quantity="other">%1\\(s內含 \\%2\\)d 個子項目。</item>
+    </plurals>
+    <string name="feed_move_subitems">移動子項目</string>
+    <string name="feed_move_subitems_subtitle">刪除此清單前，請先將子項目移至其他清單。</string>
+    <!-- Name of the default notes list -->
+    <string name="feed_notes_to_self">個人備忘</string>
+    <string name="feed_delete_all_subitems">刪除所有子項目</string>
+    <string name="feed_delete_all_subitems_subtitle">移除此清單中的所有子項目。</string>
+    <string name="feed_emoji">表情符號</string>
+    <string name="feed_no_emoji">無表情符號</string>
+    <string name="feed_search_emojis">檢索表情符號</string>
+    <string name="feed_remove_checkbox">移除核取方塊</string>
+    <string name="feed_add_checkbox">新增核取方塊</string>
+    <string name="feed_convert_to_reminder">轉為提醒</string>
+    <string name="feed_open">開啟</string>
+    <!-- Header for completed items; %1$d is the count -->
+    <string name="feed_done_count">已完成 · %1$d</string>
+    <string name="feed_overdue">已逾期</string>
+    <!-- %1$s is a lowercase item type, e.g. reminder -->
+    <string name="feed_delete_kind">刪除%1$s</string>
+    <!-- Section header for the recording an item came from -->
+    <string name="feed_source_header">來源</string>
+    <!-- %1$s is a date and time -->
+    <string name="feed_due_at">期限：%1$s</string>
+    <!-- %1$s is the question the user asked -->
+    <string name="feed_answer_capture">問答摘錄↵\n問：%1$s</string>
+    <!-- %1$s is a contact name the message was sent to -->
+    <string name="feed_message_to">致 %1$s</string>
+    <!-- %1$s is a relative time, e.g. 5 min ago -->
+    <string name="feed_created">建立於 %1$s</string>
+    <string name="feed_title_placeholder">標題</string>
+    <!-- Label for the due date field -->
+    <string name="feed_due">期限</string>
+    <string name="feed_type_header">類型</string>
+    <string name="feed_lists_header">清單</string>
+    <string name="feed_notes_placeholder">備註⋯</string>
+    <string name="feed_timestamp">時間戳記</string>
+    <!-- Entry type: a reminder -->
+    <string name="feed_type_reminder">提醒</string>
+    <string name="feed_early_alert">預先提醒</string>
+    <!-- %1$s is a duration, e.g. 2h 30m -->
+    <string name="feed_lead_time_before">%1$s前</string>
+    <string name="feed_duration_hours_minutes">%1$d時%2$d分</string>
+    <string name="feed_duration_hours">%1$d時</string>
+    <string name="feed_duration_minutes">%1$d分</string>
+    <string name="feed_duration_seconds">%1$d秒</string>
+    <!-- %1$s is an uppercase relative time, e.g. 5 MIN AGO -->
+    <string name="feed_recorded_ago">錄製於 %1$s</string>
+    <!-- Fallback title for a recording -->
+    <string name="feed_index_recording">Index 錄音</string>
+    <string name="feed_all_notes">所有札記</string>
+    <string name="feed_no_matching_lists">查無相符清單。</string>
+    <string name="feed_no_lists_yet">尚無清單。</string>
+    <!-- Title of the section/screen listing questions the user asked Index -->
+    <string name="feed_you_asked">您的提問</string>
+    <string name="feed_no_matching_questions">查無相符提問。</string>
+    <string name="feed_no_questions_yet">尚無提問。向您的 Index 發問吧。</string>
+    <string name="feed_not_found">查無此項</string>
+    <string name="feed_item_gone">此項目已移除。</string>
+    <!-- Sort order label -->
+    <string name="feed_sort_newest">由新到舊</string>
+    <!-- Sort order label -->
+    <string name="feed_sort_oldest">由舊到新</string>
+    <!-- Sort order label: alphabetical -->
+    <string name="feed_sort_a_to_z">A-Z</string>
+    <!-- Sort order label: reverse alphabetical -->
+    <string name="feed_sort_z_to_a">Z-A</string>
+</resources>

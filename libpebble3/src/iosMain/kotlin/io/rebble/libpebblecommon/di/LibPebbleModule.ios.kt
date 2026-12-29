@@ -21,6 +21,8 @@ import io.rebble.libpebblecommon.connection.NotificationReplies
 import io.rebble.libpebblecommon.connection.endpointmanager.timeline.PlatformNotificationActionHandler
 import io.rebble.libpebblecommon.contacts.SystemContacts
 import io.rebble.libpebblecommon.chat.ChatPlatform
+import io.rebble.libpebblecommon.chat.ChatSource
+import io.rebble.libpebblecommon.chat.IMessageChatSource
 import io.rebble.libpebblecommon.chat.IosChatPlatform
 import io.rebble.libpebblecommon.chat.chatSupported
 import io.rebble.libpebblecommon.io.rebble.libpebblecommon.calls.IosLegacyPhoneReceiver
@@ -55,7 +57,7 @@ internal actual val platformModule: Module = module {
             CommonPhoneCapabilities + setOf(
                 ProtocolCapsFlag.SupportsNotificationFiltering,
                 ProtocolCapsFlag.SupportsImageFetch,
-            ) + if (chatSupported()) setOf(ProtocolCapsFlag.SupportsSendTextApp) else emptySet()
+            ) + if (chatSupported()) setOf(ProtocolCapsFlag.SupportsSendTextApp, ProtocolCapsFlag.SupportsChatHistory) else emptySet()
         )
     }
     single {
@@ -77,6 +79,7 @@ internal actual val platformModule: Module = module {
     singleOf(::OtherPebbleIosApps) bind OtherPebbleApps::class
     singleOf(::IosSystemContacts) bind SystemContacts::class
     singleOf(::IosChatPlatform) bind ChatPlatform::class
+    if (chatSupported()) singleOf(::IMessageChatSource) bind ChatSource::class
     singleOf(::IosLegacyPhoneReceiver) bind LegacyPhoneReceiver::class
     singleOf(::PhoneBatteryMonitor)
     singleOf(::PhoneSoundPlayer)

@@ -43,6 +43,9 @@ enum class BlobDatabase(
     HealthStats(10u),
     AppGlance(11u),
     WatchPrefs(12u, sendClear = false, supportsLegacyInsert = false),
+    Chats(13u),
+    ChatMessages(14u),
+    ChatNetworks(15u),
     Invalid(0xFFu),
     ;
     companion object {

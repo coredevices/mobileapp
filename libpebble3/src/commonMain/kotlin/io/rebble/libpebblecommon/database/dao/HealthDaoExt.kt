@@ -6,11 +6,17 @@ import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 
 private val logger = Logger.withTag("HealthDaoExt")
 
-/**
- * Inserts health data with priority based on step count. If data already exists for a timestamp,
- * only replaces it if the new data has more steps.
- */
-internal suspend fun HealthDao.insertHealthDataWithPriority(data: List<HealthDataEntity>) {
+/** Keeps the movement data with more steps, and the blood oxygen sample with the better signal quality. */
+internal fun HealthDataEntity.mergeMinute(incoming: HealthDataEntity): HealthDataEntity {
+    val movement = if (incoming.steps > steps) incoming else this
+    val oxygen = if (incoming.spo2Percent != null &&
+        (spo2Percent == null || (incoming.spo2Quality ?: -1) > (spo2Quality ?: -1))
+    ) incoming else this
+    if (movement === oxygen) return movement
+    return movement.copy(spo2Percent = oxygen.spo2Percent, spo2Quality = oxygen.spo2Quality)
+}
+
+internal suspend fun HealthDao.mergeHealthData(data: List<HealthDataEntity>) {
     var inserted = 0
     var skipped = 0
     var replaced = 0
@@ -20,30 +26,22 @@ internal suspend fun HealthDao.insertHealthDataWithPriority(data: List<HealthDat
         if (existing == null) {
             insertHealthData(listOf(newData))
             inserted++
-        } else if (newData.steps > existing.steps) {
-            logger.d {
-                "Replacing data at timestamp ${newData.timestamp}: ${existing.steps} steps -> ${newData.steps} steps (gained ${newData.steps - existing.steps} steps)"
-            }
-            insertHealthData(listOf(newData))
-            replaced++
-        } else if (newData.steps < existing.steps) {
-            logger.d {
-                "Skipping data at timestamp ${newData.timestamp}: existing ${existing.steps} steps > new ${newData.steps} steps"
-            }
-            skipped++
         } else {
-            logger.d {
-                "Skipping duplicate data at timestamp ${newData.timestamp}: both have ${newData.steps} steps"
+            val merged = existing.mergeMinute(newData)
+            if (merged == existing) {
+                skipped++
+            } else {
+                insertHealthData(listOf(merged))
+                replaced++
             }
-            skipped++
         }
     }
 
     val summary = buildString {
         append("Health data insert complete: ")
         if (inserted > 0) append("$inserted new, ")
-        if (replaced > 0) append("$replaced replaced (higher steps), ")
-        if (skipped > 0) append("$skipped skipped (lower/equal steps)")
+        if (replaced > 0) append("$replaced replaced (higher steps or better oxygen sample), ")
+        if (skipped > 0) append("$skipped unchanged")
     }
     logger.d { summary }
 }
