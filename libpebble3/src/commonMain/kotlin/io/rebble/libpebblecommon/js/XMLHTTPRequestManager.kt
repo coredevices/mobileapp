@@ -190,7 +190,9 @@ internal class XMLHTTPRequestManager(
         }
 
         fun setRequestHeader(header: String, value: Any) {
-            headers[header] = value
+            // Ktor skips Content-Type by exact name before adding it separately for OkHttp.
+            val name = if (header.equals(HttpHeaders.ContentType, ignoreCase = true)) HttpHeaders.ContentType else header
+            headers[name] = value
         }
 
         /**
