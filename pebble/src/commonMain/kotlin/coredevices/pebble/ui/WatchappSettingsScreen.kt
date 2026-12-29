@@ -412,6 +412,8 @@ fun WatchappSettingsScreen(
                         modifier = Modifier.fillMaxSize().padding(paddingValues),
                         navigator = navigator,
                         platformWebViewParams = platformParams,
+                        // On iOS the WebView retains the bridge, so the bridge must let go of the WebView.
+                        onDispose = { _ -> bridge.attach {} },
                         factory = { webViewFactory(it, webViewUuid, bridge, mayLoad, pageNetwork) }
                     )
                 }
