@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.connection
 
 import io.rebble.libpebblecommon.chat.Chat
+import io.rebble.libpebblecommon.chat.ChatHistory
 import io.rebble.libpebblecommon.chat.ChatManager
 import androidx.paging.PagingSource
 import co.touchlab.kermit.Logger
@@ -27,6 +28,7 @@ import io.rebble.libpebblecommon.database.dao.ChannelAndCount
 import io.rebble.libpebblecommon.database.dao.ContactWithCount
 import io.rebble.libpebblecommon.database.dao.DailyMovementAggregate
 import io.rebble.libpebblecommon.database.dao.HealthAggregates
+import io.rebble.libpebblecommon.database.dao.SpO2Reading
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.VibePatternDao
 import io.rebble.libpebblecommon.database.dao.WatchPreference
@@ -181,6 +183,10 @@ public data class LatestHeartRate internal constructor(
 
 public interface HealthDataApi {
     public suspend fun getLatestTimestamp(): Long?
+
+    /** Accepted blood oxygen samples ordered by time, from start (inclusive) to end (exclusive) in epoch seconds. */
+    public suspend fun getSpO2Readings(start: Long, end: Long): List<SpO2Reading>
+
     public suspend fun getHealthDataAfter(afterTimestamp: Long): List<HealthDataEntity>
     public suspend fun getOverlayEntriesAfter(afterTimestamp: Long, types: List<Int>): List<OverlayDataEntity>
 
@@ -581,6 +587,7 @@ public class LibPebble3 internal constructor(
     private val notificationReplies: NotificationReplies,
     private val respectDoNotDisturbMigrator: RespectDoNotDisturbMigrator,
     private val chatManager: ChatManager,
+    private val chatHistory: ChatHistory,
 ) : LibPebble, Scanning by scanning, RequestSync by webSyncManager, LockerApi by locker,
     NotificationApps by notificationApi, Calendar by phoneCalendarSyncer,
     OtherPebbleApps by otherPebbleApps, PKJSToken by jsTokenUtil, Watches by watchManager,
@@ -624,6 +631,7 @@ public class LibPebble3 internal constructor(
         locker.init(this)
         lockerPluginLoader.init()
         chatManager.init()
+        chatHistory.init()
 
         performPlatformSpecificInit()
     }

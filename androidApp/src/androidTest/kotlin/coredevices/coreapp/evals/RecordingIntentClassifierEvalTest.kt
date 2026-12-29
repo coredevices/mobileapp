@@ -74,6 +74,12 @@ private val DEFAULT_TOOLS = listOf(
     integration("messages", "send_message" to "Sends a text message to a contact"),
 )
 
+private val CODING_TOOLS = DEFAULT_TOOLS + integration(
+    "coding",
+    "list_workspaces" to "Lists the user's coding agent workspaces",
+    "create_task" to "Starts a coding agent task in a workspace with a prompt",
+)
+
 private val WEATHER_TOOLS = DEFAULT_TOOLS + integration(
     "weather",
     "get_forecast" to "Gets the current weather and forecast for a location",
@@ -112,10 +118,17 @@ val INTENT_EVAL_CASES = listOf(
     IntentEvalCase("Set an alarm for 7:50 a.m.", RecordingIntent.ToolQuestion),
     IntentEvalCase("Text Eric that we need raw shrimp.", RecordingIntent.ToolQuestion),
     IntentEvalCase("Text Eric yes, like a pirate: R or ahoy matey", RecordingIntent.ToolQuestion),
+    IntentEvalCase(
+        "Start a new coding session in general. My phone keeps turning on auto-rotate. How do I stop it?",
+        RecordingIntent.ToolQuestion,
+        CODING_TOOLS,
+    ),
+    IntentEvalCase("Text Eric: how tall is the Eiffel Tower?", RecordingIntent.ToolQuestion),
 
     IntentEvalCase("What's the weather in New York right now?", RecordingIntent.SearchQuestion),
     IntentEvalCase("Who won the Warriors game last night?", RecordingIntent.SearchQuestion),
     IntentEvalCase("How tall is the Eiffel Tower?", RecordingIntent.SearchQuestion),
+    IntentEvalCase("How tall is the Eiffel Tower?", RecordingIntent.SearchQuestion, CODING_TOOLS),
     IntentEvalCase("What's the price of Bitcoin?", RecordingIntent.SearchQuestion),
     IntentEvalCase("What's the latest news about the Mars mission?", RecordingIntent.SearchQuestion),
     IntentEvalCase("Who won the Warriors game last night?", RecordingIntent.SearchQuestion, emptyList()),

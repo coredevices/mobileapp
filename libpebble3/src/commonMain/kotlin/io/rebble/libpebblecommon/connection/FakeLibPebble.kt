@@ -25,6 +25,7 @@ import io.rebble.libpebblecommon.database.dao.ChannelAndCount
 import io.rebble.libpebblecommon.database.dao.ContactWithCount
 import io.rebble.libpebblecommon.database.dao.DailyMovementAggregate
 import io.rebble.libpebblecommon.database.dao.HealthAggregates
+import io.rebble.libpebblecommon.database.dao.SpO2Reading
 import io.rebble.libpebblecommon.database.dao.WatchPreference
 import io.rebble.libpebblecommon.database.entity.AppDataUsageEntity
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
@@ -629,6 +630,8 @@ public class FakeLibPebble : LibPebble {
     ): ActionResult = ActionResult.error(PluginErrors.PLUGIN_UNAVAILABLE, "fake")
 
     override suspend fun getLatestTimestamp(): Long? = 0
+
+    override suspend fun getSpO2Readings(start: Long, end: Long): List<SpO2Reading> = emptyList()
 
     override suspend fun getHealthDataAfter(afterTimestamp: Long): List<HealthDataEntity> = emptyList()
 

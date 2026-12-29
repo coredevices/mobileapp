@@ -4,12 +4,18 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import io.rebble.libpebblecommon.database.entity.HealthDataEntity
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface HealthDao {
+    @Transaction
+    suspend fun insertHealthDataWithPriority(data: List<HealthDataEntity>) {
+        mergeHealthData(data)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHealthData(data: List<HealthDataEntity>)
 
@@ -42,6 +48,15 @@ internal interface HealthDao {
 
     @Query("SELECT AVG(steps) FROM health_data WHERE timestamp >= :start AND timestamp <= :end")
     suspend fun getAverageSteps(start: Long, end: Long): Double?
+
+    // Firmware HeartRateQuality grades 5–7 are Acceptable, Good and Excellent.
+    @Query("""
+        SELECT timestamp, spo2Percent FROM health_data
+        WHERE timestamp >= :start AND timestamp < :end
+          AND spo2Percent BETWEEN 1 AND 100 AND spo2Quality BETWEEN 5 AND 7
+        ORDER BY timestamp
+    """)
+    suspend fun getSpO2Readings(start: Long, end: Long): List<SpO2Reading>
 
     @Query("SELECT AVG(heartRate) FROM health_data WHERE timestamp >= :start AND timestamp < :end AND heartRate > 0")
     suspend fun getAverageHeartRate(start: Long, end: Long): Double?
@@ -164,3 +179,5 @@ internal data class HRZoneCount(
     val heartRateZone: Int,
     val minutes: Long,
 )
+
+public data class SpO2Reading(val timestamp: Long, val spo2Percent: Int)

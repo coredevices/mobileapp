@@ -383,6 +383,7 @@ public enum class ProtocolCapsFlag(public val value: Int) {
     SupportsAppPermissions(27),
     SupportsMultipleLanguagePacks(28),
     SupportsWeatherDbSizedRecords(29),
+    SupportsChatHistory(32),
     ;
 
     public companion object {

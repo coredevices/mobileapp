@@ -83,6 +83,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
 import coreapp.util.generated.resources.back
+import coredevices.coreapp.ui.navigation.ChangelogPage
+import coredevices.coreapp.ui.navigation.rememberChangelogUrl
 import coredevices.pebble.rememberWatches
 import coredevices.pebble.ui.TopBarIconButtonWithToolTip
 import coredevices.pebble.ui.toImageBitmap
@@ -609,12 +611,13 @@ fun BugReportScreen(
                     text = stringResource(Res.string.bug_report_how_to),
                     primaryColor = false,
                 )
+                val changelogUrl = rememberChangelogUrl(ChangelogPage.MobileApp)
                 Text(
                     stringResource(Res.string.bug_report_changelog_hint),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(8.dp).clickable {
                         scope.launch {
-                            platform.openUrl("https://ndocs.repebble.com/changelog")
+                            platform.openUrl(changelogUrl)
                         }
                     },
                     fontSize = 14.sp,

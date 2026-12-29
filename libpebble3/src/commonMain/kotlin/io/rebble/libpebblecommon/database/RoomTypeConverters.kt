@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.database.entity.BaseAction
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.database.entity.ChannelGroup
+import io.rebble.libpebblecommon.database.entity.ChatPhoto
 import io.rebble.libpebblecommon.database.entity.CompanionApp
 import io.rebble.libpebblecommon.database.entity.LockerEntryPlatform
 import io.rebble.libpebblecommon.metadata.WatchColor
@@ -179,6 +180,12 @@ public class RoomTypeConverters {
     internal fun StringListToString(list: List<String>): String {
         return json.encodeToString(list)
     }
+
+    @TypeConverter
+    internal fun StringToChatPhotoList(value: String): List<ChatPhoto> = json.decodeFromString(value)
+
+    @TypeConverter
+    internal fun ChatPhotoListToString(list: List<ChatPhoto>): String = json.encodeToString(list)
 
     @TypeConverter
     internal fun StringToCapabilitySet(value: String): Set<ProtocolCapsFlag> {

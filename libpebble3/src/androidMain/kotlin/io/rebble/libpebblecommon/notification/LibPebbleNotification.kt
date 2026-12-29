@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.io.rebble.libpebblecommon.notification
 import android.app.Notification.WearableExtender
 import android.service.notification.StatusBarNotification
 import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.chat.ChatLink
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.SystemAppIDs.ANDROID_NOTIFICATIONS_UUID
 import io.rebble.libpebblecommon.database.asMillisecond
@@ -50,6 +51,7 @@ internal data class LibPebbleNotification(
      */
     val messageKey: String? = null,
     val silent: Boolean = false,
+    val chatLink: ChatLink? = null,
 ) {
     fun displayDataEquals(other: LibPebbleNotification): Boolean {
         return packageName == other.packageName &&
@@ -120,7 +122,8 @@ internal data class LibPebbleNotification(
     }
 
     fun toTimelineNotification(
-        userCannedResponses: List<String> = emptyList(),
+        userCannedResponses: List<String>,
+        strings: LibPebbleStrings,
     ): TimelineNotification = buildTimelineNotification(
         timestamp = timestamp,
         parentId = ANDROID_NOTIFICATIONS_UUID,
@@ -154,7 +157,10 @@ internal data class LibPebbleNotification(
             tinyIcon { icon }
         }
         actions {
-            actions.forEach { action ->
+            // After the replies, before the rest.
+            val openChatIndex = actions.indexOfLast { it.type == ActionType.Dismiss || it.type == ActionType.Reply } + 1
+            actions.forEachIndexed { index, action ->
+                if (index == openChatIndex) chatLink?.let { openChat(it.chatId, strings.actionOpenChat) }
                 action(action.type.toProtocolType()) {
                     attributes {
                         title { action.title }
@@ -167,6 +173,7 @@ internal data class LibPebbleNotification(
                     }
                 }
             }
+            if (openChatIndex == actions.size) chatLink?.let { openChat(it.chatId, strings.actionOpenChat) }
         }
     }
 }

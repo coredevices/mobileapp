@@ -60,6 +60,12 @@ import coreapp.pebble.generated.resources.health_previous
 import coreapp.pebble.generated.resources.health_typical
 import coreapp.pebble.generated.resources.health_today
 import coreapp.pebble.generated.resources.health_average
+import coreapp.pebble.generated.resources.health_spo2
+import coreapp.pebble.generated.resources.health_spo2_hint
+import coreapp.pebble.generated.resources.health_spo2_latest
+import coreapp.pebble.generated.resources.health_spo2_none
+import coreapp.pebble.generated.resources.health_spo2_off
+import coreapp.pebble.generated.resources.health_spo2_range
 import coreapp.pebble.generated.resources.health_total
 import coreapp.pebble.generated.resources.health_at_time
 import coreapp.pebble.generated.resources.health_daily_avg_at
@@ -105,6 +111,8 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
     val hr by vm.heartRate.collectAsState()
     val dl by vm.dateLabel.collectAsState()
     val imperial by vm.imperialUnits.collectAsState()
+    val hasSpO2Watch by vm.hasSpO2Watch.collectAsState()
+    val spo2Enabled by vm.spo2Enabled.collectAsState()
     val hasHrmWatch by vm.hasHrmWatch.collectAsState()
 
     LaunchedEffect(Unit) {
@@ -138,6 +146,9 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
             ActivityCard(act, vm.selectedTimeRange, imperial, selections.activity)
             SleepCard(slp, vm.selectedTimeRange, selections)
             if (hasHrmWatch) HeartRateCard(hr, vm.selectedTimeRange, selections)
+            vm.oxygen?.let { state ->
+                if (state.summary != null || (hasSpO2Watch && spo2Enabled)) OxygenCard(state, spo2Enabled)
+            }
             TextButton(
                 onClick = {
                     nav.navigateTo(
@@ -398,6 +409,35 @@ private fun HeartRateCard(st: HeartRateUiState, range: HealthTimeRange, selectio
             }
             if (st.zoneMinutes.isNotEmpty()) HRZoneBar(st.zoneMinutes)
         }
+    }
+}
+
+@Composable
+private fun OxygenCard(state: OxygenState, enabled: Boolean) {
+    val scrub = rememberScrubState()
+    val index = scrub.scrubIndex?.takeIf { it in state.buckets.indices }
+    val selected = if (index == null) state.summary else state.buckets.getOrNull(index)
+    val title = stringResource(Res.string.health_spo2)
+    val header = Color(0xFF006C78)
+    HealthCard(Color(0xFF005563)) {
+        if (state.summary == null) {
+            ChartPlaceholder(
+                title,
+                stringResource(Res.string.health_spo2_none) + "\n" + stringResource(Res.string.health_spo2_hint),
+            )
+            return@HealthCard
+        }
+        CardHeader(
+            color = header,
+            cardName = if (enabled) title else stringResource(Res.string.health_spo2_off),
+            label = listOfNotNull(stringResource(Res.string.health_average), index?.let { state.labels[it] }).joinToString(" · "),
+            mainValue = selected?.let { "${it.average}%" } ?: "—",
+            secondLabel = stringResource(Res.string.health_spo2_range),
+            secondValue = selected?.let { if (it.low == it.high) "${it.low}%" else "${it.low}–${it.high}%" } ?: "—",
+            subtitle = if (selected == null) stringResource(Res.string.health_spo2_none) else
+                stringResource(Res.string.health_spo2_latest, "${selected.latest}%", selected.latestTime),
+        )
+        OxygenChart(state, scrub)
     }
 }
 
