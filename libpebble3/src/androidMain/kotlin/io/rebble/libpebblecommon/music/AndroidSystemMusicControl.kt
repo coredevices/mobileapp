@@ -56,6 +56,17 @@ private data class PlaybackStatusWithControls(
     val controller: MediaController,
 )
 
+private fun PlaybackStatusWithControls.sendCommand(
+    keyCode: Int,
+    transportCommand: MediaController.TransportControls.() -> Unit,
+) {
+    if (controller.packageName in IGNORES_TRANSPORT_CONTROLS_PACKAGES) {
+        controller.dispatchMediaKey(keyCode)
+    } else {
+        transportControls.transportCommand()
+    }
+}
+
 private const val SEEK_INTERVAL_MS = 15_000L
 
 internal enum class SkipBehaviour(val seeksWithinTrack: Boolean) {
@@ -77,6 +88,9 @@ private val ALWAYS_SEEK_PACKAGES = setOf("com.audible.application")
 
 /** Players that expose no usable transport actions but respond to media buttons. */
 private val MEDIA_KEY_PACKAGES = setOf("com.overdrive.mobile.android.libby")
+
+/** Players that ignore other apps' transport controls but respond to media buttons. */
+private val IGNORES_TRANSPORT_CONTROLS_PACKAGES = setOf("com.apple.android.music")
 
 /**
  * What next/previous should do for a player advertising [actions]: change track where the player
@@ -101,6 +115,7 @@ internal fun skipBehaviour(
     val canSeekTo = actions and PlaybackState.ACTION_SEEK_TO != 0L
     return when {
         !watchConfig.musicSeekWhenAvailable -> SkipBehaviour.Skip
+        packageName in IGNORES_TRANSPORT_CONTROLS_PACKAGES -> SkipBehaviour.Skip
         canSeekTo && packageName in ALWAYS_SEEK_PACKAGES -> SkipBehaviour.SeekTo
         packageName in MEDIA_KEY_PACKAGES -> SkipBehaviour.MediaKey
         actions and skipActions != 0L -> SkipBehaviour.Skip
@@ -345,7 +360,7 @@ internal class AndroidSystemMusicControl(
 
     override fun play() {
         logger.d { "Playing media" }
-        targetSession.value?.transportControls?.play() ?: run {
+        targetSession.value?.sendCommand(KeyEvent.KEYCODE_MEDIA_PLAY) { play() } ?: run {
             // Fallback to audio manager if no session is available
             logger.w { "No active media session found, falling back to AudioManager for play" }
             audioManager.dispatchMediaKeyEvent(
@@ -359,7 +374,7 @@ internal class AndroidSystemMusicControl(
 
     override fun pause() {
         logger.d { "Pausing playback" }
-        targetSession.value?.transportControls?.pause()
+        targetSession.value?.sendCommand(KeyEvent.KEYCODE_MEDIA_PAUSE) { pause() }
     }
 
     override fun playPause() {
@@ -391,7 +406,11 @@ internal class AndroidSystemMusicControl(
             )
         ) {
             SkipBehaviour.Skip ->
-                if (forward) controls.skipToNext() else controls.skipToPrevious()
+                if (forward) {
+                    session.sendCommand(KeyEvent.KEYCODE_MEDIA_NEXT) { skipToNext() }
+                } else {
+                    session.sendCommand(KeyEvent.KEYCODE_MEDIA_PREVIOUS) { skipToPrevious() }
+                }
 
             SkipBehaviour.MediaKey -> session.controller.dispatchMediaKey(
                 if (forward) KeyEvent.KEYCODE_MEDIA_NEXT else KeyEvent.KEYCODE_MEDIA_PREVIOUS
@@ -455,8 +474,9 @@ internal class AndroidSystemMusicControl(
 }
 
 private fun MediaController.dispatchMediaKey(keyCode: Int) {
-    dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-    dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    val now = SystemClock.uptimeMillis()
+    dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+    dispatchMediaButtonEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
 }
 
 private val ALBUM_ART_BITMAP_KEYS = listOf(

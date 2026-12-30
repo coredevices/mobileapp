@@ -72,6 +72,13 @@ class SkipBehaviourTest {
     }
 
     @Test
+    fun `apple music always skips`() {
+        val actions = ACTION_FAST_FORWARD or ACTION_REWIND or ACTION_SEEK_TO
+        assertEquals(SkipBehaviour.Skip, skipBehaviour(actions, forward = true, enabled, APPLE_MUSIC))
+        assertEquals(SkipBehaviour.Skip, skipBehaviour(actions, forward = false, enabled, APPLE_MUSIC))
+    }
+
+    @Test
     fun `preference off always skips`() {
         val actions = ACTION_FAST_FORWARD or ACTION_REWIND or ACTION_SEEK_TO
         assertEquals(SkipBehaviour.Skip, skipBehaviour(actions, forward = true, disabled, SPOTIFY))
@@ -82,6 +89,7 @@ class SkipBehaviourTest {
     private companion object {
         const val SPOTIFY = "com.spotify.music"
         const val LIBBY = "com.overdrive.mobile.android.libby"
+        const val APPLE_MUSIC = "com.apple.android.music"
         const val AUDIBLE = "com.audible.application"
     }
 }
