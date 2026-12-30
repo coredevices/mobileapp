@@ -73,6 +73,7 @@ import coreapp.pebble.generated.resources.settings_color_select_desc
 import coreapp.pebble.generated.resources.settings_color_tab_grid
 import coreapp.pebble.generated.resources.settings_color_tab_list
 import coreapp.pebble.generated.resources.settings_default
+import coreapp.pebble.generated.resources.settings_default_value
 import coreapp.pebble.generated.resources.settings_prefs_reset
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.cancel
@@ -257,6 +258,7 @@ private fun ColumnScope.ColorList(
 fun SelectColorOrNone(
     currentColorName: String?,
     onChangeColor: (TimelineColor?) -> Unit,
+    defaultColor: TimelineColor? = null,
     availableColors: List<TimelineColor>? = null,
     defaultToListTab: Boolean = false,
 ) {
@@ -270,7 +272,7 @@ fun SelectColorOrNone(
             onDismissWithoutResult = {
                 showColorChooser = false
             },
-            selectedColorName = currentColorName,
+            selectedColorName = currentColorName ?: defaultColor?.name,
             availableColors = availableColors,
             defaultToListTab = defaultToListTab,
         )
@@ -282,12 +284,19 @@ fun SelectColorOrNone(
         supportingContent = {
             val surfaceColor = MaterialTheme.colorScheme.surface
             val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-            val color = remember(currentColorName) { TimelineColor.findByName(currentColorName) }
-            val bgColor = remember(color, surfaceColor) {
-                color?.argbColor()?.let { Color(it) } ?: surfaceColor
+            val selectedColor = remember(currentColorName) { TimelineColor.findByName(currentColorName) }
+            val effectiveColor = selectedColor ?: defaultColor
+            val bgColor = remember(effectiveColor, surfaceColor) {
+                effectiveColor?.argbColor()?.let { Color(it) } ?: surfaceColor
             }
-            val textColor =
-                remember(color, onSurfaceColor) { color?.toHsvColor()?.textColor ?: onSurfaceColor }
+            val textColor = remember(effectiveColor, onSurfaceColor) {
+                effectiveColor?.toHsvColor()?.textColor ?: onSurfaceColor
+            }
+            val label = when {
+                selectedColor != null -> selectedColor.displayName
+                defaultColor != null -> stringResource(Res.string.settings_default_value, defaultColor.displayName)
+                else -> stringResource(Res.string.settings_default)
+            }
             Box(modifier = Modifier.padding(4.dp)) {
                 Box(
                     modifier = Modifier
@@ -295,7 +304,7 @@ fun SelectColorOrNone(
                         .background(bgColor, shape = RoundedCornerShape(8.dp))
                 ) {
                     Text(
-                        text = color?.displayName ?: stringResource(Res.string.settings_default),
+                        text = label,
                         color = textColor,
                         modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp),
                     )

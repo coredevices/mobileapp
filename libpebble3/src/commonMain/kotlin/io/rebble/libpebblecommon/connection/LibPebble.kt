@@ -57,6 +57,7 @@ import io.rebble.libpebblecommon.notification.NotificationApi
 import io.rebble.libpebblecommon.notification.NotificationListenerConnection
 import io.rebble.libpebblecommon.notification.RespectDoNotDisturbMigrator
 import io.rebble.libpebblecommon.notification.VibePattern
+import io.rebble.libpebblecommon.timeline.TimelineColor
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.performPlatformSpecificInit
 import io.rebble.libpebblecommon.plugin.LockerPluginLoader
@@ -516,6 +517,9 @@ public interface NotificationApps {
     public fun notificationRulesForApp(packageName: String): Flow<List<NotificationRuleEntity>>
     public fun upsertNotificationRule(rule: NotificationRuleEntity)
     public fun deleteNotificationRule(rule: NotificationRuleEntity)
+
+    /** Predefined notification color for known apps, or null if the watch fallback is used. */
+    public fun defaultColorForApp(packageName: String): TimelineColor?
 
     /** Will only return a value on Android */
     public suspend fun getAppIcon(packageName: String): PebbleBitmap?

@@ -17,6 +17,7 @@ import io.rebble.libpebblecommon.database.entity.NotificationEntity
 import io.rebble.libpebblecommon.database.entity.VibePatternEntity
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import io.rebble.libpebblecommon.image.PebbleBitmap
+import io.rebble.libpebblecommon.timeline.TimelineColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -155,6 +156,9 @@ internal class NotificationApi(
         }
     }
 
+    override fun defaultColorForApp(packageName: String): TimelineColor? =
+        defaultNotificationColorFor(packageName)
+
     override suspend fun getAppIcon(packageName: String): PebbleBitmap? {
         return withContext(Dispatchers.IO) {
             iconFor(packageName, appContext)
@@ -194,3 +198,5 @@ internal class NotificationApi(
 }
 
 internal expect fun iconFor(packageName: String, appContext: AppContext): PebbleBitmap?
+
+internal expect fun defaultNotificationColorFor(packageName: String): TimelineColor?
