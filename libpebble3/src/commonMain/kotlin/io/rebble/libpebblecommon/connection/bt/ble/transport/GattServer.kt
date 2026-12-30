@@ -25,8 +25,8 @@ internal enum class SendResult {
 }
 
 internal expect class GattServer {
-    suspend fun addServices()
-    suspend fun removeServices()
+    /** [readdExisting] removes and re-adds services which are already present, to send a service-changed. */
+    suspend fun addServices(readdExisting: Boolean = false)
     suspend fun closeServer()
     val characteristicReadRequest: Flow<ServerCharacteristicReadRequest>
 
@@ -154,8 +154,7 @@ internal class GattServerManager(
             logger.d("re-publishing services after PPoG init timeout")
             // Called from the connection scope, which can be cancelled mid-republish.
             servicesAdded = false
-            gs.removeServices()
-            gs.addServices()
+            gs.addServices(readdExisting = true)
             servicesAdded = true
         }
     }

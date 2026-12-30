@@ -132,8 +132,9 @@ internal actual class GattServer(
         (registeredServices[serviceUuid]?.characteristics as? List<CBMutableCharacteristic>)
             ?.firstOrNull { it.UUID.asUuid() == characteristicUuid }
 
-    actual suspend fun addServices() {
+    actual suspend fun addServices(readdExisting: Boolean) {
         addServicesMutex.withLock {
+            val readd = readdExisting || wasRestoredFromKilledState
             logger.d("addServices: waiting for power on${if (wasRestoredFromKilledState) " (restored from killed state)" else ""}")
             peripheralManagerState.first { it == CBManagerStatePoweredOn }
             addService(
@@ -152,6 +153,7 @@ internal actual class GattServer(
                         permissions = CBAttributePermissionsWriteable// CBAttributePermissionsWriteEncryptionRequired,
                     ),
                 ),
+                readd,
             )
             addService(
                 FAKE_SERVICE_UUID,
@@ -163,6 +165,7 @@ internal actual class GattServer(
                         permissions = CBAttributePermissionsReadable, //CBAttributePermissionsReadEncryptionRequired,
                     ),
                 ),
+                readd,
             )
             // Removed only after re-adding: the watch won't resubscribe to a service which reuses the
             // handles of one it already knows.
@@ -178,16 +181,17 @@ internal actual class GattServer(
     private suspend fun addService(
         serviceUuid: Uuid,
         characteristics: List<CBMutableCharacteristic>,
+        readdExisting: Boolean,
     ) {
         if (findCharacteristic(serviceUuid, characteristics.first().UUID.asUuid()) != null) {
-            if (!wasRestoredFromKilledState) {
+            if (!readdExisting) {
                 logger.d { "service $serviceUuid already present!" }
                 return
             }
-            // App was killed and relaunched. Remove and re-add the service to send a
-            // service-changed indication to the connected watch, prompting it to redo
-            // service discovery and re-establish the PPoG session.
-            logger.d { "service $serviceUuid present from state restoration — re-adding to trigger service-changed indication" }
+            // Sends a service-changed indication to the connected watch, prompting it to redo service
+            // discovery and re-establish the PPoG session. One service at a time: if they are all
+            // removed first they can get the same handles back, and the watch won't resubscribe.
+            logger.d { "service $serviceUuid already present — re-adding to trigger service-changed indication" }
             peripheralManager.removeService(registeredServices[serviceUuid]!!)
             registeredServices.remove(serviceUuid)
         }
@@ -199,16 +203,6 @@ internal actual class GattServer(
             registeredServices[serviceUuid] = service
         }.first { it.uuid == serviceUuid }
         logger.d("/addService: $serviceUuid")
-    }
-
-    actual suspend fun removeServices() {
-        addServicesMutex.withLock {
-            logger.d("removeServices")
-            registeredServices.values.forEach { service ->
-                peripheralManager.removeService(service)
-            }
-            registeredServices.clear()
-        }
     }
 
     actual suspend fun closeServer() {

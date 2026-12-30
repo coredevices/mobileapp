@@ -224,15 +224,6 @@ internal actual class GattServer(
 
 //    actual val connectionState = callback.connectionState.filterNotNull()
 
-    actual suspend fun removeServices() {
-        logger.d("removeServices")
-        try {
-            server.clearServices()
-        } catch (e: SecurityException) {
-            logger.d("error clearing gatt services", e)
-        }
-    }
-
     actual suspend fun closeServer() {
         try {
             server.clearServices()
@@ -246,7 +237,7 @@ internal actual class GattServer(
         }
     }
 
-    actual suspend fun addServices() {
+    actual suspend fun addServices(readdExisting: Boolean) {
         logger.d("addServices")
         addService(
             PPOGATT_DEVICE_SERVICE_UUID_SERVER, listOf(
