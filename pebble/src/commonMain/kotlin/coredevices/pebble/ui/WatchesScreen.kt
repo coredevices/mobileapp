@@ -497,10 +497,15 @@ fun WatchesScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                         },
                         icon = { Icon(Icons.Default.Watch, contentDescription = stringResource(Res.string.watches_watch)) },
                         text = {
-                            FabMenuItemLabel(
-                                text = stringResource(Res.string.watches_add_watch),
-                                onInfoClick = { fabInfoDialog = FabInfo.Watch },
-                            )
+                            val label = stringResource(Res.string.watches_add_watch)
+                            if (pebbleFeatures.supportsBtClassic()) {
+                                FabMenuItemLabel(
+                                    text = label,
+                                    onInfoClick = { fabInfoDialog = FabInfo.Watch },
+                                )
+                            } else {
+                                Text(label)
+                            }
                         },
                     )
                     FloatingActionButtonMenuItem(
