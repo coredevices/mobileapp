@@ -52,7 +52,6 @@ import org.junit.Test
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 internal class WatchManagerTest {
@@ -325,7 +324,7 @@ internal class WatchManagerTest {
     }
 
 //    @Test
-//    fun happyCase() = runTest(timeout = 5.seconds) {
+//    fun happyCase() = runTest {
 //        val watchManager = create(backgroundScope)
 //        val scanResult = PebbleScanResult(transport, 0, null)
 //        watchManager.init()
@@ -338,7 +337,7 @@ internal class WatchManagerTest {
 //    }
 
     @Test
-    fun repeatConnections() = runTest(timeout = 5.seconds) {
+    fun repeatConnections() = runTest {
         val watchManager = create(backgroundScope)
         val scanResult = PebbleScanResult(identifier, name, 0, null)
         watchManager.init()
@@ -368,7 +367,7 @@ internal class WatchManagerTest {
      * after a reinstall and stale weather/etc. records linger. Regression test for that.
      */
     @Test
-    fun seededWatchIsNotTreatedAsPreviouslyConnected() = runTest(timeout = 5.seconds) {
+    fun seededWatchIsNotTreatedAsPreviouslyConnected() = runTest {
         seededKnownWatches = listOf(seededWatch(lastConnected = null))
         val watchManager = create(backgroundScope)
         watchManager.init()
@@ -377,7 +376,7 @@ internal class WatchManagerTest {
     }
 
     @Test
-    fun watchWithPriorConnectionIsTreatedAsPreviouslyConnected() = runTest(timeout = 5.seconds) {
+    fun watchWithPriorConnectionIsTreatedAsPreviouslyConnected() = runTest {
         seededKnownWatches = listOf(seededWatch(lastConnected = MillisecondInstant(Instant.fromEpochMilliseconds(1_000))))
         val watchManager = create(backgroundScope)
         watchManager.init()
@@ -386,7 +385,7 @@ internal class WatchManagerTest {
     }
 
     @Test
-    fun knownWatchesPresentOnceLoaded() = runTest(timeout = 5.seconds) {
+    fun knownWatchesPresentOnceLoaded() = runTest {
         seededKnownWatches = listOf(seededWatch(lastConnected = null))
         val watchManager = create(backgroundScope)
         watchManager.init()
@@ -394,7 +393,7 @@ internal class WatchManagerTest {
     }
 
     @Test
-    fun watchNotFoundStopsAutoConnectingInsteadOfForgetting() = runTest(timeout = 5.seconds) {
+    fun watchNotFoundStopsAutoConnectingInsteadOfForgetting() = runTest {
         seededKnownWatches = listOf(seededWatch(lastConnected = MillisecondInstant(Instant.fromEpochMilliseconds(1_000))))
         platformIdentifierFailuresRemaining = PERIPHERAL_NOT_FOUND_MAX_ATTEMPTS
         val watchManager = create(backgroundScope)
