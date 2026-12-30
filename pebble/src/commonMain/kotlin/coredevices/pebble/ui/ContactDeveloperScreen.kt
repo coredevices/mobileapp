@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +108,7 @@ fun ContactDeveloperScreen(
         .collectAsState(Firebase.auth.currentUser != null)
 
     var showSignInDialog by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
+    var message by rememberSaveable { mutableStateOf("") }
     var attachments by remember { mutableStateOf<List<ContactAttachment>>(emptyList()) }
     var sending by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }

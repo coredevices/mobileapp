@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -187,16 +188,16 @@ fun BugReportScreen(
         }
         val watches = loadedWatches ?: if (watchesTimedOut) emptyList() else return@Box
         // Default to an Index bug report when there are no watches stored in libpebble.
-        var isWatch by remember { mutableStateOf(pebble && watches.isNotEmpty()) }
+        var isWatch by rememberSaveable { mutableStateOf(pebble && watches.isNotEmpty()) }
         val coreConfigFlow: CoreConfigFlow = koinInject()
         val coreConfig by coreConfigFlow.flow.collectAsState()
         val bugReportProcessor = koinInject<BugReportProcessor>()
         val nextBugReportContext = koinInject<NextBugReportContext>()
-        val (userMessage, setUserMessage) = remember { mutableStateOf(initialText ?: "") }
+        val (userMessage, setUserMessage) = rememberSaveable { mutableStateOf(initialText ?: "") }
         val (sending, setSending) = remember { mutableStateOf(false) }
         val (showSuccess, setShowSuccess) = remember { mutableStateOf(false) }
-        val (sendRecording, setSendRecording) = remember { mutableStateOf(recordingPath != null) }
-        val (sendRecentRecordings, setSendRecentRecordings) = remember { mutableStateOf(true) }
+        val (sendRecording, setSendRecording) = rememberSaveable { mutableStateOf(recordingPath != null) }
+        val (sendRecentRecordings, setSendRecentRecordings) = rememberSaveable { mutableStateOf(true) }
         val (attachments, setAttachments) = remember {
             mutableStateOf<List<DocumentAttachment>?>(
                 null
