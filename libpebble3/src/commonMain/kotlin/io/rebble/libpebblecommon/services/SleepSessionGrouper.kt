@@ -4,7 +4,7 @@ import io.rebble.libpebblecommon.database.dao.HealthDao
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.health.HealthConstants
 import io.rebble.libpebblecommon.health.OverlayType
-import io.rebble.libpebblecommon.health.calculateSleepSearchWindow
+import io.rebble.libpebblecommon.health.calculateSleepDayWindow
 import kotlin.math.round
 
 /**
@@ -16,6 +16,7 @@ public data class SleepInterval(
     val start: Long,
     val end: Long,
     val isDeep: Boolean,
+    val isNap: Boolean = false,
 )
 
 /**
@@ -39,16 +40,38 @@ public data class SleepSession(
  *
  * Splitting bedtime/wake-up into [firstStart] / [lastEnd] preserves the full
  * span when there are multiple sessions, instead of collapsing to a single
- * "main" session and losing the others' time ranges.
+ * "main" session and losing the others' time ranges. Naps don't affect either,
+ * unless the day has nothing else.
  */
 public data class DailySleep(
     val sessions: List<SleepSession>,
     val totalSleep: Long,
     val deepSleep: Long,
 ) {
-    val firstStart: Long get() = sessions.first().start
-    val lastEnd: Long get() = sessions.last().end
+    val firstStart: Long get() = sessions.fallAsleepTime()
+    val lastEnd: Long get() = sessions.wakeupTime()
     val intervals: List<SleepInterval> get() = sessions.flatMap { it.intervals }
+}
+
+private fun List<SleepSession>.regularSleep() = flatMap { it.intervals }.filter { !it.isDeep && !it.isNap }
+
+internal fun List<SleepSession>.fallAsleepTime(): Long = regularSleep().minOfOrNull { it.start } ?: first().start
+
+internal fun List<SleepSession>.wakeupTime(): Long = regularSleep().maxOfOrNull { it.end } ?: last().end
+
+/**
+ * Selects the entries belonging to the sleep day [dayStart, dayEnd]: containers (Sleep, Nap) that
+ * end in it, as the firmware does, plus the deep sleep nested in those containers.
+ */
+internal fun entriesForSleepDay(entries: List<OverlayDataEntity>, dayStart: Long, dayEnd: Long): List<OverlayDataEntity> {
+    val (deep, containers) = entries.partition {
+        val type = OverlayType.fromValue(it.type)
+        type == OverlayType.DeepSleep || type == OverlayType.DeepNap
+    }
+    val dayContainers = containers.filter { it.startTime + it.duration in (dayStart + 1)..dayEnd }
+    return dayContainers + deep.filter { d ->
+        dayContainers.any { d.startTime >= it.startTime && d.startTime < it.startTime + it.duration }
+    }
 }
 
 /**
@@ -68,7 +91,7 @@ internal fun groupSleepSessions(sleepEntries: List<OverlayDataEntity>): List<Sle
         val isContainer = overlayType == OverlayType.Sleep || overlayType == OverlayType.Nap
         val isDeep = overlayType == OverlayType.DeepSleep || overlayType == OverlayType.DeepNap
         val entryEnd = entry.startTime + entry.duration
-        val interval = SleepInterval(entry.startTime, entryEnd, isDeep)
+        val interval = SleepInterval(entry.startTime, entryEnd, isDeep, isNap = overlayType == OverlayType.Nap)
 
         val existingSession = sessions.lastOrNull()?.takeIf {
             entry.startTime <= it.end + SLEEP_SESSION_GAP_SECONDS
@@ -97,7 +120,7 @@ internal fun groupSleepSessions(sleepEntries: List<OverlayDataEntity>): List<Sle
 
 /**
  * Fetches sleep entries for a given day and groups them into sessions.
- * "Today's sleep" means you went to bed last night (6 PM yesterday) and woke up this morning/afternoon (2 PM today).
+ * "Today's sleep" means sleep that ended between 9 PM yesterday and 9 PM today.
  *
  * @return All sessions for the day plus aggregate totals, or null if no sleep data
  */
@@ -106,10 +129,13 @@ internal suspend fun fetchAndGroupDailySleep(
     dayStartEpochSec: Long,
     timeZone: kotlinx.datetime.TimeZone
 ): DailySleep? {
-    // Sleep for "today" means you went to bed last night (6 PM yesterday) and woke up this morning/afternoon (2 PM today)
-    val (searchStart, searchEnd) = calculateSleepSearchWindow(dayStartEpochSec)
+    val (sleepDayStart, sleepDayEnd) = calculateSleepDayWindow(dayStartEpochSec, timeZone)
 
-    val sleepEntries = healthDao.getOverlayEntries(searchStart, searchEnd, HealthConstants.SLEEP_TYPES)
+    val sleepEntries = entriesForSleepDay(
+        healthDao.getOverlayEntries(sleepDayStart - MAX_SLEEP_SECONDS, sleepDayEnd, HealthConstants.SLEEP_TYPES),
+        sleepDayStart,
+        sleepDayEnd,
+    )
 
     val logger = co.touchlab.kermit.Logger.withTag("SleepSessionGrouper")
     logger.d {
@@ -118,7 +144,7 @@ internal suspend fun fetchAndGroupDailySleep(
             val durationHrs = round(entry.duration / 360.0) / 10.0
             "  $type: start=${entry.startTime}, duration=${durationHrs}h"
         }.joinToString("\n")
-        "Found ${sleepEntries.size} sleep entries in window [${searchStart}-${searchEnd}]:\n$entries"
+        "Found ${sleepEntries.size} sleep entries for sleep day [${sleepDayStart}-${sleepDayEnd}]:\n$entries"
     }
 
     val sessions = groupSleepSessions(sleepEntries)
@@ -140,4 +166,6 @@ internal suspend fun fetchAndGroupDailySleep(
     )
 }
 
+/** How far before the sleep day to look for sleep that ends in it. */
+private const val MAX_SLEEP_SECONDS = 24 * 3600L
 private const val SLEEP_SESSION_GAP_SECONDS = HealthConstants.SLEEP_SESSION_GAP_HOURS * 3600L

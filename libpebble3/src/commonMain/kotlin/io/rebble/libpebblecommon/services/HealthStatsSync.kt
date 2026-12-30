@@ -357,8 +357,8 @@ internal fun buildWeekdaySleepTypicalsFromData(
         if (qualifying.isEmpty()) continue
         val totalSec = qualifying.sumOf { it.totalSleep }.toInt()
         val deepSec = qualifying.sumOf { it.deepSleep }.toInt()
-        val startSecOfDay = secondsOfDay(qualifying.first().start, timeZone)
-        val endSecOfDay = secondsOfDay(qualifying.last().end, timeZone)
+        val startSecOfDay = secondsOfDay(qualifying.fallAsleepTime(), timeZone)
+        val endSecOfDay = secondsOfDay(qualifying.wakeupTime(), timeZone)
         perWeekday
             .getOrPut(date.dayOfWeek) { mutableListOf() }
             .add(NightStats(totalSec, deepSec, startSecOfDay, endSecOfDay))
@@ -405,7 +405,7 @@ private fun circularMeanSecondsOfDay(values: List<Int>): Int {
  * Returns one entry per weekday with at least [MIN_DAYS_FOR_TYPICAL_SLEEP] qualifying days.
  * Empty map when no weekday clears the threshold.
  *
- * Issues 49 DAO queries (7 weekdays × 7 weeks); each is a single ~32h `getOverlayEntries`.
+ * Issues 49 DAO queries (7 weekdays × 7 weeks); each is a single ~48h `getOverlayEntries`.
  * Runs once daily as part of [updateHealthStatsInDatabase].
  */
 internal suspend fun computeAllWeekdayTypicalSleep(

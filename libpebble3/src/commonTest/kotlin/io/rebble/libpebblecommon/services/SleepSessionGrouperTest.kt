@@ -2,6 +2,12 @@ package io.rebble.libpebblecommon.services
 
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.health.OverlayType
+import io.rebble.libpebblecommon.health.calculateSleepDayWindow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -164,5 +170,69 @@ class SleepSessionGrouperTest {
         assertEquals(2, sessions[1].intervals.size)
         assertEquals(s1Dur, sessions[0].totalSleep)
         assertEquals(s2Dur, sessions[1].totalSleep)
+    }
+
+    private val tz = TimeZone.of("America/New_York")
+
+    private fun at(day: Int, hour: Int, minute: Int = 0) =
+        LocalDateTime(2026, 12, day, hour, minute).toInstant(tz).epochSeconds
+
+    private fun sleepDay(entries: List<OverlayDataEntity>, day: Int): DailySleep {
+        val (start, end) = calculateSleepDayWindow(at(day, 0), tz)
+        val sessions = groupSleepSessions(entriesForSleepDay(entries, start, end))
+        return DailySleep(sessions, sessions.sumOf { it.totalSleep }, sessions.sumOf { it.deepSleep })
+    }
+
+    @Test
+    fun sleepDay_nightStartingBeforeSixPmKeepsItsContainer() {
+        val entries = listOf(
+            sleep(1797721140, 660 * 60),
+            deep(1797728880, 53 * 60),
+            deep(1797732180, 37 * 60),
+            deep(1797736740, 26 * 60),
+            deep(1797740220, 32 * 60),
+            deep(1797744360, 25 * 60),
+            deep(1797750180, 27 * 60),
+            sleep(1797761940, 56 * 60),
+        )
+        val today = sleepDay(entries, day = 20)
+        assertEquals(716 * 60L, today.totalSleep)
+        assertEquals(200 * 60L, today.deepSleep)
+        assertTrue(sleepDay(entries, day = 19).sessions.isEmpty())
+    }
+
+    @Test
+    fun sleepDay_afternoonNapCountsTodayWithoutMovingWakeup() {
+        val day = sleepDay(
+            listOf(sleep(at(19, 23), 8 * 3600), overlay(at(20, 15), 3600, OverlayType.Nap)),
+            day = 20,
+        )
+        assertEquals(9 * 3600L, day.totalSleep)
+        assertEquals(at(19, 23), day.firstStart)
+        assertEquals(at(20, 7), day.lastEnd)
+    }
+
+    @Test
+    fun sleepDay_eveningNapAndBedtimeWithinAnHourAreSplitAtNinePm() {
+        val entries = listOf(
+            overlay(at(20, 19, 30), 3600, OverlayType.Nap),
+            sleep(at(20, 21, 15), 8 * 3600),
+        )
+        assertEquals(3600L, sleepDay(entries, day = 20).totalSleep)
+        assertEquals(8 * 3600L, sleepDay(entries, day = 21).totalSleep)
+    }
+
+    @Test
+    fun sleepDay_deepSleepEndingBeforeNinePmStaysWithItsNight() {
+        val entries = listOf(sleep(at(19, 19), 10 * 3600), deep(at(19, 19, 30), 3600))
+        assertTrue(sleepDay(entries, day = 19).sessions.isEmpty())
+        assertEquals(3600L, sleepDay(entries, day = 20).deepSleep)
+    }
+
+    @Test
+    fun sleepDayWindows_areContiguousAcrossDaylightSaving() {
+        fun window(date: LocalDate) = calculateSleepDayWindow(date.atStartOfDayIn(tz).epochSeconds, tz)
+        assertEquals(window(LocalDate(2026, 3, 8)).second, window(LocalDate(2026, 3, 9)).first)
+        assertEquals(window(LocalDate(2026, 11, 1)).second, window(LocalDate(2026, 11, 2)).first)
     }
 }

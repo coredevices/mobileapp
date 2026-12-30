@@ -175,6 +175,16 @@ class HealthUtilsTest {
     }
 
     @Test
+    fun stackedSleepEntry_averagesOverNightsWithData() {
+        val nights = listOf(
+            dailySleep(session(light(0, 8 * 3600L), deep(3600L, 3 * 3600L))),
+            dailySleep(session(light(0, 6 * 3600L))),
+        )
+        assertEquals(StackedSleepEntry("w", 7f, 1f), stackedSleepEntry("w", nights))
+        assertEquals(StackedSleepEntry("w", 0f, 0f), stackedSleepEntry("w", emptyList()))
+    }
+
+    @Test
     fun buildDailySleepSegments_nullSession() {
         val result = buildDailySleepSegments(dayStart = 0L, dailySleep = null)
         assertTrue(result.isEmpty())

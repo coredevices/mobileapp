@@ -16,12 +16,8 @@ internal object HealthConstants {
         OverlayType.DeepNap.value,
     )
 
-    /**
-     * Sleep search window configuration.
-     * Sleep sessions are searched from 6 PM the previous day to 2 PM the current day.
-     */
-    const val SLEEP_WINDOW_START_OFFSET_HOURS: Int = 6  // 6 PM yesterday
-    const val SLEEP_WINDOW_END_OFFSET_HOURS: Int = 14   // 2 PM today
+    /** Sleep days run 9 PM to 9 PM. Must match firmware's ACTIVITY_LAST_SLEEP_MINUTE_OF_DAY. */
+    const val SLEEP_DAY_CUTOFF_HOURS_BEFORE_MIDNIGHT: Int = 3
 
     /**
      * Gap threshold for grouping sleep sessions.

@@ -205,7 +205,7 @@ public interface HealthDataApi {
     /** Returns sleep overlay entries (Sleep + DeepSleep types) in the range. */
     public suspend fun getSleepEntries(start: Long, end: Long): List<OverlayDataEntity>
 
-    /** Returns all sleep sessions for a given day plus aggregate totals, using the 6PM-2PM search window.
+    /** Returns all sleep sessions for a given day plus aggregate totals, for sleep that ended between 9PM the day before and 9PM.
      *  @param dayStartEpochSec start-of-day in epoch seconds (midnight local time) */
     public suspend fun getDailySleepSession(dayStartEpochSec: Long): DailySleep?
 

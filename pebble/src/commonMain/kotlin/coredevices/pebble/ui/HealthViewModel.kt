@@ -297,18 +297,22 @@ class HealthViewModel(
         val baseDays = totalDays / 4
         val extraDays = totalDays % 4
         val weeks = mutableListOf<Pair<String, List<DailyMovementAggregate?>>>()
+        val weekDayStarts = mutableListOf<List<Long>>()
         var cursor = monthStart
         for (w in 0 until 4) {
             val groupSize = baseDays + if (w < extraDays) 1 else 0
             val groupEnd = cursor.plus(DatePeriod(days = groupSize - 1))
             val label = "${cursor.month.shortName()} ${cursor.day} - ${groupEnd.day}"
             val weekDays = mutableListOf<DailyMovementAggregate?>()
+            val dayStarts = mutableListOf<Long>()
             var d = cursor
             while (d <= groupEnd) {
                 weekDays.add(aggsByDay[d.toString()])
+                dayStarts.add(d.atStartOfDayIn(tz).epochSeconds)
                 d = d.plus(DatePeriod(days = 1))
             }
             weeks.add(label to weekDays)
+            weekDayStarts.add(dayStarts)
             cursor = groupEnd.plus(DatePeriod(days = 1))
         }
 
@@ -319,7 +323,7 @@ class HealthViewModel(
         }
 
         // For sleep we still need per-day data
-        loadAggregatedMonthly(weeklySteps, labels, startEpoch, endEpoch, tz, weeks)
+        loadAggregatedMonthly(weeklySteps, labels, startEpoch, endEpoch, tz, weeks, weekDayStarts)
     }
 
     private suspend fun buildActivityState(
@@ -356,17 +360,12 @@ class HealthViewModel(
     }
 
     private suspend fun buildSleepState(
-        stackedData: List<StackedSleepEntry>, daysWithData: Int,
+        stackedData: List<StackedSleepEntry>, nights: List<DailySleep>,
         sleepEntries: List<io.rebble.libpebblecommon.database.entity.OverlayDataEntity>, tz: TimeZone,
     ): SleepUiState {
-        val totalSleep = sleepEntries.filter {
-            val t = OverlayType.fromValue(it.type)
-            t == OverlayType.Sleep || t == OverlayType.Nap
-        }.sumOf { it.duration }
-        val totalDeep = sleepEntries.filter {
-            val t = OverlayType.fromValue(it.type)
-            t == OverlayType.DeepSleep || t == OverlayType.DeepNap
-        }.sumOf { it.duration }
+        val daysWithData = nights.size.coerceAtLeast(1)
+        val totalSleep = nights.sumOf { it.totalSleep }
+        val totalDeep = nights.sumOf { it.deepSleep }
 
         val sleepOverlays = sleepEntries.filter { OverlayType.fromValue(it.type) == OverlayType.Sleep && it.duration > 1800 }
         val avgFallAsleep = if (sleepOverlays.isNotEmpty()) {
@@ -400,24 +399,9 @@ class HealthViewModel(
         _activity.value = buildActivityState(ordered.map { it?.steps ?: 0L }, labels, daysWithData, start, end)
 
         val sleepEntries = libPebble.getSleepEntries(start, end)
-        // Bucket sleep by "sleep day" not calendar date: an entry starting 11 PM Sat belongs to Sun
-        // (matches the [6 PM yesterday, 2 PM today] window used for the daily card).
-        val entriesByDay = sleepEntries.groupBy { Instant.fromEpochSeconds(it.startTime + 6 * 3600L).toLocalDateTime(tz).date.toString() }
-        val stackedSleep = ordered.mapIndexed { i, agg ->
-            val de = if (agg != null) entriesByDay[agg.day] ?: emptyList() else emptyList()
-            StackedSleepEntry(
-                label = labels.getOrElse(i) { "$i" },
-                totalHours = de.filter {
-                    val t = OverlayType.fromValue(it.type)
-                    t == OverlayType.Sleep || t == OverlayType.Nap
-                }.sumOf { it.duration } / 3600f,
-                deepHours = de.filter {
-                    val t = OverlayType.fromValue(it.type)
-                    t == OverlayType.DeepSleep || t == OverlayType.DeepNap
-                }.sumOf { it.duration } / 3600f,
-            )
-        }
-        _sleep.value = buildSleepState(stackedSleep, entriesByDay.size.coerceAtLeast(1), sleepEntries, tz)
+        val nights = dayStarts.map { libPebble.getDailySleepSession(it) }
+        val stackedSleep = nights.mapIndexed { i, night -> stackedSleepEntry(labels.getOrElse(i) { "$i" }, listOfNotNull(night)) }
+        _sleep.value = buildSleepState(stackedSleep, nights.filterNotNull(), sleepEntries, tz)
         _heartRate.value = buildHeartRateState(start, end, dayStarts, dayLabels)
     }
 
@@ -425,30 +409,15 @@ class HealthViewModel(
         weeklySteps: List<Long>, labels: List<String>,
         start: Long, end: Long, tz: TimeZone,
         weeks: List<Pair<String, List<DailyMovementAggregate?>>>,
+        weekDayStarts: List<List<Long>>,
     ) {
         val daysWithData = weeks.flatMap { it.second }.count { it != null }.coerceAtLeast(1)
         _activity.value = buildActivityState(weeklySteps, labels, daysWithData, start, end)
 
         val sleepEntries = libPebble.getSleepEntries(start, end)
-        val entriesByDay = sleepEntries.groupBy { Instant.fromEpochSeconds(it.startTime + 6 * 3600L).toLocalDateTime(tz).date.toString() }
-        val stackedSleep = weeks.map { (label, days) ->
-            var total = 0f; var deep = 0f
-            for (d in days) {
-                if (d == null) continue
-                val de = entriesByDay[d.day] ?: continue
-                total += de.filter {
-                    val t = OverlayType.fromValue(it.type)
-                    t == OverlayType.Sleep || t == OverlayType.Nap
-                }.sumOf { it.duration } / 3600f
-                deep += de.filter {
-                    val t = OverlayType.fromValue(it.type)
-                    t == OverlayType.DeepSleep || t == OverlayType.DeepNap
-                }.sumOf { it.duration } / 3600f
-            }
-            val count = days.count { it != null && it.day in entriesByDay }.coerceAtLeast(1)
-            StackedSleepEntry(label, total / count, deep / count)
-        }
-        _sleep.value = buildSleepState(stackedSleep, entriesByDay.size.coerceAtLeast(1), sleepEntries, tz)
+        val nightsByWeek = weekDayStarts.map { days -> days.mapNotNull { libPebble.getDailySleepSession(it) } }
+        val stackedSleep = labels.zip(nightsByWeek, ::stackedSleepEntry)
+        _sleep.value = buildSleepState(stackedSleep, nightsByWeek.flatten(), sleepEntries, tz)
         _heartRate.value = buildHeartRateState(start, end)
     }
 
@@ -497,6 +466,16 @@ internal fun oxygenState(
                 "${day.month.shortName()} ${day.day}"
             }
         },
+    )
+}
+
+/** Averages [nights] into one bar. */
+internal fun stackedSleepEntry(label: String, nights: List<DailySleep>): StackedSleepEntry {
+    val count = nights.size.coerceAtLeast(1)
+    return StackedSleepEntry(
+        label = label,
+        totalHours = nights.sumOf { it.totalSleep } / 3600f / count,
+        deepHours = nights.sumOf { it.deepSleep } / 3600f / count,
     )
 }
 

@@ -25,16 +25,17 @@ internal fun LocalDate.startOfDayEpochSeconds(timeZone: TimeZone): Long =
     this.atStartOfDayIn(timeZone).epochSeconds
 
 /**
- * Calculates the sleep search window for a given day.
- * Sleep sessions are searched from 6 PM the previous day to 2 PM the current day.
+ * The sleep day for a given day: 9 PM the previous day to 9 PM the current day.
  *
  * @param dayStartEpochSeconds The start of the target day in epoch seconds
- * @return Pair of (searchStart, searchEnd) in epoch seconds
+ * @return Pair of (start, end) in epoch seconds
  */
-internal fun calculateSleepSearchWindow(dayStartEpochSeconds: Long): Pair<Long, Long> {
-    val searchStart = dayStartEpochSeconds - (HealthConstants.SLEEP_WINDOW_START_OFFSET_HOURS * 3600)
-    val searchEnd = dayStartEpochSeconds + (HealthConstants.SLEEP_WINDOW_END_OFFSET_HOURS * 3600)
-    return Pair(searchStart, searchEnd)
+internal fun calculateSleepDayWindow(dayStartEpochSeconds: Long, timeZone: TimeZone): Pair<Long, Long> {
+    val nextDayStart = Instant.fromEpochSeconds(dayStartEpochSeconds).toLocalDateTime(timeZone).date
+        .plus(DatePeriod(days = 1))
+        .startOfDayEpochSeconds(timeZone)
+    val cutoff = HealthConstants.SLEEP_DAY_CUTOFF_HOURS_BEFORE_MIDNIGHT * 3600
+    return Pair(dayStartEpochSeconds - cutoff, nextDayStart - cutoff)
 }
 
 /**
