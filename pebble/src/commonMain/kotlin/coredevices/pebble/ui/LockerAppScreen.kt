@@ -356,6 +356,7 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
         PullToRefreshBox(
             isRefreshing = viewModel.loadingFromStore,
             onRefresh = { reloadFromStore(useCache = false) },
+            modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 5.dp)
