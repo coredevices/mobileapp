@@ -46,13 +46,22 @@ actual fun scanPermission(): Permission? {
     }
 }
 
+private val LAN_INTERFACE_PREFIXES = listOf("wlan", "eth", "tun", "ppp", "ipsec")
+
 actual fun getIPAddress(): Pair<String?, String?> {
-    val v4 = NetworkInterface.getNetworkInterfaces()
+    val allV4 = NetworkInterface.getNetworkInterfaces()
         .asSequence()
-        .flatMap { it.inetAddresses.asSequence() }
-        .filter { !it.isLoopbackAddress && it.address.size == 4 }
-        .map { it.hostAddress }
-        .firstOrNull()
+        .flatMap { iface -> iface.inetAddresses.asSequence().map { iface.name to it } }
+        .filter { (_, addr) -> !addr.isLoopbackAddress && addr.address.size == 4 }
+        .mapNotNull { (name, addr) -> addr.hostAddress?.let { name to it } }
+        .toList()
+    // Prefer WiFi/ethernet/VPN addresses over cellular
+    val v4 = allV4
+        .filter { (name, _) -> LAN_INTERFACE_PREFIXES.any { name.startsWith(it) } }
+        .map { (_, ip) -> ip }
+        .distinct()
+        .joinToString()
+        .ifEmpty { allV4.firstOrNull()?.second }
     val v6 = NetworkInterface.getNetworkInterfaces()
         .asSequence()
         .flatMap { it.inetAddresses.asSequence() }

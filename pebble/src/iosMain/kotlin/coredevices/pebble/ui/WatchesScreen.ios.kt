@@ -80,7 +80,7 @@ actual fun getIPAddress(): Pair<String?, String?> {
             var tempAddr = ifap.value
             var v4: String? = null
             var v6: String? = null
-            var wifiV4: String? = null
+            val lanV4 = mutableListOf<String>()
             var wifiV6: String? = null
 
             while (tempAddr != null) {
@@ -107,12 +107,13 @@ actual fun getIPAddress(): Pair<String?, String?> {
                         if (ret == 0) {
                             val ipStr = host.toKString()
                             val isWifi = ifName.startsWith("en")
+                            val isVpn = ifName.startsWith("utun") || ifName.startsWith("ipsec")
                             
                             if (family == AF_INET) {
                                 // Self-assigned, e.g. the USB link to a Mac: not reachable from the LAN.
                                 val isLinkLocal = ipStr.startsWith("169.254.")
-                                if (isWifi && !isLinkLocal) {
-                                    wifiV4 = ipStr
+                                if ((isWifi || isVpn) && !isLinkLocal) {
+                                    lanV4 += ipStr
                                 } else if (v4 == null && !isLinkLocal) {
                                     v4 = ipStr
                                 }
@@ -133,8 +134,8 @@ actual fun getIPAddress(): Pair<String?, String?> {
                 tempAddr = tempAddr.pointed.ifa_next
             }
             
-            // Prefer WiFi addresses over cellular
-            Pair(wifiV4 ?: v4, wifiV6 ?: v6)
+            // Prefer WiFi/VPN addresses over cellular
+            Pair(lanV4.distinct().joinToString().ifEmpty { v4 }, wifiV6 ?: v6)
         } finally {
             freeifaddrs(ifap.value)
         }
