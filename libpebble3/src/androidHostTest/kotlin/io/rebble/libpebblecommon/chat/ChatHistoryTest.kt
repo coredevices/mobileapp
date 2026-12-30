@@ -36,6 +36,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -133,18 +134,22 @@ class ChatHistoryTest {
     private val beeper = FakeSource("beeper", ownsFavourites = false)
     private var now = NOW
     private val config = MutableStateFlow(LibPebbleConfig())
+    private val job = Job()
     private val threads = db.chatThreadDao()
     private val messages = db.chatMessageDao()
     private val networks = db.chatNetworkDao()
     private val history = ChatHistory(
         networks, threads, messages, db.chatContactDao(), listOf(sms, beeper),
-        LibPebbleCoroutineScope(Dispatchers.Default), RealLibPebbleAnalytics(),
+        LibPebbleCoroutineScope(Dispatchers.Default + job), RealLibPebbleAnalytics(),
         object : Clock { override fun now() = now },
         WatchConfigFlow(config),
     )
 
     @After
-    fun close() = db.close()
+    fun close() {
+        runBlocking { job.cancelAndJoin() }
+        db.close()
+    }
 
     private fun message(key: String, seconds: Int, body: String = key, outgoing: Boolean = false) =
         SourceMessage(key, NOW + seconds.seconds, outgoing, body)
@@ -527,7 +532,6 @@ class ChatHistoryTest {
     fun aSlowSendDoesNotHoldUpOtherRequests() = runBlocking {
         refresh(chat("1", message("a", 1)))
         val watch = FakeWatch()
-        val job = Job()
         ChatHistoryService(watch, ConnectionCoroutineScope(Dispatchers.Default + job), history).apply {
             init()
             handleRequests()
@@ -549,13 +553,11 @@ class ChatHistoryTest {
         assertEquals(4 to 1, watch.nextResult())
         radio.complete(true)
         assertEquals(1 to 0, watch.nextResult())
-        job.cancel()
     }
 
     @Test
     fun requestsDuringNegotiationAreAnsweredAfterIt() = runBlocking {
         val watch = FakeWatch()
-        val job = Job()
         val service = ChatHistoryService(watch, ConnectionCoroutineScope(Dispatchers.Default + job), history)
         service.init()
         watch.inboundMessages.subscriptionCount.first { it == 1 }
@@ -566,7 +568,6 @@ class ChatHistoryTest {
         service.handleRequests()
         assertEquals(1 to 0, watch.nextResult())
         assertEquals(1, sms.reads)
-        job.cancel()
     }
 
     @Test
@@ -686,7 +687,6 @@ class ChatHistoryTest {
     @Test
     fun aNotificationIsPassedOnWithoutAReply() = runBlocking {
         val watch = FakeWatch()
-        val job = Job()
         ChatHistoryService(watch, ConnectionCoroutineScope(Dispatchers.Default + job), history).apply {
             init()
             handleRequests()
@@ -700,7 +700,6 @@ class ChatHistoryTest {
         assertEquals(1 to 0, watch.nextResult())
         withTimeout(5.seconds) { while (sms.notifications.isEmpty()) delay(10.milliseconds) }
         assertEquals(listOf("com.apple.MobileSMS"), sms.notifications.toList())
-        job.cancel()
     }
 
     @Test
@@ -738,7 +737,6 @@ class ChatHistoryTest {
     fun theWatchCanAskForANotificationsChat() = runBlocking {
         refresh(chat("1", message("a", 1, "Hi")))
         val watch = FakeWatch()
-        val job = Job()
         ChatHistoryService(watch, ConnectionCoroutineScope(Dispatchers.Default + job), history).apply {
             init()
             handleRequests()
@@ -756,7 +754,6 @@ class ChatHistoryTest {
         assertEquals(ChatHistoryPacket.chats(1u, listOf(thread("1"))).serialize().toList(), reply.serialize().toList())
         ask(2u, "No")
         assertEquals(2 to 2, watch.nextResult())
-        job.cancel()
     }
 
     private fun setEnabled(enabled: Boolean) {
