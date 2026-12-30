@@ -27,7 +27,6 @@ import io.rebble.libpebblecommon.services.calculateHealthAverages
 import io.rebble.libpebblecommon.services.computeAllWeekdayTypicalSleep
 import io.rebble.libpebblecommon.services.computeAllWeekdayTypicalSteps
 import io.rebble.libpebblecommon.services.decodeTypicalStepTotal
-import io.rebble.libpebblecommon.services.groupSleepSessions
 import io.rebble.libpebblecommon.services.fetchAndGroupDailySleep
 import io.rebble.libpebblecommon.services.updateHealthStatsInDatabase
 import kotlin.time.Instant
@@ -285,14 +284,8 @@ internal class Health(
     override suspend fun getTypicalSleepSeconds(): Long {
         val timeZone = TimeZone.currentSystemDefault()
         val today = System.now().toLocalDateTime(timeZone).date
-        val rangeStart = today.minus(DatePeriod(days = 30)).atStartOfDayIn(timeZone).epochSeconds
-        val rangeEnd = today.atStartOfDayIn(timeZone).epochSeconds
-        val allEntries = healthDao.getOverlayEntries(rangeStart, rangeEnd, HealthConstants.SLEEP_TYPES)
-        if (allEntries.isEmpty()) return 0L
-
-        val sessions = groupSleepSessions(allEntries)
-        val validSessions = sessions.filter { it.totalSleep > 1800 }
-        return if (validSessions.isNotEmpty()) validSessions.sumOf { it.totalSleep } / validSessions.size else 0L
+        return calculateHealthAverages(healthDao, today.minus(DatePeriod(days = 30)), today, timeZone)
+            .averageSleepSecondsPerDay.toLong()
     }
 
     override suspend fun populateDebugHealthData() {
