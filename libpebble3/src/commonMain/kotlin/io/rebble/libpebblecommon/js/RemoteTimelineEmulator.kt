@@ -20,6 +20,7 @@ import io.rebble.libpebblecommon.database.entity.buildTimelineReminder
 import io.rebble.libpebblecommon.js.InterceptResponse.Companion.ERROR
 import io.rebble.libpebblecommon.js.InterceptResponse.Companion.FORBIDDEN
 import io.rebble.libpebblecommon.js.InterceptResponse.Companion.OK
+import io.rebble.libpebblecommon.locker.AppFileReader
 import io.rebble.libpebblecommon.packets.blobdb.TimelineActionType
 import io.rebble.libpebblecommon.packets.blobdb.TimelineAttribute
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -54,6 +55,7 @@ public class RemoteTimelineEmulator internal constructor(
     private val timelineNotificationRealDao: TimelineNotificationRealDao,
     private val permissions: AppPermissions,
     private val strings: LibPebbleStringsFlow,
+    private val appFileReader: AppFileReader,
 ) : HttpInterceptor {
     override val servedLocally: Boolean = true
 
@@ -115,7 +117,8 @@ public class RemoteTimelineEmulator internal constructor(
     internal suspend fun insertPin(appUuid: Uuid, pin: TimelinePinJson) {
         val existingPin = timelinePinRealDao.getPinsForWatchapp(appUuid).find { it.backingId == pin.id }
         val pinUuid = existingPin?.itemId ?: Uuid.random()
-        val timelinePin = asPin(jsonPin = pin, appUuid = appUuid, pinUuid = pinUuid, strings = strings.value)
+        val appIcons = appIcons(appUuid, listOf(pin.layout) + pin.reminders.orEmpty().map { it.layout })
+        val timelinePin = asPin(jsonPin = pin, appUuid = appUuid, pinUuid = pinUuid, strings = strings.value, appIcons = appIcons)
         //        logger.v { "insertPin: timelinePin=$timelinePin" }
         if (timelinePin == null) {
             logger.w { "insert pin == null" }
@@ -129,7 +132,7 @@ public class RemoteTimelineEmulator internal constructor(
             ?.let { timelineNotificationRealDao.insertOrReplace(it) }
         timelineReminderRealDao.markForDeletionByParentId(timelinePin.itemId)
         pin.reminders?.forEach { reminder ->
-            val timelineReminder = asReminder(jsonReminder = reminder, pinUuid = pinUuid, strings = strings.value)
+            val timelineReminder = asReminder(jsonReminder = reminder, pinUuid = pinUuid, strings = strings.value, appIcons = appIcons)
             timelineReminder?.let { timelineReminderRealDao.insertOrReplace(it) }
         }
     }
@@ -146,6 +149,15 @@ public class RemoteTimelineEmulator internal constructor(
         }
         if (!mayShowNotifications(appUuid)) return
         asNotification(notification, appUuid)?.let { timelineNotificationRealDao.insertOrReplace(it) }
+    }
+
+    /** The app's `app://images/<name>` icons, by their publishedMedia id. */
+    private suspend fun appIcons(appUuid: Uuid, layouts: List<TimelineLayoutJson>): Map<String, UInt> {
+        val usesAppIcons = layouts.any { layout ->
+            listOfNotNull(layout.tinyIcon, layout.smallIcon, layout.largeIcon).any { it.startsWith("app://") }
+        }
+        if (!usesAppIcons) return emptyMap()
+        return appFileReader.getAppFile(appUuid, "appinfo.json")?.let(::appIconsFrom).orEmpty()
     }
 
     internal suspend fun showSimpleNotification(appUuid: Uuid, title: String, body: String) {
@@ -186,7 +198,12 @@ public class RemoteTimelineEmulator internal constructor(
     }
 }
 
-internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid, strings: LibPebbleStrings): TimelineReminder? {
+internal fun asReminder(
+    jsonReminder: TimelineReminderJson,
+    pinUuid: Uuid,
+    strings: LibPebbleStrings,
+    appIcons: Map<String, UInt> = emptyMap(),
+): TimelineReminder? {
     val timelineLayout = fromCode(jsonReminder.layout.type)
     if (timelineLayout == null) {
         logger.w { "Unknown layout type: ${jsonReminder.layout.type}" }
@@ -198,7 +215,7 @@ internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid, strin
     ) {
         layout = timelineLayout
         attributes {
-            applyAttributesFrom(jsonReminder.layout)
+            applyAttributesFrom(jsonReminder.layout, appIcons)
         }
         actions {
             action(TimelineActionType.Dismiss) {
@@ -211,7 +228,13 @@ internal fun asReminder(jsonReminder: TimelineReminderJson, pinUuid: Uuid, strin
     }
 }
 
-internal fun asPin(jsonPin: TimelinePinJson, appUuid: Uuid, pinUuid: Uuid, strings: LibPebbleStrings): TimelinePin? {
+internal fun asPin(
+    jsonPin: TimelinePinJson,
+    appUuid: Uuid,
+    pinUuid: Uuid,
+    strings: LibPebbleStrings,
+    appIcons: Map<String, UInt> = emptyMap(),
+): TimelinePin? {
     val timelineLayout = fromCode(jsonPin.layout.type)
     if (timelineLayout == null) {
         logger.w { "Unknown layout type: ${jsonPin.layout.type}" }
@@ -228,7 +251,7 @@ internal fun asPin(jsonPin: TimelinePinJson, appUuid: Uuid, pinUuid: Uuid, strin
         backingId = jsonPin.id
         layout = timelineLayout
         attributes {
-            applyAttributesFrom(jsonPin.layout)
+            applyAttributesFrom(jsonPin.layout, appIcons)
         }
         actions {
             applyActionsFrom(jsonPin.actions)
@@ -256,7 +279,8 @@ internal fun asNotification(jsonNotification: TimelineNotificationJson, appUuid:
     ) {
         layout = timelineLayout
         attributes {
-            applyAttributesFrom(jsonNotification.layout)
+            // The watch looks up app icons through the notification's pin, and these have none.
+            applyAttributesFrom(jsonNotification.layout, appIcons = emptyMap())
         }
         actions {
             applyActionsFrom(jsonNotification.actions)
@@ -294,7 +318,7 @@ private fun ActionsListBuilder.applyActionsFrom(jsonActions: List<TimelineAction
     }
 }
 
-private fun AttributesListBuilder.applyAttributesFrom(timelineLayoutJson: TimelineLayoutJson) {
+private fun AttributesListBuilder.applyAttributesFrom(timelineLayoutJson: TimelineLayoutJson, appIcons: Map<String, UInt>) {
     timelineLayoutJson.title?.let { title { it } }
     timelineLayoutJson.subtitle?.let { subtitle { it } }
     timelineLayoutJson.body?.let { body { it } }
@@ -305,9 +329,9 @@ private fun AttributesListBuilder.applyAttributesFrom(timelineLayoutJson: Timeli
     timelineLayoutJson.subtitleTemplateString?.let {
         string(TimelineAttribute.SubtitleTemplateString) { it }
     }
-    timelineLayoutJson.tinyIcon?.asTimelineIcon()?.let { tinyIcon { it } }
-    timelineLayoutJson.smallIcon?.asTimelineIcon()?.let { smallIcon { it } }
-    timelineLayoutJson.largeIcon?.asTimelineIcon()?.let { largeIcon { it } }
+    timelineLayoutJson.tinyIcon?.let { icon(TimelineAttribute.TinyIcon, it, appIcons) }
+    timelineLayoutJson.smallIcon?.let { icon(TimelineAttribute.SmallIcon, it, appIcons) }
+    timelineLayoutJson.largeIcon?.let { icon(TimelineAttribute.LargeIcon, it, appIcons) }
     timelineLayoutJson.primaryColor?.asPebbleColor()?.let { primaryColor { it } }
     timelineLayoutJson.secondaryColor?.asPebbleColor()?.let { secondaryColor { it } }
     timelineLayoutJson.backgroundColor?.asPebbleColor()?.let { backgroundColor { it } }
@@ -333,10 +357,37 @@ private fun AttributesListBuilder.applyAttributesFrom(timelineLayoutJson: Timeli
 }
 
 
-private fun String.asTimelineIcon(): TimelineIcon? =
-    TimelineIcon.fromCode(this).also {
-        if (it == null) logger.w { "Unknown timeline icon: $this" }
+@Serializable
+private class PublishedMediaJson(val name: String? = null, val id: UInt? = null)
+
+@Serializable
+private class AppInfoResourcesJson(val publishedMedia: List<PublishedMediaJson> = emptyList())
+
+@Serializable
+private class AppInfoIconsJson(val resources: AppInfoResourcesJson? = null)
+
+private val appInfoJson = Json { ignoreUnknownKeys = true; isLenient = true }
+
+/** publishedMedia from appinfo.json; the SDK writes the same map to layouts.json. */
+internal fun appIconsFrom(appInfo: String): Map<String, UInt> = try {
+    appInfoJson.decodeFromString(AppInfoIconsJson.serializer(), appInfo).resources?.publishedMedia.orEmpty()
+        .filter { it.name != null && it.id != null }
+        .associate { "app://images/${it.name}" to it.id!! }
+} catch (e: SerializationException) {
+    logger.w(e) { "Failed to parse appinfo.json" }
+    emptyMap()
+}
+
+/** An app icon goes as its id without the system bit; the watch finds it in the pin's parent app. */
+private fun AttributesListBuilder.icon(attribute: TimelineAttribute, code: String, appIcons: Map<String, UInt>) {
+    val appIcon = appIcons[code]
+    val systemIcon = TimelineIcon.fromCode(code)
+    when {
+        appIcon != null -> uInt(attribute) { appIcon }
+        systemIcon != null -> icon(attribute) { systemIcon }
+        else -> logger.w { "Unknown timeline icon: $code" }
     }
+}
 
 /** `#RRGGBB`/`#AARRGGBB`, or one of [TimelineColor]'s names. */
 private fun String.asPebbleColor(): PebbleColor? {

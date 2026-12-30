@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.js
 
 import io.rebble.libpebblecommon.LibPebbleStrings
+import io.rebble.libpebblecommon.metadata.pbw.appinfo.TestAppInfo
 import io.rebble.libpebblecommon.connection.endpointmanager.timeline.argsWithReply
 import io.rebble.libpebblecommon.database.entity.BaseAttribute
 import io.rebble.libpebblecommon.database.entity.PluginActionRef
@@ -43,6 +44,43 @@ private fun List<BaseAttribute>.icon(attribute: TimelineAttribute): TimelineIcon
     filterIsInstance<BaseAttribute.IconAttribute>().find { it.attribute == attribute }?.icon
 
 class RemoteTimelineEmulatorTest {
+    @Test
+    fun appIconsGoAsTheirPublishedMediaIdWithoutTheSystemBit() {
+        val appInfo = TestAppInfo.APP_INFO_JSON_SIMPLICITY.replace(
+            "\"resources\": {",
+            "\"resources\": {\"publishedMedia\": [{\"name\": \"KNIGHT\", \"id\": 3, \"glance\": \"IMAGE_MENU_ICON\"}], ",
+        )
+        val appIcons = appIconsFrom(appInfo)
+        assertEquals(mapOf("app://images/KNIGHT" to 3u), appIcons)
+        val pin = asPin(
+            json.decodeFromString(
+                TimelinePinJson.serializer(),
+                """
+                {
+                  "id": "game-1",
+                  "time": "2026-09-15T23:30:00Z",
+                  "layout": {
+                    "type": "genericPin",
+                    "title": "Your move",
+                    "tinyIcon": "app://images/KNIGHT",
+                    "largeIcon": "app://images/NOT_PUBLISHED",
+                    "smallIcon": "system://images/TIMELINE_SUN"
+                  }
+                }
+                """.trimIndent()
+            ),
+            APP_UUID, PIN_UUID, LibPebbleStrings(), appIcons,
+        )!!
+        val attributes = pin.content.attributes
+        val tiny = attributes.filterIsInstance<BaseAttribute.UIntAttribute>().single { it.attribute == TimelineAttribute.TinyIcon }
+        // Little-endian 3, no 0x80000000 system bit: the watch looks it up in the app's own resources.
+        assertEquals(listOf<UByte>(3u, 0u, 0u, 0u), tiny.asAttribute().content.get().toList())
+        assertEquals(TimelineIcon.TimelineSun, attributes.icon(TimelineAttribute.SmallIcon))
+        assertTrue(attributes.none { it.attribute == TimelineAttribute.LargeIcon })
+        assertEquals(emptyMap(), appIconsFrom(TestAppInfo.APP_INFO_JSON_SIMPLICITY))
+        assertEquals(emptyMap(), appIconsFrom("""{"resources": {"publishedMedia": [{"name": "NO_ID"}]}}"""))
+    }
+
     @Test
     fun pluginActionsKeepTheirActionAndArgsOnThePhone() {
         val pin = pinFrom(

@@ -99,6 +99,10 @@ public class AttributesListBuilder internal constructor() {
         attributes.add(BaseAttribute.UIntListAttribute(attribute, block()))
     }
 
+    internal fun uInt(attribute: TimelineAttribute, block: () -> UInt) {
+        attributes.add(BaseAttribute.UIntAttribute(attribute, block()))
+    }
+
     public fun uByte(attribute: TimelineAttribute, block: () -> UByte) {
         attributes.add(BaseAttribute.UByteAttribute(attribute, block()))
     }
