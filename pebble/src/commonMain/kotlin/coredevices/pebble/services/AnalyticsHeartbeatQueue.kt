@@ -107,7 +107,7 @@ class AnalyticsHeartbeatQueue(
     }
 
     companion object {
-        private val IDLE_TIMEOUT = 10.seconds
+        private val IDLE_TIMEOUT = 1.seconds
         private const val MAX_COLLECT_BEFORE_FLUSH = 50
         private const val UPLOAD_BATCH_SIZE = 100
         private const val MAX_STORED_HEARTBEATS = 500L
