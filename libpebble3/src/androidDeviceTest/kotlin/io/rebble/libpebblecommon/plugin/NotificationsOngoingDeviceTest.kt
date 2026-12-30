@@ -41,7 +41,7 @@ class NotificationsOngoingDeviceTest {
 
     @Test
     fun indeterminateProgressIsOmitted() {
-        val result = shade(ongoing { it.setContentTitle("Working").setProgress(0, 100, true) })
+        val result = shade(ongoing { it.setContentTitle("Working").setProgress(100, 0, true) })
         assertNotNull(result)
         assertNull(result?.progress)
         assertNull(result?.progressMax)
@@ -49,7 +49,7 @@ class NotificationsOngoingDeviceTest {
 
     @Test
     fun determinateProgressIsExposed() {
-        val result = shade(ongoing { it.setContentTitle("Downloading").setProgress(40, 100, false) })
+        val result = shade(ongoing { it.setContentTitle("Downloading").setProgress(100, 40, false) })
         assertEquals(40, result?.progress)
         assertEquals(100, result?.progressMax)
     }
