@@ -4,13 +4,17 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpTimeoutCapability
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import io.rebble.libpebblecommon.permissions.DataUsageRecorder
 import io.rebble.libpebblecommon.permissions.NetworkAccess
 import io.rebble.libpebblecommon.plugin.PluginNetworkVerdict
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.TestScope
@@ -51,7 +55,9 @@ class XMLHTTPRequestManagerTest {
     private val sentHeaders = mutableListOf<Headers>()
     private var responseBody = "{\"temp\":12}".encodeToByteArray()
     private var responseHeaders = headersOf()
+    private var beforeResponse: suspend () -> Unit = {}
     private val client = HttpClient(MockEngine { request ->
+        beforeResponse()
         sentBodies += request.body.toByteArray()
         sentHeaders += request.headers
         respond(responseBody, headers = responseHeaders)
@@ -78,6 +84,116 @@ class XMLHTTPRequestManagerTest {
     private fun XMLHTTPRequestManager.reopen(async: Boolean, body: String? = null, binary: Boolean = false): Any? {
         dispatch("open", listOf(1.0, if (body == null) "GET" else "POST", URL, async, "", ""))
         return dispatch("send", listOf(1.0, "", body, binary))
+    }
+
+    private fun XMLHTTPRequestManager.sendWithTimeout(timeoutMs: Double, async: Boolean = true): Any? {
+        val id = dispatch("getXHRInstanceID", emptyList())
+        dispatch("open", listOf(id, "GET", URL, async, "", ""))
+        return dispatch("send", listOf(id, "", null, false, timeoutMs))
+    }
+
+    @Test
+    fun timeoutFinishesOnceWithoutLoad() = runTest {
+        beforeResponse = { delay(500) }
+        val evals = mutableListOf<String>()
+        assertNull(manager(evals).sendWithTimeout(50.0))
+        awaitRequests()
+
+        assertEquals(1, evals.count { "readyState = 4" in it })
+        assertEquals(1, evals.count { "_dispatchEvent(\"timeout\"" in it })
+        assertFalse(evals.any { "_onResponseComplete" in it || "\"load\"" in it || "\"error\"" in it || "\"abort\"" in it })
+    }
+
+    @Test
+    fun synchronousTimeoutReturnsToShim() = runTest {
+        beforeResponse = { delay(500) }
+        val evals = mutableListOf<String>()
+        assertEquals("""{"type":"timeout"}""", manager(evals).sendWithTimeout(50.0, async = false))
+        assertTrue(evals.isEmpty())
+    }
+
+    @Test
+    fun longAndZeroTimeoutOverrideEngineDefaults() = runTest {
+        val evals = mutableListOf<String>()
+        val xhr = manager(evals)
+        for (ms in listOf(25000.0, 0.0, 4294967295.0)) {
+            xhr.sendWithTimeout(ms)
+            awaitRequests()
+            val request = (client.engine as MockEngine).requestHistory.last()
+            val config = checkNotNull(request.getCapabilityOrNull(HttpTimeoutCapability))
+            val expected = if (ms == 25000.0) 25000L else HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+            assertEquals(expected, config.requestTimeoutMillis)
+            assertEquals(expected, config.socketTimeoutMillis)
+        }
+        assertEquals(3, evals.count { "_onResponseComplete" in it })
+    }
+
+    @Test
+    fun omittedTimeoutKeepsFetchDefaults() = runTest {
+        val xhr = manager(mutableListOf())
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "GET", URL, true, "", ""))
+        xhr.dispatch("send", listOf(id, "", null))
+        awaitRequests()
+        val request = (client.engine as MockEngine).requestHistory.single()
+        val config = request.getCapabilityOrNull(HttpTimeoutCapability)
+        assertNull(config?.requestTimeoutMillis)
+        assertNull(config?.socketTimeoutMillis)
+    }
+
+    @Test
+    fun reopeningSilentlyCancelsPendingRequest() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        beforeResponse = {
+            if (started.complete(Unit)) {
+                try {
+                    delay(500)
+                } finally {
+                    cancelled.complete(Unit)
+                }
+            }
+        }
+        val evals = mutableListOf<String>()
+        val xhr = manager(evals)
+        xhr.sendWithTimeout(30000.0)
+        started.await()
+        xhr.reopen(async = true)
+        awaitRequests()
+
+        assertTrue(cancelled.isCompleted)
+        assertEquals(1, sentHeaders.size)
+        assertEquals(1, evals.count { "_onResponseComplete" in it })
+        assertFalse(evals.any { "\"timeout\"" in it || "\"abort\"" in it || "\"error\"" in it })
+    }
+
+    @Test
+    fun abortWinsOverPendingTimeout() = runTest {
+        val started = CompletableDeferred<Unit>()
+        beforeResponse = {
+            started.complete(Unit)
+            delay(500)
+        }
+        val evals = mutableListOf<String>()
+        val xhr = manager(evals)
+        xhr.sendWithTimeout(30000.0)
+        started.await()
+        xhr.dispatch("abort", listOf(1.0))
+        awaitRequests()
+
+        assertEquals(1, evals.count { "\"abort\"" in it })
+        assertFalse(evals.any { "\"timeout\"" in it || "\"error\"" in it || "_onResponseComplete" in it })
+    }
+
+    @Test
+    fun ordinaryFailureIsNotATimeout() = runTest {
+        beforeResponse = { error("network failed") }
+        val evals = mutableListOf<String>()
+        manager(evals).sendWithTimeout(30000.0)
+        awaitRequests()
+
+        assertEquals(1, evals.count { "\"error\"" in it })
+        assertFalse(evals.any { "\"timeout\"" in it || "_onResponseComplete" in it })
     }
 
     @Test
