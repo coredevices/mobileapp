@@ -86,6 +86,7 @@ import coredevices.pebble.config.PluginConfigFileAccess
 import coredevices.pebble.config.VisibleConfigPage
 import coredevices.pebble.config.performWebSignIn
 import coredevices.pebble.config.webSignInSupported
+import coredevices.ui.holdFocusForWebView
 import coredevices.util.isDebugBuild
 import coredevices.util.rememberUiContext
 import io.ktor.http.URLBuilder
@@ -359,6 +360,7 @@ fun WatchappSettingsScreen(
         }
 
         Scaffold(
+            modifier = Modifier.holdFocusForWebView(),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(

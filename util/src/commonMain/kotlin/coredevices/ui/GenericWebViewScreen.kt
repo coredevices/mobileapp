@@ -46,6 +46,7 @@ fun GenericWebViewScreen(
     }
     
     Scaffold(
+        modifier = Modifier.holdFocusForWebView(),
         topBar = {
             TopAppBar(
                 title = { Text(title) },
