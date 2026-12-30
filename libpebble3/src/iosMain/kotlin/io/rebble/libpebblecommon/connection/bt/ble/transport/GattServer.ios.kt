@@ -96,6 +96,7 @@ internal actual class GattServer(
     private val registeredDevices: MutableMap<PebbleBleIdentifier, RegisteredDevice> =
         mutableMapOf()
     private val registeredServices = mutableMapOf<Uuid, CBMutableService>()
+    private val staleServices = mutableListOf<CBMutableService>()
     private var wasSubscribedAtRestore = false
     private var wasRestoredFromKilledState = false
     private val addServicesMutex = Mutex()
@@ -118,7 +119,7 @@ internal actual class GattServer(
                     wasSubscribedAtRestore = true
                 }
             }
-            registeredServices[service.UUID.asUuid()] = service
+            registeredServices.put(service.UUID.asUuid(), service)?.let { staleServices.add(it) }
         }
         wasRestoredFromKilledState = true
         logger.d { "restoredServices" }
@@ -163,6 +164,13 @@ internal actual class GattServer(
                     ),
                 ),
             )
+            // Removed only after re-adding: the watch won't resubscribe to a service which reuses the
+            // handles of one it already knows.
+            if (staleServices.isNotEmpty()) {
+                logger.d { "removing ${staleServices.size} stale restored services" }
+                staleServices.forEach { peripheralManager.removeService(it) }
+                staleServices.clear()
+            }
             wasRestoredFromKilledState = false
         }
     }
