@@ -589,7 +589,7 @@ fun WatchHomeScreen(
                         coreNav.goBack()
                     }
                 }
-                Column {
+                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                     // Index renders its own header.
                     if (!entry.destination.hasRoute<PebbleNavBarRoutes.IndexRoute>()) {
                         ScreenTopBar(
