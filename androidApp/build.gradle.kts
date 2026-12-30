@@ -32,7 +32,11 @@ val gitVersionCode = gitVersionName.map { name ->
 
 android {
     namespace = "coredevices.coreapp"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     if (!localReleaseBuild) {
         signingConfigs {
