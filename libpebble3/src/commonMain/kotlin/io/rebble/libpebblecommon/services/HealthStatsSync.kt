@@ -26,6 +26,7 @@ import io.rebble.libpebblecommon.database.entity.HealthStat
 import io.rebble.libpebblecommon.database.entity.HealthStatDao
 import io.rebble.libpebblecommon.util.DataBuffer
 import io.rebble.libpebblecommon.util.Endian
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -251,7 +252,7 @@ internal fun buildWeekdayTypicalsFromData(
     val matchingDays = Array(7) { mutableSetOf<Long>() }
 
     for (entry in allData) {
-        val entryDate = kotlinx.datetime.Instant.fromEpochSeconds(entry.timestamp)
+        val entryDate = Instant.fromEpochSeconds(entry.timestamp)
             .toLocalDateTime(timeZone).date
         val wd = entryDate.dayOfWeek.ordinal
         val dayStart = entryDate.atStartOfDayIn(timeZone).epochSeconds
@@ -376,7 +377,7 @@ internal fun buildWeekdaySleepTypicalsFromData(
 }
 
 private fun secondsOfDay(epochSec: Long, timeZone: TimeZone): Int {
-    val ldt = kotlinx.datetime.Instant.fromEpochSeconds(epochSec).toLocalDateTime(timeZone)
+    val ldt = Instant.fromEpochSeconds(epochSec).toLocalDateTime(timeZone)
     return ldt.hour * 3600 + ldt.minute * 60 + ldt.second
 }
 

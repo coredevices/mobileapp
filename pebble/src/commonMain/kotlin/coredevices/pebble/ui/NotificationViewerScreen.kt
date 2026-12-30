@@ -207,7 +207,7 @@ fun NotificationDecision.displayName(): String = when (this) {
 
 private val FORMAT = LocalDateTime.Format {
     date(LocalDate.Format {
-        monthName(MonthNames.ENGLISH_ABBREVIATED); char(' '); dayOfMonth(); chars(
+        monthName(MonthNames.ENGLISH_ABBREVIATED); char(' '); day(); chars(
         " "
     );
     })

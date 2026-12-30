@@ -130,7 +130,7 @@ object UITimeUtil {
     suspend fun shortDateFormat(): DateTimeFormat<LocalDate> {
         val monthNamesShort = monthNamesShortStatic()
         return LocalDate.Format {
-            dayOfMonth()
+            day()
             char(' ')
             monthName(monthNamesShort)
         }

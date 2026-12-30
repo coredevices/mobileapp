@@ -34,7 +34,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -246,7 +245,7 @@ internal class SystemService(
         // systematic truncation bias.
         val timeUtcSeconds = (time + 500.milliseconds).epochSeconds
         val tzOffsetMinutes = timeZone.offsetAt(time).totalSeconds.seconds.inWholeMinutes
-        logger.v("time=$time timeZone=$timeZone timeUtcSeconds=$timeUtcSeconds tzOffsetMinutes=$tzOffsetMinutes")
+        logger.v("time=$time timeZone=${timeZone.id} timeUtcSeconds=$timeUtcSeconds tzOffsetMinutes=$tzOffsetMinutes")
         lastSentUtcOffsetMinutes.store(tzOffsetMinutes)
         protocolHandler.send(
             TimeMessage.SetUTC(

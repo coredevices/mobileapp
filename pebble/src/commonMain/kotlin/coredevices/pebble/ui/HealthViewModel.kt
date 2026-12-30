@@ -168,7 +168,7 @@ class HealthViewModel(
             HealthTimeRange.Weekly -> {
                 val end = today.plus(DatePeriod(days = offset * 7))
                 val start = end.minus(DatePeriod(days = 6))
-                _dateLabel.value = "${start.dayOfWeek.shortName()} ${start.dayOfMonth} ${start.month.shortName()} - ${end.dayOfWeek.shortName()} ${end.dayOfMonth} ${end.month.shortName()}"
+                _dateLabel.value = "${start.dayOfWeek.shortName()} ${start.day} ${start.month.shortName()} - ${end.dayOfWeek.shortName()} ${end.day} ${end.month.shortName()}"
                 launch { loadOxygen(start, end, false, tz) }
                 loadWeekly(start, end, tz)
             }
@@ -278,7 +278,7 @@ class HealthViewModel(
         val dayStarts = mutableListOf<Long>()
         for (i in 0..6) {
             val d = startDate.plus(DatePeriod(days = i))
-            labels.add("${d.dayOfWeek.shortName()} ${d.dayOfMonth}")
+            labels.add("${d.dayOfWeek.shortName()} ${d.day}")
             ordered.add(aggsByDay[d.toString()])
             dayStarts.add(d.atStartOfDayIn(tz).epochSeconds)
         }
@@ -301,7 +301,7 @@ class HealthViewModel(
         for (w in 0 until 4) {
             val groupSize = baseDays + if (w < extraDays) 1 else 0
             val groupEnd = cursor.plus(DatePeriod(days = groupSize - 1))
-            val label = "${cursor.month.shortName()} ${cursor.dayOfMonth} - ${groupEnd.dayOfMonth}"
+            val label = "${cursor.month.shortName()} ${cursor.day} - ${groupEnd.day}"
             val weekDays = mutableListOf<DailyMovementAggregate?>()
             var d = cursor
             while (d <= groupEnd) {
@@ -479,7 +479,7 @@ internal fun oxygenState(
         val values = rows.map { it.spo2Percent }
         return OxygenSummary(
             values.average().roundToInt(), values.min(), values.max(),
-            last.spo2Percent, if (hourly) clock else "${time.month.shortName()} ${time.dayOfMonth} · $clock",
+            last.spo2Percent, if (hourly) clock else "${time.month.shortName()} ${time.day} · $clock",
         )
     }
 
@@ -494,7 +494,7 @@ internal fun oxygenState(
         labels = List(size) {
             if (hourly) formatHourOfDay(it, is24Hour) else {
                 val day = start.plus(DatePeriod(days = it))
-                "${day.month.shortName()} ${day.dayOfMonth}"
+                "${day.month.shortName()} ${day.day}"
             }
         },
     )

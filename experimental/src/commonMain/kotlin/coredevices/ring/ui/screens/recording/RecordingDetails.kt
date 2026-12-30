@@ -858,7 +858,7 @@ private val recordingTitleFormat = LocalDateTime.Format {
     chars(", ")
     monthName(MonthNames.ENGLISH_ABBREVIATED)
     char(' ')
-    dayOfMonth(Padding.NONE)
+    day(Padding.NONE)
     chars(", ")
     amPmHour(Padding.NONE)
     char(':')

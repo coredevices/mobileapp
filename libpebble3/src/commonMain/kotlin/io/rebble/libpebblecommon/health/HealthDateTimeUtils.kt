@@ -1,8 +1,8 @@
 package io.rebble.libpebblecommon.health
 
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
@@ -91,9 +91,9 @@ internal fun formatDateRangeLabel(startDate: LocalDate, endDate: LocalDate): Str
     val endMonth = endDate.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 
     return if (startDate.month == endDate.month) {
-        "$startMonth ${startDate.dayOfMonth}-${endDate.dayOfMonth}"
+        "$startMonth ${startDate.day}-${endDate.day}"
     } else {
-        "$startMonth ${startDate.dayOfMonth} - $endMonth ${endDate.dayOfMonth}"
+        "$startMonth ${startDate.day} - $endMonth ${endDate.day}"
     }
 }
 
@@ -129,7 +129,7 @@ internal fun getDateRangeLabel(timeRange: HealthTimeRange, offset: Int, timeZone
                 1 -> "Yesterday"
                 else -> {
                     val month = targetDate.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-                    "$month ${targetDate.dayOfMonth}, ${targetDate.year}"
+                    "$month ${targetDate.day}, ${targetDate.year}"
                 }
             }
         }

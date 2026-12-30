@@ -86,6 +86,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.contentOrNull
@@ -316,5 +317,5 @@ internal fun monthAbbrev(m: Int): String = when (m) {
 private data class LDT(val monthNumber: Int, val dayOfMonth: Int, val hour: Int, val minute: Int)
 private fun Instant.toLocalDateTimeOrNull(): LDT? = runCatching {
     val ldt = this.toLocalDateTime(TimeZone.currentSystemDefault())
-    LDT(ldt.monthNumber, ldt.dayOfMonth, ldt.hour, ldt.minute)
+    LDT(ldt.month.number, ldt.day, ldt.hour, ldt.minute)
 }.getOrNull()

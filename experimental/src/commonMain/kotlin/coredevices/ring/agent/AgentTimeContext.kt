@@ -14,7 +14,7 @@ fun currentTimeContext(now: Instant, zone: TimeZone = TimeZone.currentSystemDefa
     val dayOfWeek = dt.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
     val hour = dt.hour.toString().padStart(2, '0')
     val minute = dt.minute.toString().padStart(2, '0')
-    return "For reference, the current date and time is $dayOfWeek ${dt.date} $hour:$minute ($zone). " +
+    return "For reference, the current date and time is $dayOfWeek ${dt.date} $hour:$minute (${zone.id}). " +
         "Only use this if the request depends on the current time (e.g. weather, news, or a " +
         "relative date like \"today\"); otherwise ignore it."
 }

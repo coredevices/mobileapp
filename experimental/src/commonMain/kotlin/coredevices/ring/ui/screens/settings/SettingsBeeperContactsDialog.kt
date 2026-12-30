@@ -77,9 +77,9 @@ import coredevices.util.Permission
 import coredevices.util.formatDate
 import coredevices.util.PermissionRequester
 import coredevices.util.rememberUiContext
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.launch

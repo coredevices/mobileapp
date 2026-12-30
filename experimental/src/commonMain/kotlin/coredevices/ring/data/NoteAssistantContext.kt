@@ -34,7 +34,7 @@ sealed class NoteAssistantContext(val type: ContextType, val icon: ImageVector, 
                     append(localTime.date.format(LocalDate.Format {
                         monthName(MonthNames.ENGLISH_FULL) //TODO: Localize
                         char(' ')
-                        dayOfMonth(Padding.NONE)
+                        day(Padding.NONE)
                     }))
                     append(", ")
                 }

@@ -473,7 +473,7 @@ internal fun formatDayLabel(target: LocalDate, today: LocalDate): String {
     val diff = (today.toEpochDays() - target.toEpochDays()).toInt()
     if (diff == 0) return "Today"
     if (diff == 1) return "Yesterday"
-    val day = "${target.dayOfMonth}${ordinalSuffix(target.dayOfMonth)}"
+    val day = "${target.day}${ordinalSuffix(target.day)}"
     return if (target.month == today.month && target.year == today.year) {
         "${target.dayOfWeek.shortName()} $day"
     } else {

@@ -168,7 +168,7 @@ class HttpMcpIntegration(
         if (result.isError == true) {
             logger.w { "Tool call to $toolName reported error to LM" }
         }
-        val isCoreSchema = result.meta?.containsKey("coreSchema") == true
+        val isCoreSchema = result.meta?.json?.containsKey("coreSchema") == true
         return when {
             isCoreSchema -> {
                 val schemaVersion = result.meta?.get("coreSchema")?.jsonPrimitive?.intOrNull

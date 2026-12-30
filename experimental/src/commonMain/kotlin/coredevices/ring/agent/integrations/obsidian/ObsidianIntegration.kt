@@ -7,6 +7,7 @@ import coredevices.ring.agent.integrations.NoteIntegration
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -92,7 +93,7 @@ class ObsidianIntegration(
         val local = clock.now().toLocalDateTime(timeZone)
         val write = ObsidianNoteFormatter.plan(
             config, content,
-            local.year, local.monthNumber, local.dayOfMonth, local.hour, local.minute,
+            local.year, local.month.number, local.day, local.hour, local.minute,
         )
         when (write) {
             is ObsidianWrite.NewFile -> {

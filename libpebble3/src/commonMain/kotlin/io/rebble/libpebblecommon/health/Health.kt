@@ -30,6 +30,7 @@ import io.rebble.libpebblecommon.services.decodeTypicalStepTotal
 import io.rebble.libpebblecommon.services.groupSleepSessions
 import io.rebble.libpebblecommon.services.fetchAndGroupDailySleep
 import io.rebble.libpebblecommon.services.updateHealthStatsInDatabase
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -154,7 +155,7 @@ internal class Health(
                     LocalDateTime(
                         tomorrow.year,
                         tomorrow.month,
-                        tomorrow.dayOfMonth,
+                        tomorrow.day,
                         MORNING_WAKE_HOUR,
                         0,
                         0
@@ -269,7 +270,7 @@ internal class Health(
         val hourlyTotals = LongArray(24)
         val matchingDays = mutableSetOf<Long>()
         for (entry in allData) {
-            val entryDate = kotlinx.datetime.Instant.fromEpochSeconds(entry.timestamp)
+            val entryDate = Instant.fromEpochSeconds(entry.timestamp)
                 .toLocalDateTime(timeZone).date
             if (entryDate.dayOfWeek.ordinal != dayOfWeek) continue
             val dayStart = entryDate.atStartOfDayIn(timeZone).epochSeconds
