@@ -43,6 +43,14 @@ class MainActivity : ComponentActivity() {
         setTheme(themeProvider.theme.value)
         super.onCreate(savedInstanceState)
 
+        // Apps which start us for a result (e.g. Files) override singleTask, putting us in their task.
+        if (savedInstanceState == null && !isTaskRoot && intent.data != null) {
+            handleIntent(intent)
+            finish()
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+
         lifecycleScope.launch(Dispatchers.Main) {
             pebbleDelegate.initPostPermissions()
         }
