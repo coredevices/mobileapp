@@ -161,7 +161,11 @@ internal class NotificationsPlugin(
                     ?.let { appIcon(notification.packageName, it) }
                     ?.let { put(PROPERTY_APP_ICON, mapOf(SourceShapeNames.IMAGE to it)) }
                 largeIconSize
-                    ?.let { size -> notification.largeIcon?.let { largeIcon(notification.key, it, size) } }
+                    ?.let { size ->
+                        notification.largeIcon?.let {
+                            largeIcon(notification.key, notification.postedAt, it, size)
+                        }
+                    }
                     ?.let { put(PROPERTY_LARGE_ICON, mapOf(SourceShapeNames.IMAGE to it)) }
             },
         )
@@ -188,10 +192,9 @@ internal class NotificationsPlugin(
     }
 
     /**
-     * A large icon is valid until its notification is re-posted: the framework keeps the same
-     * [Icon] instance while a notification stands, so keying on its identity (plus the
-     * notification key and size) hits while the icon is unchanged and misses on a new one.
-     * (An app that mutates its large-icon bitmap in place gets the cached encoding.)
+     * A large icon is valid until its notification is re-posted: keying on the
+     * notification key, `postedAt`, and size hits on unrelated shade changes and
+     * misses when the notification is re-posted.
      */
     private val largeIcons = object : LruCache<String, JsonElement>(MAX_ICON_CACHE_CHARS) {
         override fun sizeOf(key: String, value: JsonElement): Int = value.toString().length
@@ -199,24 +202,15 @@ internal class NotificationsPlugin(
 
     private suspend fun largeIcon(
         notificationKey: String,
+        postedAt: Long,
         icon: Icon,
         size: IconPixelSize,
     ): JsonElement? {
-        val key = "$notificationKey|${System.identityHashCode(icon)}|${size.w}x${size.h}"
+        val key = "$notificationKey|$postedAt|${size.w}x${size.h}"
         largeIcons.get(key)?.let { return it }
-        // loadDrawable reads the app Resources, which Android only guarantees on the main
-        // thread; the load goes there, the heavier encode stays off it.
-        val drawable = withContext(Dispatchers.Main) {
-            try {
-                icon.loadDrawable(appContext.context)
-            } catch (e: Exception) {
-                logger.w(e) { "Couldn't load large icon" }
-                null
-            }
-        } ?: return null
         val encoded = withContext(Dispatchers.Default) {
             try {
-                drawable.toBoundedBitmap()?.encodeForWatch(size.w, size.h)
+                icon.loadDrawable(appContext.context)?.toBoundedBitmap()?.encodeForWatch(size.w, size.h)
             } catch (e: Exception) {
                 logger.w(e) { "Couldn't encode large icon" }
                 null
