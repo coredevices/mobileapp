@@ -14,3 +14,5 @@ internal actual fun exerciseWriteTypes(): List<HealthDataType> = listOf(
 )
 
 internal actual fun supportsSleepWriting(): Boolean = true
+
+internal actual fun supportsCyclingWriting(): Boolean = true
