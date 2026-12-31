@@ -77,20 +77,22 @@ internal class CalendarPlugin(
             ?: emptyFlow()
         // Events fall out of the window with the passage of time alone, so a change signal isn't
         // enough on its own to keep "the next event" true.
-        val showDeclined = watchConfig.flow.map { it.watchConfig.calendarShowDeclinedEvents }
-            .distinctUntilChanged()
+        val filters = watchConfig.flow.map {
+            it.watchConfig.calendarShowDeclinedEvents to it.watchConfig.calendarPluginHideAllDayEvents
+        }.distinctUntilChanged()
         return combine(
             calendarDao.getFlow(),
-            showDeclined,
+            filters,
             merge(tick(REFRESH_INTERVAL), changes),
-        ) { cals, showDeclined, _ ->
-            toEnvelope(load(cals, showDeclined, limit ?: MAX_EVENTS), withDescription)
+        ) { cals, (showDeclined, hideAllDay), _ ->
+            toEnvelope(load(cals, showDeclined, hideAllDay, limit ?: MAX_EVENTS), withDescription)
         }.distinctUntilChanged()
     }
 
     private suspend fun load(
         calendars: List<CalendarEntity>,
         showDeclined: Boolean,
+        hideAllDay: Boolean,
         limit: Int,
     ): List<EventInCalendar> {
         if (!systemCalendar.hasPermission()) return emptyList()
@@ -99,7 +101,9 @@ internal class CalendarPlugin(
             .filter { it.enabled }
             .flatMap { calendar ->
                 systemCalendar.getCalendarEvents(calendar, now, now + WINDOW)
-                    .filter { showDeclined || !it.declinedByCurrentUser }
+                    .filter { event ->
+                        (!hideAllDay || !event.allDay) && (showDeclined || !event.declinedByCurrentUser)
+                    }
                     .map { EventInCalendar(it, calendar.name) }
             }
             .upcoming(now, limit)
