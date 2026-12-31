@@ -322,6 +322,89 @@ object IOSDelegateShortcuts : KoinComponent {
     }
 
     /**
+     * Called from the iOS Shortcut to get the list of real paired/known watches for the picker.
+     */
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName("getKnownWatchesForShortcutsWithCompletion")
+    fun getKnownWatchesForShortcuts(callback: (List<IOSShortcutItem>) -> Unit) {
+        GlobalScope.launch {
+            val items = try {
+                val watchInfoActions: PebbleWatchInfoActions = get()
+                watchInfoActions.getKnownWatches().map {
+                    IOSShortcutItem(id = it.id, title = it.title, subtitle = it.subtitle)
+                }
+            } catch (e: Exception) {
+                shortcutsLogger.e(e) { "getKnownWatchesForShortcuts failed" }
+                emptyList()
+            }
+            withContext(Dispatchers.Main) {
+                callback(items)
+            }
+        }
+    }
+
+    /**
+     * Called from the iOS Shortcut to disconnect whichever watch is currently active (connected
+     * or connecting).
+     */
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName("disconnectCurrentWatchWithCompletion")
+    fun disconnectCurrentWatch(callback: (Boolean) -> Unit) {
+        GlobalScope.launch {
+            val disconnected = try {
+                val watchInfoActions: PebbleWatchInfoActions = get()
+                watchInfoActions.disconnectCurrentWatch()
+            } catch (e: Exception) {
+                shortcutsLogger.e(e) { "disconnectCurrentWatch failed" }
+                false
+            }
+            withContext(Dispatchers.Main) {
+                callback(disconnected)
+            }
+        }
+    }
+
+    /**
+     * Called from the iOS Shortcut to connect to a real paired/known watch by identifier.
+     */
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName("connectWatch")
+    fun connectWatch(identifier: String, callback: (Boolean) -> Unit) {
+        GlobalScope.launch {
+            val connected = try {
+                val watchInfoActions: PebbleWatchInfoActions = get()
+                watchInfoActions.connectWatch(identifier)
+            } catch (e: Exception) {
+                shortcutsLogger.e(e) { "connectWatch failed for $identifier" }
+                false
+            }
+            withContext(Dispatchers.Main) {
+                callback(connected)
+            }
+        }
+    }
+
+    /**
+     * Called from the iOS Shortcut to sync Pebble health data to Apple Health immediately.
+     */
+    @OptIn(ExperimentalObjCName::class)
+    @ObjCName("syncToAppleHealthWithCompletion")
+    fun syncToAppleHealth(callback: (Boolean) -> Unit) {
+        GlobalScope.launch {
+            val synced = try {
+                val healthActions: PebbleHealthActions = get()
+                healthActions.syncToAppleHealth()
+            } catch (e: Exception) {
+                shortcutsLogger.e(e) { "syncToAppleHealth failed" }
+                false
+            }
+            withContext(Dispatchers.Main) {
+                callback(synced)
+            }
+        }
+    }
+
+    /**
      * Called from the iOS Shortcut to get health stats (steps, sleep) as JSON.
      * Returns JSON object with totalSteps30Days, averageStepsPerDay, totalSleepSeconds30Days,
      * averageSleepSecondsPerDay, todaySteps, lastNightSleepHours, latestDataTimestamp, daysOfData.

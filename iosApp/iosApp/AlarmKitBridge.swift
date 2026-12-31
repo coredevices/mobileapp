@@ -95,21 +95,35 @@ enum AlarmKitBridge {
     }
 }
 
-/// Backs the alert's Open button: stops the alarm and brings the app to the foreground on the
-/// timers and alarms list.
+/// Backs the alert's Open button and the "Open timers and alarms" shortcut: stops the alerting
+/// alarm (if provided) and brings the app to the foreground on the timers and alarms list.
 @available(iOS 26.0, *)
 struct OpenTimersAndAlarmsIntent: LiveActivityIntent {
+    private static let defaultDeepLink = "pebblecore://deep-link/timers-alarms"
+
     static let title: LocalizedStringResource = "Open timers and alarms"
+    static let description = IntentDescription(
+        "Opens the Timers & Alarms screen in the Index section. If triggered from a ringing alarm, stops that alarm first.",
+        categoryName: "Index"
+    )
     static let openAppWhenRun = true
 
     @Parameter(title: "Deep link")
-    var deepLink: String
+    var deepLink: String?
 
     @Parameter(title: "Alarm id")
     var alarmId: String?
 
+    static var parameterSummary: some ParameterSummary {
+        Summary("Open timers and alarms") {
+            \.$deepLink
+            \.$alarmId
+        }
+    }
+
     init() {
-        deepLink = ""
+        deepLink = nil
+        alarmId = nil
     }
 
     init(alarmId: String, deepLink: String) {
@@ -122,7 +136,8 @@ struct OpenTimersAndAlarmsIntent: LiveActivityIntent {
         if let id = alarmId.flatMap(UUID.init(uuidString:)) {
             try? AlarmManager.shared.stop(id: id)
         }
-        if let url = URL(string: deepLink) {
+        let targetDeepLink = (deepLink?.isEmpty == false) ? deepLink! : Self.defaultDeepLink
+        if let url = URL(string: targetDeepLink) {
             _ = IOSDelegate.shared.handleOpenUrl(url: url)
         }
         return .result()

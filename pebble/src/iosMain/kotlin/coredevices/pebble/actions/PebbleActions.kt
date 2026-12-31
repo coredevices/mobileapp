@@ -45,6 +45,12 @@ interface PebbleTimelineActions {
     fun deleteTimelinePin(appUuid: String, pinId: String)
 }
 
+data class KnownWatchShortcutItem(
+    val id: String,
+    val title: String,
+    val subtitle: String? = null,
+)
+
 interface PebbleWatchInfoActions {
     suspend fun getWatchBatteryLevel(): Int?
     suspend fun isWatchConnected(): Boolean
@@ -53,9 +59,13 @@ interface PebbleWatchInfoActions {
     /** Returns the watch screenshot as raw PNG bytes, or null on failure. */
     suspend fun getWatchScreenshotBytes(): ByteArray? = null
     fun setBacklightMotion(enabled: Boolean)
+    suspend fun getKnownWatches(): List<KnownWatchShortcutItem>
+    suspend fun disconnectCurrentWatch(): Boolean
+    suspend fun connectWatch(identifier: String): Boolean
 }
 
 interface PebbleHealthActions {
     suspend fun getHealthStatsJson(): String
+    suspend fun syncToAppleHealth(): Boolean
 }
 
