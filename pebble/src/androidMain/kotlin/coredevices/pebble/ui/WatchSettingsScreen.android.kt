@@ -23,32 +23,19 @@ actual fun getPlatformSTTLanguages(): List<Pair<String, String>> {
 
 actual fun openGoogleHealthApp(uiContext: PlatformUiContext?) {
     val activity = uiContext?.activity ?: return
-    launchHealthApp(
-        openApp = { packageName ->
-            val intent = activity.packageManager.getLaunchIntentForPackage(packageName)
-            if (intent != null) activity.startActivity(intent)
-            intent != null
-        },
-        openMarket = { uri ->
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
-        },
-    )
-}
-
-internal fun launchHealthApp(openApp: (String) -> Boolean, openMarket: (String) -> Unit): Boolean {
     val packageName = "com.fitbit.FitbitMobile"
-    return tryLaunch { openApp(packageName) } || tryLaunch {
-        openMarket("market://details?id=$packageName")
-        true
+    val launchIntent = activity.packageManager.getLaunchIntentForPackage(packageName)
+    if (launchIntent != null) {
+        activity.startActivity(launchIntent)
+    } else {
+        try {
+            activity.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+            )
+        } catch (_: ActivityNotFoundException) {
+            // No store handles market links.
+        }
     }
-}
-
-private inline fun tryLaunch(launch: () -> Boolean): Boolean = try {
-    launch()
-} catch (_: ActivityNotFoundException) {
-    false
-} catch (_: SecurityException) {
-    false
 }
 
 internal actual val musicShowAlbumArtDescription: StringResource = Res.string.watch_pref_music_show_album_art_desc_android
