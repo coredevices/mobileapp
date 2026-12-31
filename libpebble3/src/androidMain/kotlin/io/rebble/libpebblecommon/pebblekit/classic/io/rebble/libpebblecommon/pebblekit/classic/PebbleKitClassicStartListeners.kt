@@ -6,6 +6,7 @@ import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.di.LibPebbleCoroutineScope
 import io.rebble.libpebblecommon.util.asFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.Serializable
 import java.util.UUID
@@ -21,9 +22,10 @@ internal class PebbleKitClassicStartListeners(
 ) {
     fun init() {
         coroutineScope.launch {
-            IntentFilter(INTENT_APP_START).asFlow(context, exported = true).collect { intent ->
+            // launchApp never returns if the watch can't open the app
+            IntentFilter(INTENT_APP_START).asFlow(context, exported = true).collectLatest { intent ->
                 logger.v { "Got intent: $intent" }
-                val uuid = intent.getSerializableExtra(APP_UUID)?.asUuid() ?: return@collect
+                val uuid = intent.getSerializableExtra(APP_UUID)?.asUuid() ?: return@collectLatest
                 logger.d { "Got app start: $uuid" }
                 libPebble.launchApp(uuid)
             }
