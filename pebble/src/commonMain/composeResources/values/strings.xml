@@ -130,6 +130,8 @@
 
     <string name="watch_home_sideload_firmware_title">Sideload firmware?</string>
     <string name="watch_home_sideload_firmware_message">Install %1$s on every connected watch? Only install firmware from sources you trust.</string>
+    <string name="watch_home_sideload_langpack_title">Install language pack?</string>
+    <string name="watch_home_sideload_langpack_message">Install %1$s on your watch? Only install language packs from sources you trust.</string>
     <string name="watch_home_change_services_title">Change Pebble services?</string>
     <string name="watch_home_change_services_message">A link wants to sign you in to Pebble web services at %1$s. This server will receive your app store, locker and watchapp account data. Only continue if you trust it.</string>
     <string name="watch_home_index_permissions_title">Index Permissions</string>
@@ -137,6 +139,7 @@
     <string name="watch_home_clear_search">Clear search</string>
     <!-- Bottom navigation item that opens a menu of extra tabs -->
     <string name="watch_home_more">More</string>
+    <string name="locker_sideload_message">This app was opened from a file. Only install apps from sources you trust.</string>
     <string name="locker_not_compatible">Not compatible with this watch</string>
     <string name="locker_not_natively_compatible">Not natively compatible with this watch, but can be scaled</string>
     <!-- Inserted into "%1$s is installed from %2$s" when the installed app was sideloaded -->

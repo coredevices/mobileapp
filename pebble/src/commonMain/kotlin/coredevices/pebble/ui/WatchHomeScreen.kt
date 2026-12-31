@@ -88,6 +88,8 @@ import coreapp.pebble.generated.resources.watch_home_index_permissions_title
 import coreapp.pebble.generated.resources.watch_home_more
 import coreapp.pebble.generated.resources.watch_home_sideload_firmware_message
 import coreapp.pebble.generated.resources.watch_home_sideload_firmware_title
+import coreapp.pebble.generated.resources.watch_home_sideload_langpack_message
+import coreapp.pebble.generated.resources.watch_home_sideload_langpack_title
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.back
 import coreapp.util.generated.resources.cancel
@@ -290,6 +292,26 @@ fun WatchHomeScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = deepLinkHandler::dismissPendingFirmwareSideload) {
+                        Text(stringResource(UtilRes.string.cancel))
+                    }
+                },
+            )
+        }
+        val pendingLanguagePack by deepLinkHandler.pendingLanguagePack.collectAsState()
+        pendingLanguagePack?.let { pending ->
+            AlertDialog(
+                onDismissRequest = deepLinkHandler::dismissPendingLanguagePack,
+                title = { Text(stringResource(Res.string.watch_home_sideload_langpack_title)) },
+                text = {
+                    Text(stringResource(Res.string.watch_home_sideload_langpack_message, pending.fileName))
+                },
+                confirmButton = {
+                    TextButton(onClick = deepLinkHandler::confirmPendingLanguagePack) {
+                        Text(stringResource(UtilRes.string.install))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = deepLinkHandler::dismissPendingLanguagePack) {
                         Text(stringResource(UtilRes.string.cancel))
                     }
                 },

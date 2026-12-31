@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +89,7 @@ import coil3.request.ImageRequest
 import com.russhwolf.settings.Settings
 import coreapp.pebble.generated.resources.Res
 import coreapp.pebble.generated.resources.apps
+import coreapp.pebble.generated.resources.install_review_title
 import coreapp.pebble.generated.resources.locker_active
 import coreapp.pebble.generated.resources.locker_clear_filters
 import coreapp.pebble.generated.resources.locker_configure_feeds
@@ -97,6 +100,10 @@ import coreapp.pebble.generated.resources.locker_in_my_collection
 import coreapp.pebble.generated.resources.locker_loading
 import coreapp.pebble.generated.resources.locker_plugin_settings
 import coreapp.pebble.generated.resources.locker_see_all
+import coreapp.pebble.generated.resources.locker_sideload_message
+import coreapp.util.generated.resources.Res as UtilRes
+import coreapp.util.generated.resources.cancel
+import coreapp.util.generated.resources.install
 import coredevices.database.AppstoreCollectionDao
 import coredevices.database.AppstoreSource
 import coredevices.database.AppstoreSourceDao
@@ -300,22 +307,48 @@ fun LockerScreen(
             GlobalScope.launch { libPebble.sideloadApp(path, granted = granted) }
         val appReplacements: AppReplacements = koinInject()
         var sideloadReplacing by remember { mutableStateOf<Pair<Path, ReplacedApp>?>(null) }
-        suspend fun reviewAndInstall(path: Path) {
+        var sideloadUnconfirmed by remember { mutableStateOf<Pair<Path, String>?>(null) }
+        suspend fun reviewAndInstall(path: Path, confirmAs: String? = null) {
             val review = libPebble.reviewSideload(path)
-            if (review == null) install(path, emptyMap()) else sideloadReview = PendingSideload(path, review)
+            when {
+                review != null -> sideloadReview = PendingSideload(path, review)
+                confirmAs != null -> sideloadUnconfirmed = path to confirmAs
+                else -> install(path, emptyMap())
+            }
         }
-        fun sideload(path: Path) {
+        fun sideload(path: Path, fromOutsideApp: Boolean) {
             scope.launch {
-                val uuid = withContext(Dispatchers.IO) {
+                val info = withContext(Dispatchers.IO) {
                     try {
-                        Uuid.parse(PbwApp(path).info.uuid)
+                        PbwApp(path).info
                     } catch (e: Exception) {
                         null
                     }
                 }
-                val replaced = uuid?.let { appReplacements.check(it, newSource = null) }
-                if (replaced == null) reviewAndInstall(path) else sideloadReplacing = path to replaced
+                val replaced = info?.let { Uuid.parseOrNull(it.uuid) }?.let { appReplacements.check(it, newSource = null) }
+                if (replaced == null) {
+                    val name = info?.run { longName.ifBlank { shortName } } ?: path.name
+                    reviewAndInstall(path, confirmAs = name.takeIf { fromOutsideApp })
+                } else {
+                    sideloadReplacing = path to replaced
+                }
             }
+        }
+        sideloadUnconfirmed?.let { (path, name) ->
+            AlertDialog(
+                onDismissRequest = { sideloadUnconfirmed = null },
+                title = { Text(stringResource(Res.string.install_review_title, name)) },
+                text = { Text(stringResource(Res.string.locker_sideload_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        sideloadUnconfirmed = null
+                        install(path, emptyMap())
+                    }) { Text(stringResource(UtilRes.string.install)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { sideloadUnconfirmed = null }) { Text(stringResource(UtilRes.string.cancel)) }
+                },
+            )
         }
         sideloadReview?.let { pending ->
             InstallReviewDialog(pending.review) { granted ->
@@ -341,7 +374,7 @@ fun LockerScreen(
         LaunchedEffect(pendingAppSideload) {
             pendingAppSideload?.let {
                 deepLinks.consumePendingAppSideload()
-                sideload(it)
+                sideload(it, fromOutsideApp = true)
             }
         }
         val rings by koinInject<LibIndex>().rings.collectAsState()
@@ -370,7 +403,7 @@ fun LockerScreen(
                         source.transferTo(sink)
                     }
                 }
-                sideload(tempAppPath)
+                sideload(tempAppPath, fromOutsideApp = false)
             }
         }
         val openInstallAppDialog = remember(launchInstallAppDialog) {

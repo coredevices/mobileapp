@@ -65,6 +65,10 @@ interface PebbleDeepLinkHandler {
 
     val pendingFirmwareSideload: StateFlow<PendingFirmwareSideload?>
 
+    val pendingLanguagePack: StateFlow<PendingLanguagePack?>
+    fun confirmPendingLanguagePack()
+    fun dismissPendingLanguagePack()
+
     val pendingBootConfig: StateFlow<PendingBootConfig?>
     fun confirmPendingBootConfig()
     fun dismissPendingBootConfig()
@@ -93,6 +97,8 @@ interface PebbleDeepLinkHandler {
 
 data class PendingFirmwareSideload(val file: Path, val fileName: String)
 
+data class PendingLanguagePack(val file: Path, val fileName: String)
+
 data class PendingBootConfig(val bootUrl: String, val token: String, val host: String)
 
 class RealPebbleDeepLinkHandler(
@@ -115,6 +121,8 @@ class RealPebbleDeepLinkHandler(
     private val _pendingFirmwareSideload = MutableStateFlow<PendingFirmwareSideload?>(null)
     override val pendingFirmwareSideload: StateFlow<PendingFirmwareSideload?> =
         _pendingFirmwareSideload.asStateFlow()
+    private val _pendingLanguagePack = MutableStateFlow<PendingLanguagePack?>(null)
+    override val pendingLanguagePack: StateFlow<PendingLanguagePack?> = _pendingLanguagePack.asStateFlow()
     private var reservedSideloadCount = 0
     private val _pendingBootConfig = MutableStateFlow<PendingBootConfig?>(null)
     override val pendingBootConfig: StateFlow<PendingBootConfig?> = _pendingBootConfig.asStateFlow()
@@ -228,18 +236,35 @@ class RealPebbleDeepLinkHandler(
             GlobalScope.launch { _snackBarMessages.tryEmit(getString(Res.string.deeplink_langpack_load_failed)) }
             return false
         }
+        val previous = _pendingLanguagePack.value
+        val reserved = reserveSideloadCopy(file, "pbl")
+        _pendingLanguagePack.value = PendingLanguagePack(reserved, name)
+        previous?.takeIf { it.file != reserved }
+            ?.let { SystemFileSystem.delete(it.file, mustExist = false) }
+        navigateToTab(PebbleNavBarRoutes.WatchesRoute)
+        return true
+    }
+
+    override fun dismissPendingLanguagePack() {
+        val pending = _pendingLanguagePack.value ?: return
+        _pendingLanguagePack.value = null
+        SystemFileSystem.delete(pending.file, mustExist = false)
+    }
+
+    override fun confirmPendingLanguagePack() {
+        val pending = _pendingLanguagePack.value ?: return
+        _pendingLanguagePack.value = null
         GlobalScope.launch {
             val connectedWatch =
                 libPebble.watches.first().filterIsInstance<ConnectedPebble.Language>().firstOrNull()
             if (connectedWatch == null) {
-                logger.w { "handleLanguagePack: no connected watch" }
+                logger.w { "confirmPendingLanguagePack: no connected watch" }
                 _snackBarMessages.tryEmit(getString(Res.string.deeplink_langpack_no_watch))
                 return@launch
             }
             _snackBarMessages.tryEmit(getString(Res.string.deeplink_langpack_installing))
-            connectedWatch.installLanguagePack(file, name)
+            connectedWatch.installLanguagePack(pending.file, pending.fileName)
         }
-        return true
     }
 
     private fun handleFirmware(uri: Uri, fileName: String): Boolean {
@@ -251,7 +276,7 @@ class RealPebbleDeepLinkHandler(
             return false
         }
         val previous = _pendingFirmwareSideload.value
-        val reserved = reserveSideloadCopy(file)
+        val reserved = reserveSideloadCopy(file, "pbz")
         _pendingFirmwareSideload.value = PendingFirmwareSideload(reserved, fileName)
         previous?.takeIf { it.file != reserved }
             ?.let { SystemFileSystem.delete(it.file, mustExist = false) }
@@ -259,12 +284,12 @@ class RealPebbleDeepLinkHandler(
         return true
     }
 
-    private fun reserveSideloadCopy(shared: Path): Path {
+    private fun reserveSideloadCopy(shared: Path, extension: String): Path {
         val directory = shared.parent ?: return shared
         if (reservedSideloadCount == 0) {
             sweepStaleSideloadCopies(directory)
         }
-        val reserved = Path(directory, "$RESERVED_SIDELOAD_PREFIX${reservedSideloadCount++}.pbz")
+        val reserved = Path(directory, "$RESERVED_SIDELOAD_PREFIX${reservedSideloadCount++}.$extension")
         return try {
             SystemFileSystem.delete(reserved, mustExist = false)
             SystemFileSystem.atomicMove(shared, reserved)
@@ -329,7 +354,7 @@ class RealPebbleDeepLinkHandler(
             logger.w { "handleApp: couldn't write file" }
             return false
         }
-        _pendingAppSideload.value = file
+        _pendingAppSideload.value = reserveSideloadCopy(file, "pbw")
         navigateToTab(PebbleNavBarRoutes.WatchfacesRoute)
         return true
     }

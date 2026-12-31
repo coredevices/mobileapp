@@ -32,6 +32,7 @@ import coredevices.pebble.PebbleDeepLinkHandler
 import coredevices.pebble.PebbleFeatures
 import coredevices.pebble.PendingBootConfig
 import coredevices.pebble.PendingFirmwareSideload
+import coredevices.pebble.PendingLanguagePack
 import coredevices.pebble.Platform
 import coredevices.pebble.RealPebbleDeepLinkHandler
 import coredevices.pebble.account.BootConfig
@@ -356,6 +357,9 @@ private fun fakePebbleModule(appContext: AppContext) = module {
         override val requestIndexCompanion: StateFlow<Boolean> = MutableStateFlow(false)
         override val pendingFirmwareSideload: StateFlow<PendingFirmwareSideload?> =
             MutableStateFlow(null)
+        override val pendingLanguagePack: StateFlow<PendingLanguagePack?> = MutableStateFlow(null)
+        override fun confirmPendingLanguagePack() {}
+        override fun dismissPendingLanguagePack() {}
         override val pendingAppSideload: StateFlow<Path?> = MutableStateFlow(null)
         override fun consumePendingAppSideload() {}
         override val pendingLockerTab: StateFlow<AppType?> = MutableStateFlow(null)
