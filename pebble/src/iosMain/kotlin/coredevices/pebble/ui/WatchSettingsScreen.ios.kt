@@ -17,7 +17,7 @@ import org.jetbrains.compose.resources.StringResource
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun makeTokenClipEntry(token: String): ClipEntry = ClipEntry.withPlainText(token)
 
-actual fun openGoogleFitApp(uiContext: PlatformUiContext?) {
+actual fun openGoogleHealthApp(uiContext: PlatformUiContext?) {
     // Not applicable on iOS - the menu item is only shown on Android
 }
 
