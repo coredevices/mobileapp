@@ -2,6 +2,7 @@ package io.rebble.libpebblecommon.connection
 
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.WatchConfigFlow
+import io.rebble.libpebblecommon.chat.ChatImages
 import io.rebble.libpebblecommon.chat.ChatManager
 import io.rebble.libpebblecommon.connection.ConnectingPebbleState.Connected
 import io.rebble.libpebblecommon.connection.ConnectingPebbleState.Connecting
@@ -164,6 +165,7 @@ internal class RealPebbleConnector(
     private val imagingService: ImagingService,
     private val chatHistoryService: ChatHistoryService,
     private val chatManager: ChatManager,
+    private val chatImages: ChatImages,
     private val firmwareUpdateManager: FirmwareUpdateManager,
     private val devConnectionManager: DevConnectionManager,
     private val screenshotService: ScreenshotService,
@@ -296,6 +298,7 @@ internal class RealPebbleConnector(
         phoneControlManager.init(watchInfo.capabilities)
         musicControlManager.init()
         notificationImageProvider.register(imagingService)
+        chatImages.register(imagingService)
         imagingService.init()
         chatHistoryService.handleRequests()
         chatManager.onWatchConnected(watchInfo.capabilities, knownWatchProperties?.capabilities.orEmpty())

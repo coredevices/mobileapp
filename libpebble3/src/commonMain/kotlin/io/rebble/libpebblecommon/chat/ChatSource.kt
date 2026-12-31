@@ -51,6 +51,12 @@ internal interface ChatSource {
     /** [newest] is the newest message we have which the source knows. */
     suspend fun send(chat: ChatThread, newest: ChatMessage?, text: String): Boolean
 
+    /** Image files of [chat]'s picture. A group can have several, which are shown together. */
+    suspend fun avatar(chat: ChatThread): List<ByteArray> = emptyList()
+
+    /** The image file of a photo from one of [chat]'s messages. */
+    suspend fun photo(chat: ChatThread, photo: ChatPhoto): ByteArray? = null
+
     /** Whether two different chat keys are for the same person, as a number can be missing its country code. */
     fun isSamePerson(key: String, other: String): Boolean = false
 

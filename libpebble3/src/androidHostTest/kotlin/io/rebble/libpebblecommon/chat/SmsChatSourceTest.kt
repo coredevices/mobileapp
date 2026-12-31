@@ -4,6 +4,7 @@ import io.rebble.libpebblecommon.LibPebbleStrings
 import io.rebble.libpebblecommon.LibPebbleStringsFlow
 import io.rebble.libpebblecommon.database.asMillisecond
 import io.rebble.libpebblecommon.database.entity.ChatMessage
+import io.rebble.libpebblecommon.database.entity.ChatPhoto
 import io.rebble.libpebblecommon.database.entity.ChatThread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -12,6 +13,9 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -19,6 +23,7 @@ import kotlin.uuid.Uuid
 private const val ME = "+447700900000"
 private const val AL = "+447700900001"
 private const val BO = "+447700900002"
+private const val CY = "+447700900003"
 private const val GROUP_ID = "c0ffee@rcs.example"
 
 private fun at(seconds: Long) = Instant.fromEpochSeconds(1_800_000_000 + seconds)
@@ -31,7 +36,8 @@ private class FakeSms : SmsProvider {
     val sms = mutableMapOf<Long, List<SmsRow>>()
     val mms = mutableMapOf<Long, List<MmsRow>>()
     // Al is saved without a country code.
-    val contacts = listOf("Al" to "(07700) 900001", "Bo" to BO)
+    val contacts = listOf(SmsContact("Al", "(07700) 900001", pictureId = 1), SmsContact("Bo", BO, pictureId = 2), SmsContact("Cy", CY))
+    val pictures = mutableMapOf(1L to byteArrayOf(1), 2L to byteArrayOf(2))
     var own: String? = ME
 
     override suspend fun threads() = threads
@@ -41,7 +47,10 @@ private class FakeSms : SmsProvider {
     override suspend fun mms(threadIds: List<Long>, until: Instant?, limit: Int, withAddresses: Boolean) =
         threadIds.flatMap { mms[it].orEmpty() }.filter { until == null || it.date <= until }.sortedByDescending { it.date }.take(limit)
             .map { if (withAddresses) it else it.copy(from = null, to = emptyList()) }
-    override suspend fun contacts() = contacts
+    var contactReads = 0
+    override suspend fun contacts() = contacts.also { contactReads++ }
+    override suspend fun contactPictures(ids: List<Long>) = pictures.filterKeys { it in ids }
+    override suspend fun photo(source: String) = source.encodeToByteArray()
     override suspend fun findContacts(query: String, limit: Int) = listOf("Al" to AL, "Al (work)" to "07700 900001", "Bo" to BO)
     override fun e164(number: String): String? {
         val digits = number.filter { it.isDigit() || it == '+' }
@@ -155,6 +164,67 @@ class SmsChatSourceTest {
             mms(1, 1, parts = listOf(smil, photo, MmsPart("text/plain", "Look"))),
         )
         assertEquals(listOf("Attachment", "Look\nAttachment"), read().chats.single().messages.map { it.body })
+    }
+
+    @Test
+    fun photosAreListedAndOnlyOtherAttachmentsAreText() = runTest {
+        val photo = ChatPhoto("5", 300, 200)
+        val part = MmsPart("image/jpeg", null, photo)
+        provider.threads = listOf(SmsThread(1, at(3), listOf(AL)))
+        provider.mms[1] = listOf(
+            mms(3, 3, parts = listOf(part, MmsPart("video/mp4", null))),
+            mms(2, 2, parts = listOf(part, MmsPart("text/plain", "Look"))),
+            mms(1, 1, parts = listOf(part)),
+        )
+        val chat = read().chats.single()
+        assertEquals(listOf("Attachment", "Look", ""), chat.messages.map { it.body })
+        assertEquals(List(3) { listOf(photo) }, chat.messages.map { it.photos })
+        assertEquals(listOf(photo), source.readOlderMessages(stored(chat), null, 1).single().photos)
+        assertEquals("5", source.photo(stored(chat), photo)?.decodeToString())
+    }
+
+    private suspend fun avatars() = read().chats.map { chat -> source.avatar(stored(chat)).map { it.single().toInt() } }
+
+    @Test
+    fun aChatHasItsContactsPicture() = runTest {
+        provider.threads = listOf(SmsThread(1, at(2), listOf(AL)), SmsThread(2, at(1), listOf(CY)))
+        provider.sms[1] = listOf(sms(1, 2))
+        provider.sms[2] = listOf(sms(2, 1, CY))
+        val (al, cy) = read().chats
+        assertNotNull(al.avatarHash)
+        assertNull(cy.avatarHash)
+        assertEquals(listOf(listOf(1), listOf()), avatars())
+        assertEquals(al.avatarHash, read().chats.first().avatarHash)
+
+        provider.pictures[1] = byteArrayOf(9)
+        assertNotEquals(al.avatarHash, read().chats.first().avatarHash)
+    }
+
+    @Test
+    fun aGroupHasItsMembersPictures() = runTest {
+        provider.threads = listOf(
+            SmsThread(1, at(3), listOf(BO, CY, AL)), SmsThread(2, at(2), listOf(AL, CY)), SmsThread(3, at(1), listOf(GROUP_ID)),
+        )
+        provider.mms[1] = listOf(mms(1, 3, from = AL))
+        provider.mms[2] = listOf(mms(2, 2, from = AL))
+        provider.mms[3] = listOf(mms(3, 1, from = BO, to = listOf(ME, AL)))
+        assertEquals(listOf(listOf(1, 2), listOf(), listOf(1, 2)), avatars())
+        assertEquals(listOf(true, false, true), read().chats.map { it.avatarHash != null })
+    }
+
+    @Test
+    fun contactsAreNotReadAgainForEachPicture() = runTest {
+        provider.threads = listOf(SmsThread(1, at(2), listOf(AL, BO)), SmsThread(2, at(1), listOf(BO)))
+        provider.mms[1] = listOf(mms(1, 2, from = AL))
+        provider.sms[2] = listOf(sms(2, 1, BO))
+        val chats = read().chats.map(::stored)
+        assertEquals(listOf(2, 1), chats.map { source.avatar(it).size })
+        assertEquals(1, provider.contactReads)
+
+        // As after a restart, before the first read.
+        val restarted = SmsChatSource(provider, platform, LibPebbleStringsFlow(MutableStateFlow(LibPebbleStrings())))
+        repeat(2) { assertEquals(listOf(2, 1), chats.map { restarted.avatar(it).size }) }
+        assertEquals(3, provider.contactReads)
     }
 
     @Test

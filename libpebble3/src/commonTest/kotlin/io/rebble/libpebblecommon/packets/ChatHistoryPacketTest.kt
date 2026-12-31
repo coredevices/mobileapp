@@ -47,6 +47,20 @@ class ChatHistoryPacketTest {
     private fun ChatHistoryPacket.content() = serialize().drop(FRAME_BYTES).toUByteArray()
 
     @Test
+    fun imageRequests() {
+        fun request(vararg content: Collection<UByte>): PebblePacket {
+            val bytes = content.flatMap { it }.toUByteArray()
+            return PebblePacket.deserialize(ubyteArrayOf(0u, bytes.size.toUByte(), 0u, 0x35u) + bytes)
+        }
+        val avatar = request(ubyteArrayOf(1u, 7u, 2u, 1u, 38u, 0u, 38u, 0u), ID_BYTES) as Imaging.ChatAvatarRequest
+        assertEquals(ID, avatar.chatId.get())
+        assertEquals(Imaging.Format.Color8Bit, Imaging.Format.from(avatar.format.get()))
+        val photo = request(ubyteArrayOf(1u, 7u, 3u, 2u, 44u, 1u, 120u, 0u), ID_BYTES, ubyteArrayOf(4u)) as Imaging.ChatPhotoRequest
+        assertEquals(listOf(300, 120, 4), listOf(photo.width.get().toInt(), photo.height.get().toInt(), photo.index.get().toInt()))
+        assertEquals(ID, photo.messageId.get())
+    }
+
+    @Test
     fun requests() {
         val opened = received(ubyteArrayOf(1u, 1u, 0x34u, 0x12u, 0u))
         assertEquals(0x1234u, opened.requestId.get())

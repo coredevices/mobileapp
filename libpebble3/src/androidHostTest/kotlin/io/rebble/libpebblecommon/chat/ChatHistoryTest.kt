@@ -17,6 +17,7 @@ import io.rebble.libpebblecommon.database.dao.ValueParams
 import io.rebble.libpebblecommon.database.entity.ChatContact
 import io.rebble.libpebblecommon.database.entity.ChatMessage
 import io.rebble.libpebblecommon.database.entity.ChatNetwork
+import io.rebble.libpebblecommon.database.entity.ChatPhoto
 import io.rebble.libpebblecommon.database.entity.ChatRepliesEntry
 import io.rebble.libpebblecommon.database.entity.ChatThread
 import io.rebble.libpebblecommon.database.entity.MuteState
@@ -109,6 +110,8 @@ private class FakeSource(override val id: String, val ownsFavourites: Boolean) :
         sentAfter = newest?.sourceKey
         return onSend()
     }
+    override suspend fun avatar(chat: ChatThread) = listOf(chat.sourceKey.encodeToByteArray())
+    override suspend fun photo(chat: ChatThread, photo: ChatPhoto) = photo.source.encodeToByteArray()
     override fun chatWith(name: String, number: String) =
         if (ownsFavourites) SourceChat(addressKey(number), SMS, name, isGroup = false, canSend = true) else null
 }
@@ -526,6 +529,23 @@ class ChatHistoryTest {
 
         assertEquals(ChatResult.Ok, history.sendToChat(Uuid.random(), found.last().id, "Hi"))
         assertEquals(true, threads.isSynced(found.last().id))
+    }
+
+    @Test
+    fun imagesAreFoundByTheIdsTheWatchHas() = runBlocking {
+        // The watch isn't told about the first photo, which has no size.
+        val photos = listOf(ChatPhoto("a", 0, 0), ChatPhoto("b", 4, 3), ChatPhoto("c", 4, 3))
+        refresh(chat("1", message("m", 1).copy(photos = photos)))
+        val chat = thread("1")
+        val message = messages.getForChat(chat.id).single()
+        assertEquals(listOf("b", "c", null), (0..2).map { history.photo(message.id, it)?.decodeToString() })
+        assertNull(history.photo(chat.id, 0))
+        assertEquals("1", history.avatar(chat.id).single().decodeToString())
+        assertTrue(history.avatar(message.id).isEmpty())
+
+        refresh()
+        assertNull(history.photo(message.id, 0))
+        assertTrue(history.avatar(chat.id).isEmpty())
     }
 
     @Test

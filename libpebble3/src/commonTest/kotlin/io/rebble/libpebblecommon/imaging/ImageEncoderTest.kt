@@ -1,7 +1,9 @@
 package io.rebble.libpebblecommon.imaging
 
+import io.rebble.libpebblecommon.packets.Imaging
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class ImageEncoderTest {
@@ -110,6 +112,14 @@ internal class ImageEncoderTest {
             0xD2, 0xD5, 0xF4, 0xDC, 0xC6, 0xC2, 0xC9, 0xF1,
         ).map { it.toUByte() }.toSet()
         assertEquals(expected, art.palette.toSet())
+    }
+
+    @Test
+    fun eightBitHasOneColorPerByte() {
+        val pixels = intArrayOf(argb(0, 0, 0), argb(255, 255, 255), argb(0, 0, 0))
+        val art = assertNotNull(ImageEncoder.encode(pixels, 3, 1, Imaging.Format.Color8Bit))
+        assertEquals(listOf<UByte>(0xC0u, 0xFFu, 0xC0u), art.pixels.toList())
+        assertEquals(0, art.palette.size)
     }
 
     @Test

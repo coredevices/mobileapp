@@ -5,10 +5,15 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
+import android.provider.ContactsContract.Data
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
+import androidx.core.database.getLongOrNull
 import co.touchlab.kermit.Logger
 import io.rebble.libpebblecommon.connection.AppContext
+import io.rebble.libpebblecommon.database.entity.ChatPhoto
+import io.rebble.libpebblecommon.imaging.imageBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.currentCoroutineContext
@@ -19,7 +24,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -38,7 +45,10 @@ internal data class MmsRow(
     val to: List<String>,
 )
 
-internal data class MmsPart(val contentType: String, val text: String?)
+/** [photo] is set if it's an image we can decode. */
+internal data class MmsPart(val contentType: String, val text: String?, val photo: ChatPhoto? = null)
+
+internal data class SmsContact(val name: String, val number: String, val pictureId: Long? = null)
 
 /** The phone's SMS and MMS database, and the lookups needed to show it. Reads throw if they aren't allowed. */
 internal interface SmsProvider {
@@ -57,8 +67,14 @@ internal interface SmsProvider {
     /** As [sms]. The addresses take another query for each message. */
     suspend fun mms(threadIds: List<Long>, until: Instant?, limit: Int, withAddresses: Boolean): List<MmsRow>
 
-    /** (name, number) for every number in the phone's contacts. */
-    suspend fun contacts(): List<Pair<String, String>>
+    /** The image file of an [MmsPart.photo]. */
+    suspend fun photo(source: String): ByteArray?
+
+    /** One for every number in the phone's contacts. */
+    suspend fun contacts(): List<SmsContact>
+
+    /** Small image files, by [SmsContact.pictureId]. */
+    suspend fun contactPictures(ids: List<Long>): Map<Long, ByteArray>
 
     /** (name, number) of contacts whose name or number matches [query]. */
     suspend fun findContacts(query: String, limit: Int): List<Pair<String, String>>
@@ -75,6 +91,9 @@ internal class AndroidSmsProvider(
     private val logger = Logger.withTag("AndroidSmsProvider")
     private val context: Context get() = appContext.context
     private val telephony: TelephonyManager? get() = context.getSystemService(TelephonyManager::class.java)
+
+    /** By part id. */
+    private val photos = ConcurrentHashMap<Long, ChatPhoto>()
 
     override val canRead: Boolean get() = platform.canReadSms.value
 
@@ -162,10 +181,13 @@ internal class AndroidSmsProvider(
         if (messages.isEmpty()) return emptyList()
         val parts = query(
             PARTS_URI,
-            listOf("mid", "ct", "text"),
+            listOf("mid", "_id", "ct", "text"),
             "mid IN (${messages.joinToString { it.id.toString() }})",
             "seq, _id",
-        ) { it.getLong(0) to MmsPart(it.getString(1).orEmpty(), it.getString(2)) }.groupBy({ it.first }, { it.second })
+        ) { Triple(it.getLong(0), it.getLong(1), MmsPart(it.getString(2).orEmpty(), it.getString(3))) }
+            .groupBy({ (mid) -> mid }, { (_, id, part) ->
+                if (part.contentType.startsWith("image/")) part.copy(photo = findPhoto(id)) else part
+            })
         return messages.map { message ->
             val addresses = if (withAddresses) addresses(message.id) else emptyList()
             message.copy(
@@ -176,15 +198,40 @@ internal class AndroidSmsProvider(
         }
     }
 
+    /** Null if it can't be read, which can be because it hasn't been downloaded yet. */
+    private suspend fun findPhoto(partId: Long): ChatPhoto? = photos[partId] ?: withContext(Dispatchers.IO) {
+        try {
+            imageBounds { context.contentResolver.openInputStream(partUri("$partId")) }
+                ?.let { ChatPhoto("$partId", it.width, it.height) }
+                ?.also { photos[partId] = it }
+        } catch (e: IOException) {
+            logger.w { "Couldn't read a photo: ${e.message}" }
+            null
+        }
+    }
+
+    override suspend fun photo(source: String): ByteArray? = withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(partUri(source))?.use { it.readBytes() }
+    }
+
+    private fun partUri(id: String) = Uri.withAppendedPath(PARTS_URI, id)
+
     private suspend fun addresses(mmsId: Long): List<Pair<Int, String>> =
         query(Uri.parse("content://mms/$mmsId/addr"), listOf("type", "address")) { it.getInt(0) to it.getString(1).orEmpty() }
             .filter { (_, address) -> address.isNotBlank() && address != OWN_ADDRESS_TOKEN }
 
-    override suspend fun contacts(): List<Pair<String, String>> {
+    override suspend fun contacts(): List<SmsContact> {
         if (!platform.canReadContacts) return emptyList()
-        return query(Phone.CONTENT_URI, listOf(Phone.DISPLAY_NAME, Phone.NUMBER)) {
-            it.getString(0).orEmpty() to it.getString(1).orEmpty()
-        }.filter { (name, number) -> name.isNotBlank() && number.isNotBlank() }
+        return query(Phone.CONTENT_URI, listOf(Phone.DISPLAY_NAME, Phone.NUMBER, Phone.PHOTO_ID)) {
+            SmsContact(it.getString(0).orEmpty(), it.getString(1).orEmpty(), it.getLongOrNull(2))
+        }.filter { it.name.isNotBlank() && it.number.isNotBlank() }
+    }
+
+    override suspend fun contactPictures(ids: List<Long>): Map<Long, ByteArray> {
+        if (!platform.canReadContacts || ids.isEmpty()) return emptyMap()
+        return query(Data.CONTENT_URI, listOf(Data._ID, Photo.PHOTO), "${Data._ID} IN (${ids.joinToString()})") {
+            it.getLong(0) to it.getBlob(1)
+        }.mapNotNull { (id, picture) -> picture?.let { id to it } }.toMap()
     }
 
     override suspend fun findContacts(query: String, limit: Int): List<Pair<String, String>> =

@@ -31,6 +31,8 @@ internal open class Imaging(val message: Message) : PebblePacket(ProtocolEndpoin
     enum class ImageType(val value: UByte) {
         AlbumArt(0x00u),
         NotificationImage(0x01u),
+        ChatAvatar(0x02u),
+        ChatPhoto(0x03u),
         ;
 
         companion object {
@@ -42,6 +44,11 @@ internal open class Imaging(val message: Message) : PebblePacket(ProtocolEndpoin
         BlackWhite1Bit(0x00u),
         Color8Bit(0x01u),
         Palette4Bit(0x02u),
+        ;
+
+        companion object {
+            fun from(value: UByte): Format? = entries.firstOrNull { it.value == value }
+        }
     }
 
     /**
@@ -95,6 +102,30 @@ internal open class Imaging(val message: Message) : PebblePacket(ProtocolEndpoin
         val itemId: SUUID = SUUID(m, itemId)
     }
 
+    /** The picture of a chat in the watch's Chat app. */
+    class ChatAvatarRequest(
+        token: UByte = 0u,
+        format: UByte = 0u,
+        width: UShort = 0u,
+        height: UShort = 0u,
+        chatId: Uuid = Uuid.NIL,
+    ) : Request(ImageType.ChatAvatar, token, format, width, height) {
+        val chatId: SUUID = SUUID(m, chatId)
+    }
+
+    /** A photo in a message of the watch's Chat app: the [index]th of those it was told about. */
+    class ChatPhotoRequest(
+        token: UByte = 0u,
+        format: UByte = 0u,
+        width: UShort = 0u,
+        height: UShort = 0u,
+        messageId: Uuid = Uuid.NIL,
+        index: UByte = 0u,
+    ) : Request(ImageType.ChatPhoto, token, format, width, height) {
+        val messageId: SUUID = SUUID(m, messageId)
+        val index: SUByte = SUByte(m, index)
+    }
+
     /**
      * Phone -> watch, chunked. The [body] is pre-assembled (chunk flags/offset/len, the image
      * header on the first chunk, and the pixel data) and serialised as raw trailing bytes.
@@ -112,6 +143,8 @@ internal fun imagingPacketsRegister() {
         when (bytes.getOrNull(imageTypeOffset)) {
             Imaging.ImageType.AlbumArt.value -> Imaging.AlbumArtRequest()
             Imaging.ImageType.NotificationImage.value -> Imaging.NotificationImageRequest()
+            Imaging.ImageType.ChatAvatar.value -> Imaging.ChatAvatarRequest()
+            Imaging.ImageType.ChatPhoto.value -> Imaging.ChatPhotoRequest()
             else -> Imaging.Request()
         }
     }

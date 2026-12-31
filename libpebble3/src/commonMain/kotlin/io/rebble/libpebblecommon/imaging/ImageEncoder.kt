@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.imaging
 
+import io.rebble.libpebblecommon.packets.Imaging
 
 /**
  * Encodes an ARGB image as the watch's 4-bpp palettized [EncodedImage]: choose a 16-colour palette
@@ -33,21 +34,50 @@ public object ImageEncoder {
     public fun encode(argb: IntArray, width: Int, height: Int): EncodedImage {
         val hasTransparency = argb.any { alphaOf(it) < OPAQUE_ALPHA }
         val colors = medianCutPalette(argb, if (hasTransparency) MAX_COLORS - 1 else MAX_COLORS)
-        val palR = IntArray(colors.size) { SCREEN_R[colors[it]] }
-        val palG = IntArray(colors.size) { SCREEN_G[colors[it]] }
-        val palB = IntArray(colors.size) { SCREEN_B[colors[it]] }
         // Past the colours, so `nearest` can never land an opaque black pixel on it.
         val transparentIdx = colors.size
 
         val stride = (width + 1) / 2
         val pixels = UByteArray(stride * height)
+        dither(argb, width, height, colors, hasTransparency) { x, y, idx -> writeIndex(pixels, stride, x, y, idx) }
+        val paletteBytes = UByteArray(if (hasTransparency) colors.size + 1 else colors.size) {
+            if (it == transparentIdx) TRANSPARENT.toUByte() else gcolor8(colors[it]).toUByte()
+        }
+        return EncodedImage(width, height, paletteBytes, pixels)
+    }
+
+    /** As [encode], in [format]; null if we don't make those. Only the 4-bit one has transparency. */
+    internal fun encode(argb: IntArray, width: Int, height: Int, format: Imaging.Format): EncodedImage? = when (format) {
+        Imaging.Format.Palette4Bit -> encode(argb, width, height)
+        Imaging.Format.Color8Bit -> {
+            val pixels = UByteArray(width * height)
+            dither(argb, width, height, SCREEN_R.indices.toList(), hasTransparency = false) { x, y, code ->
+                pixels[y * width + x] = gcolor8(code).toUByte()
+            }
+            EncodedImage(width, height, ubyteArrayOf(), pixels, format)
+        }
+        Imaging.Format.BlackWhite1Bit -> null
+    }
+
+    /** Floyd–Steinberg to [colors] (screen color indices). [write] gets the position in it, or its size if transparent. */
+    private inline fun dither(
+        argb: IntArray,
+        width: Int,
+        height: Int,
+        colors: List<Int>,
+        hasTransparency: Boolean,
+        write: (x: Int, y: Int, idx: Int) -> Unit,
+    ) {
+        val palR = IntArray(colors.size) { SCREEN_R[colors[it]] }
+        val palG = IntArray(colors.size) { SCREEN_G[colors[it]] }
+        val palB = IntArray(colors.size) { SCREEN_B[colors[it]] }
         var curErr = FloatArray(width * 3)
         var nextErr = FloatArray(width * 3)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val p = argb[y * width + x]
                 if (hasTransparency && alphaOf(p) < OPAQUE_ALPHA) {
-                    writeIndex(pixels, stride, x, y, transparentIdx)
+                    write(x, y, colors.size)
                     // Nothing is drawn here, so there is no error to carry into the neighbours.
                     continue
                 }
@@ -57,7 +87,7 @@ public object ImageEncoder {
                 val g = (((p shr 8) and 0xFF) + curErr[x * 3 + 1].toInt()).coerceIn(0, 255)
                 val b = ((p and 0xFF) + curErr[x * 3 + 2].toInt()).coerceIn(0, 255)
                 val idx = nearest(r, g, b, palR, palG, palB)
-                writeIndex(pixels, stride, x, y, idx)
+                write(x, y, idx)
                 val er = (r - palR[idx]).toFloat()
                 val eg = (g - palG[idx]).toFloat()
                 val eb = (b - palB[idx]).toFloat()
@@ -71,10 +101,6 @@ public object ImageEncoder {
             val tmp = curErr; curErr = nextErr; nextErr = tmp
             nextErr.fill(0f)
         }
-        val paletteBytes = UByteArray(if (hasTransparency) colors.size + 1 else colors.size) {
-            if (it == transparentIdx) TRANSPARENT.toUByte() else gcolor8(colors[it]).toUByte()
-        }
-        return EncodedImage(width, height, paletteBytes, pixels)
     }
 
     /** Even x is the high nibble, matching the firmware's packing. */

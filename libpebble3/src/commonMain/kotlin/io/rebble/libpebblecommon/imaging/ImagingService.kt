@@ -116,9 +116,6 @@ private const val IMAGE_FLAG_UNSUPPORTED = 0x08
 private const val IMAGE_FLAG_TYPE_SHIFT = 4
 private const val IMAGE_TYPE_MASK = 0x0F
 
-// Format byte in the image header (must match the firmware's ImagingFormat).
-private const val IMAGE_FORMAT_4BIT_PALETTE = 0x02
-
 // Pixel bytes per chunk; keeps each Pebble Protocol frame around 1 KB.
 private const val IMAGE_CHUNK_PIXELS = 1000
 
@@ -162,7 +159,7 @@ private fun buildResponse(
     val header = UByteArray(6 + image.palette.size)
     le16(image.width, header, 0)
     le16(image.height, header, 2)
-    header[4] = IMAGE_FORMAT_4BIT_PALETTE.toUByte()
+    header[4] = image.format.value
     header[5] = image.palette.size.toUByte()
     image.palette.copyInto(header, 6)
 

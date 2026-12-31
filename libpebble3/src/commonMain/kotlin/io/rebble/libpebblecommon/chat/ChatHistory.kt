@@ -398,6 +398,17 @@ internal class ChatHistory(
 
     suspend fun message(id: Uuid): ChatMessage? = messageDao.getEntry(id)
 
+    /** Image files, none if it has no picture. */
+    suspend fun avatar(chatId: Uuid): List<ByteArray> =
+        threadDao.getEntry(chatId)?.let { source(it).avatar(it) }.orEmpty()
+
+    /** The image file of the [index]th photo the watch was told about. */
+    suspend fun photo(messageId: Uuid, index: Int): ByteArray? {
+        val message = message(messageId) ?: return null
+        val photo = message.watchPhotos.getOrNull(index) ?: return null
+        return threadDao.getEntry(message.chatId)?.let { source(it).photo(it, photo) }
+    }
+
     /** Chats whose title contains [query], then what the sources find. Throws if one failed and there are no results. */
     suspend fun search(query: String): List<ChatThread> = coroutineScope {
         val wanted = query.trim().ifEmpty { return@coroutineScope emptyList() }

@@ -102,7 +102,7 @@ private fun NotificationImage.decode(context: android.content.Context): Bitmap? 
     }
 }
 
-private fun Bitmap.applyExifOrientation(orientation: Int): Bitmap {
+internal fun Bitmap.applyExifOrientation(orientation: Int): Bitmap {
     val matrix = Matrix()
     when (orientation) {
         ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)

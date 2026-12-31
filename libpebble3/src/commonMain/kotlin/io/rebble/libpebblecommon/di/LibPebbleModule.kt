@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.di
 
 import io.rebble.libpebblecommon.chat.ChatHistory
+import io.rebble.libpebblecommon.chat.ChatImages
 import io.rebble.libpebblecommon.chat.ChatManager
 import co.touchlab.kermit.Logger
 import com.russhwolf.settings.Settings
@@ -413,6 +414,7 @@ internal fun initKoin(
                 single { get<Database>().chatThreadDao() }
                 single { get<Database>().chatMessageDao() }
                 singleOf(::ChatManager)
+                singleOf(::ChatImages)
                 single { ChatHistory(get(), get(), get(), get(), getAll(), get(), get(), get(), get()) }
                 singleOf(::LegacyBtClassicMigrator)
                 singleOf(::RespectDoNotDisturbMigrator)
@@ -602,7 +604,7 @@ internal fun initKoin(
                             get(), get(), get(),
                             get(), get(), get(),
                             get(), get(), get(),
-                            get(), get(), get(), get(), get(),
+                            get(), get(), get(), get(), get(), get(),
                             get(), get(), get(),
                         )
                     } bind PebbleConnector::class
