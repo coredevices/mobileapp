@@ -1090,6 +1090,9 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_year_of_birth_desc">Used for heart-rate zone calculations</string>
     <string name="settings_gender">Gender</string>
     <string name="settings_health_platform_sync_desc">Write steps, heart rate, sleep, and workouts to your phone's health platform</string>
+    <string name="settings_health_connect_blocked_title">Health Connect access needed</string>
+    <string name="settings_health_connect_blocked_text">Pebble needs all of its Health Connect permissions to sync. In Health Connect, open App permissions, choose Pebble and allow everything, then turn on sync again.</string>
+    <string name="settings_health_connect_blocked_open">Open Health Connect</string>
     <string name="settings_health_sync_now">Sync Now</string>
     <string name="settings_open_google_health">Open Google Health</string>
     <string name="settings_open_google_health_desc">View your synced health data in Google Health</string>

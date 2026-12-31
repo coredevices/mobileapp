@@ -98,6 +98,11 @@ class PlatformHealthSync(
         return success
     }
 
+    fun openHealthSettings() {
+        healthManager.openSystemHealthSettings()
+            .onFailure { logger.w(it) { "Couldn't open health settings" } }
+    }
+
     suspend fun hasPermission(): Boolean {
         val result = try {
             healthManager.isAuthorized(

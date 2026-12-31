@@ -203,6 +203,9 @@ import coreapp.pebble.generated.resources.settings_group_quick_view
 import coreapp.pebble.generated.resources.settings_group_touch
 import coreapp.pebble.generated.resources.settings_group_vibration
 import coreapp.pebble.generated.resources.settings_group_your_details
+import coreapp.pebble.generated.resources.settings_health_connect_blocked_open
+import coreapp.pebble.generated.resources.settings_health_connect_blocked_text
+import coreapp.pebble.generated.resources.settings_health_connect_blocked_title
 import coreapp.pebble.generated.resources.settings_health_sync_now
 import coreapp.pebble.generated.resources.settings_health_sync_now_desc
 import coreapp.pebble.generated.resources.settings_health_syncing
@@ -829,6 +832,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     }
     var showHealthStatsDialog by remember { mutableStateOf(false) }
     val showFakeHealthDataDialog = remember { mutableStateOf(false) }
+    val showHealthConnectBlockedDialog = remember { mutableStateOf(false) }
     var showSignInDialog by remember { mutableStateOf(false) }
     var debugOptionsEnabled by remember { mutableStateOf(settings.showDebugOptions()) }
     var pendingSTTModeDialog by remember { mutableStateOf<CactusSTTMode?>(null) }
@@ -1013,6 +1017,13 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
     val healthSyncTracker: HealthSyncTracker = koinInject()
     val healthPlatformSyncEnabled by healthSyncTracker.enabled.collectAsState()
     val healthIsSyncing by platformHealthSync.syncing.collectAsState()
+    ConfirmDialog(
+        show = showHealthConnectBlockedDialog,
+        title = stringResource(Res.string.settings_health_connect_blocked_title),
+        text = stringResource(Res.string.settings_health_connect_blocked_text),
+        confirmText = stringResource(Res.string.settings_health_connect_blocked_open),
+        onConfirm = { platformHealthSync.openHealthSettings() },
+    )
     val healthPlatformAvailable by produceState(false) {
         value = withContext(Dispatchers.Default) { platformHealthSync.isAvailable() }
     }
@@ -2017,6 +2028,10 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                                 val granted = platformHealthSync.requestPermissions()
                                 if (!granted) {
                                     logger.w { "Health platform permissions not granted" }
+                                    // Health Connect shows no UI once any permission is permanently denied
+                                    if (platform == Platform.Android) {
+                                        showHealthConnectBlockedDialog.value = true
+                                    }
                                     return@launch
                                 }
                             } else {
