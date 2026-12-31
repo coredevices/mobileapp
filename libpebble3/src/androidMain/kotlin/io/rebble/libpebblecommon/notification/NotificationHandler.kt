@@ -42,6 +42,7 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentDuplic
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentEmpty
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentLocalOnly
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentRuleFiltered
+import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentSilentOnPhone
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.NotificationImageStore
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
@@ -93,13 +94,14 @@ internal class NotificationHandler(
         val sbn: StatusBarNotification,
         val silent: Boolean,
         val appPaused: Boolean,
+        val silentOnPhone: Boolean,
         val isSummaryRecheck: Boolean = false,
     )
 
     fun init(activeNotifications: () -> List<StatusBarNotification>?) {
         this.activeNotifications = activeNotifications
         notificationsToProcess.consumeAsFlow().onEach {
-            val notification = processNotification(it.sbn, it.silent, it.appPaused, it.isSummaryRecheck) ?: return@onEach
+            val notification = processNotification(it.sbn, it.silent, it.appPaused, it.silentOnPhone, it.isSummaryRecheck) ?: return@onEach
             sendNotification(notification)
         }.launchIn(libPebbleCoroutineScope)
     }
@@ -145,6 +147,7 @@ internal class NotificationHandler(
         sbn: StatusBarNotification,
         silent: Boolean,
         appPaused: Boolean,
+        silentOnPhone: Boolean,
         isSummaryRecheck: Boolean,
     ): LibPebbleNotification? {
         // Don't even check (or persist) ongoing notifications
@@ -164,7 +167,7 @@ internal class NotificationHandler(
                 }
                 libPebbleCoroutineScope.launch {
                     delay(GROUP_SUMMARY_RECHECK_DELAY)
-                    notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, isSummaryRecheck = true)).also {
+                    notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, silentOnPhone, isSummaryRecheck = true)).also {
                         if (it.isFailure) {
                             logger.w { "Couldn't write summary recheck to processing queue" }
                         }
@@ -242,6 +245,7 @@ internal class NotificationHandler(
             notificationConfig = notificationConfig.value,
             isLocalOnly = sbn.notification.isLocalOnly(),
             appPaused = appPaused,
+            silentOnPhone = silentOnPhone,
             isRuleFiltered = { checkRuleFiltered(appEntry, notification) },
             screenIsOnAndUnlocked = ::screenIsOnAndUnlocked,
         )
@@ -394,9 +398,14 @@ internal class NotificationHandler(
         }
     }
 
-    fun handleNotificationPosted(sbn: StatusBarNotification, silent: Boolean, appPaused: Boolean) {
+    fun handleNotificationPosted(
+        sbn: StatusBarNotification,
+        silent: Boolean,
+        appPaused: Boolean,
+        silentOnPhone: Boolean,
+    ) {
         logger.d { "onNotificationPosted(${sbn.packageName.obfuscate(privateLogger)})  ($this)" }
-        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused)).also {
+        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, silentOnPhone)).also {
             if (it.isFailure) {
                 logger.w { "Couldn't write notification to processing queue" }
             }
@@ -532,6 +541,7 @@ internal suspend fun decideNotification(
     notificationConfig: NotificationConfig,
     isLocalOnly: Boolean,
     appPaused: Boolean,
+    silentOnPhone: Boolean,
     isRuleFiltered: suspend () -> Boolean,
     screenIsOnAndUnlocked: () -> Boolean,
 ): NotificationDecision {
@@ -542,6 +552,7 @@ internal suspend fun decideNotification(
     return when {
         isLocalOnly && !showLocalOnlyNotifications -> NotSentLocalOnly
         appPaused && notificationConfig.ignorePausedApps -> NotSentAppPaused
+        silentOnPhone && notificationConfig.ignoreSilentChannels -> NotSentSilentOnPhone
         anyContactMuted -> NotSendContactMuted
         !anyContactStarred && appEntry.muteState == MuteState.Always -> NotSentAppMuted
         !anyContactStarred && (channel != null && channel.muteState == MuteState.Always) -> NotSendChannelMuted

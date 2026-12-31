@@ -3,6 +3,7 @@ package io.rebble.libpebblecommon.notification
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -206,10 +207,14 @@ public class LibPebbleNotificationListener internal constructor() : Notification
             return
         }
 
+        val ranking = Ranking().takeIf { currentRanking?.getRanking(sbn.key, it) == true }
+
         notificationHandler.handleNotificationPosted(
             sbn,
-            silent = isNotificationFilteredByDoNotDisturb(sbn),
-            appPaused = isAppSuspended(sbn),
+            silent = ranking?.matchesInterruptionFilter() == false,
+            appPaused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ranking?.isSuspended == true,
+            silentOnPhone = ranking != null &&
+                ranking.importance in NotificationManager.IMPORTANCE_NONE..NotificationManager.IMPORTANCE_LOW,
         )
     }
 
@@ -255,20 +260,6 @@ public class LibPebbleNotificationListener internal constructor() : Notification
                 logger.e(e) {"error setting listener hints" }
             }
         }
-    }
-
-    internal fun isNotificationFilteredByDoNotDisturb(statusBarNotification: StatusBarNotification): Boolean {
-        val rankingMap = getCurrentRanking() ?: return false
-
-        val ranking = Ranking()
-        return rankingMap.getRanking(statusBarNotification.getKey(), ranking) &&
-                !ranking.matchesInterruptionFilter()
-    }
-
-    private fun isAppSuspended(sbn: StatusBarNotification): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        val ranking = Ranking()
-        return getCurrentRanking()?.getRanking(sbn.key, ranking) == true && ranking.isSuspended
     }
 
     internal fun isBindingAlive(): Boolean = try {

@@ -54,6 +54,7 @@ import coreapp.pebble.generated.resources.notif_decision_screen_on
 import coreapp.pebble.generated.resources.notif_decision_rule_filtered
 import coreapp.pebble.generated.resources.notif_decision_empty
 import coreapp.pebble.generated.resources.notif_decision_app_paused
+import coreapp.pebble.generated.resources.notif_decision_silent_on_phone
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -203,6 +204,7 @@ fun NotificationDecision.displayName(): String = when (this) {
     NotificationDecision.NotSentRuleFiltered -> stringResource(Res.string.notif_decision_rule_filtered)
     NotificationDecision.NotSentEmpty -> stringResource(Res.string.notif_decision_empty)
     NotificationDecision.NotSentAppPaused -> stringResource(Res.string.notif_decision_app_paused)
+    NotificationDecision.NotSentSilentOnPhone -> stringResource(Res.string.notif_decision_silent_on_phone)
 }
 
 private val FORMAT = LocalDateTime.Format {

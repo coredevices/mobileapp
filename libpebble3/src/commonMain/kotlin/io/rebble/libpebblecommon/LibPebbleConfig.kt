@@ -184,6 +184,8 @@ public data class NotificationConfig(
     val respectDoNotDisturb: Boolean = false,
     /** Drop notifications from apps paused by Digital Wellbeing (Android 10+). */
     val ignorePausedApps: Boolean = true,
+    /** Skip notifications Android ranks as silent on the phone. */
+    val ignoreSilentChannels: Boolean = false,
     /**
      * Default new apps to be enabled (else they will be disabled).
      */

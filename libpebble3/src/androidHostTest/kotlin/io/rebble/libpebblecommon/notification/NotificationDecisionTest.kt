@@ -17,6 +17,7 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentEmpty
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentLocalOnly
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentRuleFiltered
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentScreenOn
+import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentSilentOnPhone
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -96,6 +97,7 @@ class NotificationDecisionTest {
         channel: ChannelItem? = null,
         isLocalOnly: Boolean = false,
         appPaused: Boolean = false,
+        silentOnPhone: Boolean = false,
         isRuleFiltered: Boolean = false,
         screenIsOnAndUnlocked: Boolean = false,
     ) = decideNotification(
@@ -107,9 +109,29 @@ class NotificationDecisionTest {
         notificationConfig = config,
         isLocalOnly = isLocalOnly,
         appPaused = appPaused,
+        silentOnPhone = silentOnPhone,
         isRuleFiltered = { isRuleFiltered },
         screenIsOnAndUnlocked = { screenIsOnAndUnlocked },
     )
+
+    @Test
+    fun `silent filtering is opt-in and independent of Do Not Disturb`() = runTest {
+        assertEquals(SendToWatch, decide(notification(), silentOnPhone = true))
+        for (respectDnd in listOf(false, true)) {
+            val config = NotificationConfig(ignoreSilentChannels = true, respectDoNotDisturb = respectDnd)
+            assertEquals(SendToWatch, decide(notification(), config = config, silentOnPhone = false))
+            assertEquals(NotSentSilentOnPhone, decide(notification(), config = config, silentOnPhone = true))
+        }
+    }
+
+    @Test
+    fun `local only and paused decisions take precedence over silent even for starred contacts`() = runTest {
+        val config = NotificationConfig(ignoreSilentChannels = true)
+        val starred = notification().copy(people = listOf(contact(MuteState.Exempt)))
+        assertEquals(NotSentLocalOnly, decide(starred, config = config, isLocalOnly = true, silentOnPhone = true))
+        assertEquals(NotSentAppPaused, decide(starred, config = config, appPaused = true, silentOnPhone = true))
+        assertEquals(NotSentSilentOnPhone, decide(starred, config = config, silentOnPhone = true))
+    }
 
     @Test
     fun `duplicate from non-Ring app is blocked`() = runTest {
