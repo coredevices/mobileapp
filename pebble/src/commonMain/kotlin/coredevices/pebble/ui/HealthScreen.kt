@@ -2,10 +2,7 @@ package coredevices.pebble.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,10 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -121,20 +122,10 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
         topBarParams.searchAvailable(null)
     }
 
-    val selections = remember(vm.selectedTimeRange, vm.dateOffset) { HealthChartSelections() }
+    var clearCount by remember { mutableIntStateOf(0) }
     Column(
         modifier = Modifier.fillMaxSize()
-            .pointerInput(selections) {
-                // Charts and buttons consume their own downs. Observe remaining taps
-                // without consuming events so vertical scrolling can cancel the tap.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = true)
-                    val up = waitForUpOrCancellation()
-                    if (up != null && (up.position - down.position).getDistance() <= viewConfiguration.touchSlop) {
-                        selections.clear()
-                    }
-                }
-            }
+            .pointerInput(Unit) { detectTapGestures { clearCount++ } }
             .padding(horizontal = 12.dp)
     ) {
         TimeRangeSelector(vm.selectedTimeRange, vm::onTimeRangeChanged)
@@ -143,11 +134,13 @@ fun HealthScreen(topBarParams: TopBarParams, nav: NavBarNav) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ActivityCard(act, vm.selectedTimeRange, imperial, selections.activity)
-            SleepCard(slp, vm.selectedTimeRange, selections)
-            if (hasHrmWatch) HeartRateCard(hr, vm.selectedTimeRange, selections)
-            vm.oxygen?.let { state ->
-                if (state.summary != null || (hasSpO2Watch && spo2Enabled)) OxygenCard(state, spo2Enabled)
+            key(clearCount) {
+                ActivityCard(act, vm.selectedTimeRange, imperial)
+                SleepCard(slp, vm.selectedTimeRange)
+                if (hasHrmWatch) HeartRateCard(hr, vm.selectedTimeRange)
+                vm.oxygen?.let { state ->
+                    if (state.summary != null || (hasSpO2Watch && spo2Enabled)) OxygenCard(state, spo2Enabled)
+                }
             }
             TextButton(
                 onClick = {
@@ -230,7 +223,8 @@ private fun CardHeader(color: Color, cardName: String, label: String, subtitle: 
 }
 
 @Composable
-private fun ActivityCard(st: ActivityUiState, range: HealthTimeRange, imperial: Boolean, scrub: ScrubState) {
+private fun ActivityCard(st: ActivityUiState, range: HealthTimeRange, imperial: Boolean) {
+    val scrub = rememberScrubState()
     val idx = scrub.scrubIndex
     val sv = if (idx != null && idx < st.barValues.size) st.barValues[idx] else null
     val sl = if (idx != null && idx < st.barLabels.size) st.barLabels[idx] else null
@@ -299,8 +293,8 @@ private fun ActivityCard(st: ActivityUiState, range: HealthTimeRange, imperial: 
 }
 
 @Composable
-private fun SleepCard(st: SleepUiState, range: HealthTimeRange, selections: HealthChartSelections) {
-    val scrub = selections.sleep
+private fun SleepCard(st: SleepUiState, range: HealthTimeRange) {
+    val scrub = rememberScrubState()
     val idx = scrub.scrubIndex
     val scrubEntry = if (idx != null && range != HealthTimeRange.Daily && idx < st.stackedData.size) st.stackedData[idx] else null
     val dh = scrubEntry?.totalHours ?: st.totalSleepHours
@@ -328,7 +322,7 @@ private fun SleepCard(st: SleepUiState, range: HealthTimeRange, selections: Heal
         else if (st.totalSleepHours == 0f) { ChartPlaceholder(stringResource(Res.string.health_no_sleep), stringResource(Res.string.health_no_sleep_hint)) }
         else {
             when (range) {
-                HealthTimeRange.Daily -> DailySleepTimeline(st.segments, st.totalSleepHours, st.deepSleepHours, selections)
+                HealthTimeRange.Daily -> DailySleepTimeline(st.segments, st.totalSleepHours, st.deepSleepHours)
                 else -> { val tm = rememberTextMeasurer(); StackedBarChart(st.stackedData, scrub, tm, typicalLine = st.typicalSleepHours) }
             }
             SleepStatsRow(st)
@@ -346,9 +340,9 @@ private fun SleepStatsRow(st: SleepUiState) {
 }
 
 @Composable
-private fun HeartRateCard(st: HeartRateUiState, range: HealthTimeRange, selections: HealthChartSelections) {
-    val scrub = selections.heartRate
-    val rhrScrub = selections.restingHeartRate
+private fun HeartRateCard(st: HeartRateUiState, range: HealthTimeRange) {
+    val scrub = rememberScrubState()
+    val rhrScrub = rememberScrubState()
     val idx = scrub.scrubIndex
     val minPerBucket = if (st.hrSamples.isNotEmpty()) 1440 / st.hrSamples.size else 60
     // The chart draws a smoothed line straight through null buckets, so the user can scrub onto
