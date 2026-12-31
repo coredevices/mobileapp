@@ -83,5 +83,6 @@ internal object WatchPermission {
     /** Without it the watch allows health whatever [HEALTH_GRANTED] says, as it does for a phone that never sends it. */
     const val HEALTH_ENFORCED: Int = 1 shl 1
     const val HEALTH_GRANTED: Int = 1 shl 2
+    const val BLUETOOTH: Int = 1 shl 3
 }
 

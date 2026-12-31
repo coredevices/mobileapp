@@ -34,6 +34,8 @@ internal object PermissionRegistry {
         PermissionDefinition(PluginPermissions.LOCATION, PermissionKind.Read),
         PermissionDefinition(PluginPermissions.WATCH_MICROPHONE, PermissionKind.Read),
         PermissionDefinition(PluginPermissions.HEALTH, PermissionKind.Read),
+        // Accessories may be locks or cars, not only sensors.
+        PermissionDefinition(PluginPermissions.BLUETOOTH, PermissionKind.Write),
         PermissionDefinition(PluginPermissions.NOTIFICATIONS, PermissionKind.Dangerous, SourceInstance.PROPERTY_PACKAGE),
         PermissionDefinition(PluginPermissions.CALENDAR, PermissionKind.Read),
         PermissionDefinition(PluginPermissions.CONTACTS, PermissionKind.Read),
