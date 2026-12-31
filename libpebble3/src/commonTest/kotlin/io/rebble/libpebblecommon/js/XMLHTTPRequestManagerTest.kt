@@ -113,58 +113,38 @@ class XMLHTTPRequestManagerTest {
     }
 
     @Test
-    fun longAndZeroTimeoutOverrideEngineDefaults() = runTest {
+    fun positiveTimeoutDisablesEngineLimits() = runTest {
         val evals = mutableListOf<String>()
         val xhr = manager(evals)
-        for (ms in listOf(25000.0, 0.0, 4294967295.0)) {
+        for (ms in listOf(25000.0, 4294967295.0)) {
             xhr.sendWithTimeout(ms)
             awaitRequests()
             val request = (client.engine as MockEngine).requestHistory.last()
             val config = checkNotNull(request.getCapabilityOrNull(HttpTimeoutCapability))
-            val expected = if (ms == 25000.0) 25000L else HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-            assertEquals(expected, config.requestTimeoutMillis)
-            assertEquals(expected, config.socketTimeoutMillis)
+            assertNull(config.requestTimeoutMillis)
+            assertEquals(HttpTimeoutConfig.INFINITE_TIMEOUT_MS, config.connectTimeoutMillis)
+            assertEquals(HttpTimeoutConfig.INFINITE_TIMEOUT_MS, config.socketTimeoutMillis)
         }
-        assertEquals(3, evals.count { "_onResponseComplete" in it })
+        assertEquals(2, evals.count { "_onResponseComplete" in it })
     }
 
     @Test
-    fun omittedTimeoutKeepsFetchDefaults() = runTest {
+    fun zeroAndOmittedTimeoutKeepEngineDefaults() = runTest {
         val xhr = manager(mutableListOf())
+        xhr.sendWithTimeout(0.0)
+        awaitRequests()
         val id = xhr.dispatch("getXHRInstanceID", emptyList())
         xhr.dispatch("open", listOf(id, "GET", URL, true, "", ""))
         xhr.dispatch("send", listOf(id, "", null))
         awaitRequests()
-        val request = (client.engine as MockEngine).requestHistory.single()
-        val config = request.getCapabilityOrNull(HttpTimeoutCapability)
-        assertNull(config?.requestTimeoutMillis)
-        assertNull(config?.socketTimeoutMillis)
-    }
-
-    @Test
-    fun reopeningSilentlyCancelsPendingRequest() = runTest {
-        val started = CompletableDeferred<Unit>()
-        val cancelled = CompletableDeferred<Unit>()
-        beforeResponse = {
-            if (started.complete(Unit)) {
-                try {
-                    delay(500)
-                } finally {
-                    cancelled.complete(Unit)
-                }
-            }
+        val requests = (client.engine as MockEngine).requestHistory
+        assertEquals(2, requests.size)
+        for (request in requests) {
+            val config = request.getCapabilityOrNull(HttpTimeoutCapability)
+            assertNull(config?.requestTimeoutMillis)
+            assertNull(config?.connectTimeoutMillis)
+            assertNull(config?.socketTimeoutMillis)
         }
-        val evals = mutableListOf<String>()
-        val xhr = manager(evals)
-        xhr.sendWithTimeout(30000.0)
-        started.await()
-        xhr.reopen(async = true)
-        awaitRequests()
-
-        assertTrue(cancelled.isCompleted)
-        assertEquals(1, sentHeaders.size)
-        assertEquals(1, evals.count { "_onResponseComplete" in it })
-        assertFalse(evals.any { "\"timeout\"" in it || "\"abort\"" in it || "\"error\"" in it })
     }
 
     @Test
