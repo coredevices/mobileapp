@@ -20,6 +20,7 @@ class XMLHttpRequest {
      * @type {("arraybuffer" | "blob" | "document" | "json" | "text" | "")}
      */
     responseType = "";
+    timeout = 0;
     status = 0;
     statusText = "";
     // Scripts set handlers on it, so it has to exist.
@@ -112,7 +113,7 @@ class XMLHttpRequest {
         }
         const asBytes = this.responseType === "blob" || this._userDefinedCharset();
         const hostType = asBytes ? "arraybuffer" : this.responseType === "document" ? "text" : this.responseType;
-        const result = _XMLHTTPRequestManager.send(this._instanceID, hostType, data, binary);
+        const result = _XMLHTTPRequestManager.send(this._instanceID, hostType, data, binary, this.timeout >>> 0);
         // A synchronous request is answered by the call itself.
         if (result != null) this._completeSync(JSON.parse(result));
     }

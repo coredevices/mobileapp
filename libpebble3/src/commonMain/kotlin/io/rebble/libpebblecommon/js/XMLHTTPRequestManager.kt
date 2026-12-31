@@ -2,6 +2,9 @@ package io.rebble.libpebblecommon.js
 
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.header
@@ -40,6 +43,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer as KotlinxBuffer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -74,7 +78,12 @@ internal class XMLHTTPRequestManager(
     private var lastInstance = 0
     private val instances = mutableMapOf<Int, XHRInstance>()
     private val logger = Logger.withTag("XMLHTTPRequestManager")
-    private val noRedirectClientLazy = lazy { client.config { followRedirects = false } }
+    private val noRedirectClientLazy = lazy {
+        client.config {
+            followRedirects = false
+            install(HttpTimeout)
+        }
+    }
     private val noRedirectClient by noRedirectClientLazy
 
     override val methods: List<String> = listOf(
@@ -105,7 +114,10 @@ internal class XMLHTTPRequestManager(
             null
         }
         "setRequestHeader" -> { setRequestHeader((args[0] as Number).toDouble(), args[1].toString(), args[2] ?: ""); null }
-        "send" -> send((args[0] as Number).toDouble(), args[1]?.toString() ?: "", args.getOrNull(2), args.getOrNull(3) == true)
+        "send" -> send(
+            (args[0] as Number).toDouble(), args[1]?.toString() ?: "", args.getOrNull(2),
+            args.getOrNull(3) == true, (args.getOrNull(4) as? Number)?.toLong() ?: 0L
+        )
         "abort" -> { abort((args[0] as Number).toDouble()); null }
         else -> error("Unknown method: $method")
     }
@@ -133,7 +145,7 @@ internal class XMLHTTPRequestManager(
     }
 
     /** [binary]: [data] is a binary body, as base64. */
-    private fun send(instanceId: Double, responseType: String, data: Any?, binary: Boolean): String? {
+    private fun send(instanceId: Double, responseType: String, data: Any?, binary: Boolean, timeoutMs: Long): String? {
         logger.d { "Instance $instanceId send()" }
         val responseTypeNullable = responseType.ifEmpty { null }
         val bytes = when (data) {
@@ -145,7 +157,7 @@ internal class XMLHTTPRequestManager(
                 null
             }
         }
-        return instance(instanceId)?.send(bytes, responseTypeNullable)
+        return instance(instanceId)?.send(bytes, responseTypeNullable, timeoutMs)
     }
 
     private fun abort(instanceId: Double) {
@@ -212,7 +224,7 @@ internal class XMLHTTPRequestManager(
         }
 
         /** For a synchronous request, the outcome for the shim to apply before `send()` returns. */
-        fun send(data: ByteArray?, responseType: String?): String? {
+        fun send(data: ByteArray?, responseType: String?, timeoutMs: Long): String? {
             // What was checked is what's sent, whatever open()/setRequestHeader() do meanwhile.
             val url = url!!
             val method = method!!
@@ -244,6 +256,10 @@ internal class XMLHTTPRequestManager(
                 }
                 val response = try {
                     noRedirectClient.requestCheckingRedirects(url, method, headers, ::checkAccess) {
+                        if (timeoutMs > 0) timeout {
+                            connectTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                            socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                        }
                         this.method = method
                         if (user != null && password != null) {
                             basicAuth(user, password)
@@ -319,7 +335,16 @@ internal class XMLHTTPRequestManager(
                 return Outcome.Response(responseHeaders, response.status.value, response.status.description, body)
             }
             // Drops a measured size that a failed request never read.
-            suspend fun executeAndForgetSize(): Outcome = try { execute() } finally { wireBytes.take() }
+            suspend fun executeAndForgetSize(): Outcome = try {
+                // One deadline includes interception, redirects and reading the response.
+                if (timeoutMs > 0) {
+                    withTimeoutOrNull(timeoutMs) { execute() } ?: Outcome.Timeout
+                } else {
+                    execute()
+                }
+            } finally {
+                wireBytes.take()
+            }
             if (!async) {
                 val outcome = runBlocking(Dispatchers.IO) { executeAndForgetSize() }
                 if (!settled.compareAndSet(expect = false, update = true)) return null
