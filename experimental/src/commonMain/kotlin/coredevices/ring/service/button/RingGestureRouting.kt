@@ -52,6 +52,8 @@ sealed interface GestureDestination {
     data object Webhook : Music
     /** Runs the gesture's typed command through the Index agent, as if it had been spoken. */
     data object AgentCommand : Music
+    /** Transcribes the recording and puts the text on the phone's clipboard; no agent runs. */
+    data object CopyToClipboard : Recording
     data object Nothing : Music, Recording
 }
 
