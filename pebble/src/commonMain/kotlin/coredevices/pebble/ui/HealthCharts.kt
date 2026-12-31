@@ -72,6 +72,8 @@ internal val BarAlphaDimmed = 0.45f
 internal val ChartOverlayColor = Color.White.copy(alpha = 0.08f)
 internal val ScrubLineColor = Color.White.copy(alpha = 0.7f)
 internal val AxisLabelColor = Color.White.copy(alpha = 0.5f)
+internal val WorkoutHeaderColor = Color(0xFFC75B12)
+internal val WorkoutBgColor = Color(0xFFAD4C0B)
 internal val CardShape = RoundedCornerShape(4.dp)
 
 internal class ScrubState { var scrubIndex by mutableStateOf<Int?>(null) }
@@ -132,6 +134,15 @@ internal fun OxygenChart(state: OxygenState, scrub: ScrubState) {
     }
 }
 
+internal fun OverlayType.workoutColor(): Color = when (this) {
+    OverlayType.Walk -> Color(0xFF4CAF50)
+    OverlayType.Run -> Color(0xFFFF9800)
+    OverlayType.Cycling -> Color(0xFFFF5555)
+    OverlayType.Strength -> Color(0xFFAA55FF)
+    OverlayType.Swimming -> Color(0xFF00E5FF)
+    else -> Color(0xFF2196F3)
+}
+
 @Composable
 internal fun AreaChart(
     values: List<Long>, labels: List<String>, typical: List<Long>,
@@ -172,7 +183,7 @@ internal fun AreaChart(
 
         // Session markers
         for (s in sessions) {
-            val c = when (s.type) { OverlayType.Walk -> Color(0xFF4CAF50); OverlayType.Run -> Color(0xFFFF9800); else -> Color(0xFF2196F3) }
+            val c = s.type.workoutColor()
             val sx = s.startIndex * stepX; val ew = ((s.endIndex - s.startIndex + 1) * stepX).coerceAtLeast(stepX)
             drawRect(c, Offset(sx, cH + 1.dp.toPx()), Size(ew, sH))
         }
