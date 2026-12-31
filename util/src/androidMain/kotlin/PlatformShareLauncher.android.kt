@@ -28,7 +28,9 @@ actual class PlatformShareLauncher(private val context: Context) {
         file.outputStream().use {
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        // Receiving apps cache by URI; the display name makes it unique while reusing one file.
+        val displayName = "${file.nameWithoutExtension}_${System.currentTimeMillis()}.png"
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file, displayName)
         val intent = Intent().apply {
             action = Intent.ACTION_SEND
             putExtra(Intent.EXTRA_STREAM, uri)
