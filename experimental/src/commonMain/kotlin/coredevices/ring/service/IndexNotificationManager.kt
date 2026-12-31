@@ -396,6 +396,7 @@ class IndexNotificationManager(
                                     deepLink = DEEP_LINK_URI
                                 )
                             }
+                            is InflightIndexNotification.AgentComplete if (notification.isWebhookDelivery && !prefs.debugDetailsEnabled.value) -> null
                             is InflightIndexNotification.AgentComplete -> {
                                 val contentText = buildString {
                                     if (notification.pressToRXLatency != null && prefs.debugDetailsEnabled.value) {

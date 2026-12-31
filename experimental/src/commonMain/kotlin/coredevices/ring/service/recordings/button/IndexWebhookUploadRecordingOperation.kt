@@ -113,6 +113,9 @@ class IndexWebhookUploadRecordingOperation(
     }
 }
 
+/** Marks a [SemanticResult.ListItemCreation] as delivered by the webhook-only route. */
+internal const val WEBHOOK_DESTINATION = "webhook"
+
 /** Webhook-only route: keeps the recording in the feed with the delivery outcome. No agent runs. */
 class WebhookOnlyRecordingOperation(
     private val deliveryQueue: IndexWebhookDeliveryQueue,
@@ -157,7 +160,7 @@ class WebhookOnlyRecordingOperation(
             text = text,
             toolCallId = Uuid.random().toString(),
             result = if (error == null) {
-                ToolCallResult("Sent to webhook", SemanticResult.ListItemCreation(text, destination = "webhook"))
+                ToolCallResult("Sent to webhook", SemanticResult.ListItemCreation(text, destination = WEBHOOK_DESTINATION))
             } else {
                 ToolCallResult(error, SemanticResult.GenericFailure(userErrorMessage = error))
             },
