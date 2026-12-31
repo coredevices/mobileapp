@@ -772,6 +772,8 @@
     <string name="settings_speech_engine_unsupported">This device doesn't support local speech recognition</string>
     <string name="settings_speech_model_downloaded">Downloaded</string>
     <string name="settings_speech_model_download_size">%1$d MB download</string>
+    <string name="settings_speech_language_detected">Detected automatically</string>
+    <string name="settings_speech_language_cloud">Spoken Language (cloud only)</string>
     <string name="settings_speech_language_not_selectable">Not selectable for this speech model</string>
     <string name="settings_speech_engine">Speech Engine</string>
     <string name="settings_speech_language">Spoken Language</string>

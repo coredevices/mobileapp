@@ -49,6 +49,8 @@ import coreapp.ring.generated.resources.settings_speech_engine_remote_only_detai
 import coreapp.ring.generated.resources.settings_speech_engine_sheet_subtitle
 import coreapp.ring.generated.resources.settings_speech_engine_unsupported
 import coreapp.ring.generated.resources.settings_speech_language
+import coreapp.ring.generated.resources.settings_speech_language_cloud
+import coreapp.ring.generated.resources.settings_speech_language_detected
 import coreapp.ring.generated.resources.settings_speech_language_not_selectable
 import coreapp.ring.generated.resources.settings_speech_language_sheet_subtitle
 import coreapp.ring.generated.resources.settings_speech_model
@@ -172,16 +174,21 @@ internal fun speechModelDetail(model: ModelInfo, downloaded: Boolean): String =
         },
     ).joinToString(" · ")
 
-/** The language can only be chosen when the model doing the transcribing understands more than one. */
-internal fun spokenLanguageSelectable(mode: CactusSTTMode, model: ModelInfo?): Boolean =
-    !mode.needsLocalModel() || model == null || model.supportsMultiLanguage
+// Parakeet detects the language itself. Multilingual support does not imply a language hint.
+internal fun spokenLanguageRowSubtitle(mode: CactusSTTMode, spokenLanguage: String?): String? =
+    if (mode == CactusSTTMode.LocalOnly) null else spokenLanguageLabel(spokenLanguage)
 
-@Composable
-internal fun spokenLanguageRowSubtitle(spokenLanguage: String?, selectable: Boolean): String =
-    if (selectable) {
-        spokenLanguageLabel(spokenLanguage)
+internal fun localLanguageSubtitle(model: ModelInfo?): StringResource =
+    if (model?.supportsMultiLanguage == true) {
+        Res.string.settings_speech_language_detected
     } else {
-        stringResource(Res.string.settings_speech_language_not_selectable)
+        Res.string.settings_speech_language_not_selectable
+    }
+
+internal fun languageSettingTitle(mode: CactusSTTMode): StringResource =
+    when (mode) {
+        CactusSTTMode.LocalFirst, CactusSTTMode.RemoteFirst -> Res.string.settings_speech_language_cloud
+        else -> Res.string.settings_speech_language
     }
 
 @Composable
@@ -203,7 +210,6 @@ fun SpeechSection(
 ) {
     var showEngineSheet by remember { mutableStateOf(false) }
     var showModelSheet by remember { mutableStateOf(false) }
-    var showLanguageSheet by remember { mutableStateOf(false) }
     var pendingDownloadMode by remember { mutableStateOf<CactusSTTMode?>(null) }
     var pendingDownloadModel by remember { mutableStateOf<ModelInfo?>(null) }
     val modelManager = koinInject<ModelManager>()
@@ -216,7 +222,9 @@ fun SpeechSection(
         value = modelManager.getSelectableSTTModels()
     }
     val currentModelInfo = selectableModels.firstOrNull { it.slug == currentModel }
-    val languageSelectable = spokenLanguageSelectable(mode, currentModelInfo)
+    val languageChoice = spokenLanguageRowSubtitle(mode, spokenLanguage)
+    val languageTitle = stringResource(languageSettingTitle(mode))
+    var showLanguageSheet by remember(mode) { mutableStateOf(false) }
     var deletions by remember { mutableStateOf(0) }
     val downloadedSlugs by produceState(emptyList<String>(), downloadStatus, deletions) {
         value = withContext(Dispatchers.Default) { modelManager.getDownloadedSTTModelSlugs() }
@@ -244,9 +252,9 @@ fun SpeechSection(
         onClick = { showEngineSheet = true },
     )
     SettingsRow(
-        title = stringResource(Res.string.settings_speech_language),
-        subtitle = spokenLanguageRowSubtitle(spokenLanguage, languageSelectable),
-        enabled = languageSelectable,
+        title = languageTitle,
+        subtitle = languageChoice ?: stringResource(localLanguageSubtitle(currentModelInfo)),
+        enabled = languageChoice != null,
         onClick = { showLanguageSheet = true },
     )
     if (mode.needsLocalModel() && onDeviceSupported) {
@@ -353,8 +361,9 @@ fun SpeechSection(
             )
         }
     }
-    if (showLanguageSheet) {
+    if (showLanguageSheet && languageChoice != null) {
         SpokenLanguageSheet(
+            title = languageTitle,
             current = spokenLanguage,
             onSelect = { language ->
                 onSelectLanguage(language)
@@ -550,6 +559,7 @@ private fun SpeechModelSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SpokenLanguageSheet(
+    title: String,
     current: String?,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
@@ -563,7 +573,7 @@ private fun SpokenLanguageSheet(
         Column(modifier = Modifier.padding(bottom = 28.dp)) {
             Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
                 Text(
-                    stringResource(Res.string.settings_speech_language),
+                    title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.onSurface,

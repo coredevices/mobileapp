@@ -1,12 +1,19 @@
 package coredevices.ring.ui.screens.settings
 
+import coreapp.ring.generated.resources.Res
+import coreapp.ring.generated.resources.settings_speech_language
+import coreapp.ring.generated.resources.settings_speech_language_cloud
+import coreapp.ring.generated.resources.settings_speech_language_detected
+import coreapp.ring.generated.resources.settings_speech_language_not_selectable
 import coredevices.util.models.CactusSTTMode
 import coredevices.util.models.ModelDownloadStatus
 import coredevices.util.models.ModelInfo
 import coredevices.util.transcription.SpeechModelAvailability
+import coredevices.util.transcription.spokenLanguageLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SpeechSectionTest {
@@ -21,16 +28,31 @@ class SpeechSectionTest {
     }
 
     @Test
-    fun aSingleLanguageLocalModelLocksTheSpokenLanguage() {
+    fun localLanguageIsLockedEvenWhileModelDetailsLoad() {
         val multi = ModelInfo(slug = "parakeet-tdt-0.6b-v3", supportsMultiLanguage = true)
         val single = ModelInfo(slug = "parakeet-tdt-0.6b-v2", supportsMultiLanguage = false)
+        assertNull(spokenLanguageRowSubtitle(CactusSTTMode.LocalOnly, "es"))
 
-        assertFalse(spokenLanguageSelectable(CactusSTTMode.LocalOnly, single))
-        assertTrue(spokenLanguageSelectable(CactusSTTMode.LocalOnly, multi))
-        // The cloud handles any language, so the local model doesn't constrain it.
-        assertTrue(spokenLanguageSelectable(CactusSTTMode.RemoteOnly, single))
-        // Not yet loaded — don't lock the row on a guess.
-        assertTrue(spokenLanguageSelectable(CactusSTTMode.LocalOnly, null))
+        assertEquals(Res.string.settings_speech_language_detected, localLanguageSubtitle(multi))
+        assertEquals(Res.string.settings_speech_language_not_selectable, localLanguageSubtitle(single))
+        assertEquals(Res.string.settings_speech_language_not_selectable, localLanguageSubtitle(null))
+    }
+
+    @Test
+    fun mixedModesOfferLanguageSelectionOnlyForTheCloud() {
+        for (mode in listOf(CactusSTTMode.LocalFirst, CactusSTTMode.RemoteFirst)) {
+            assertEquals(Res.string.settings_speech_language_cloud, languageSettingTitle(mode))
+            assertEquals(spokenLanguageLabel("es"), spokenLanguageRowSubtitle(mode, "es"))
+        }
+    }
+
+    @Test
+    fun cloudAndPlatformShowTheSavedLanguageOrAutomatic() {
+        for (mode in listOf(CactusSTTMode.RemoteOnly, CactusSTTMode.PlatformOnly)) {
+            assertEquals(Res.string.settings_speech_language, languageSettingTitle(mode))
+            assertEquals(spokenLanguageLabel("es"), spokenLanguageRowSubtitle(mode, "es"))
+            assertEquals("Automatic", spokenLanguageRowSubtitle(mode, null))
+        }
     }
 
     @Test
