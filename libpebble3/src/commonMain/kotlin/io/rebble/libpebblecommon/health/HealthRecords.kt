@@ -13,7 +13,10 @@ public enum class OverlayType(public val value: Int) {
     DeepNap(4),
     Walk(5),
     Run(6),
-    OpenWorkout(7);
+    OpenWorkout(7),
+    Cycling(8),
+    Strength(9),
+    Swimming(10);
 
     public val isWorkout: Boolean get() = value >= Walk.value
 

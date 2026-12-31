@@ -34,8 +34,8 @@ private fun dailySleep(vararg sessions: SleepSession) = DailySleep(
     deepSleep = sessions.sumOf { it.deepSleep },
 )
 
-private fun overlay(start: Long, type: Int) = OverlayDataEntity(
-    startTime = start, duration = 1800, type = type, steps = 0, restingKiloCalories = 0,
+private fun overlay(start: Long, type: Int, steps: Int = 0) = OverlayDataEntity(
+    startTime = start, duration = 1800, type = type, steps = steps, restingKiloCalories = 0,
     activeKiloCalories = 210, distanceCm = 0, offsetUTC = 0,
 )
 
@@ -65,31 +65,35 @@ class HealthUtilsTest {
     fun buildWorkouts_latestFirstWithoutSleepOrUnknown() {
         val workouts = buildWorkouts(
             listOf(
-                overlay(1000, OverlayType.Walk.value),
+                overlay(1000, OverlayType.Strength.value),
                 overlay(2000, OverlayType.Sleep.value),
                 overlay(3000, 99),
-                overlay(4000, OverlayType.OpenWorkout.value),
+                overlay(4000, OverlayType.Cycling.value),
             ),
             TimeZone.UTC,
             showDate = true,
             is24Hour = true,
         )
 
-        assertEquals(listOf(OverlayType.OpenWorkout, OverlayType.Walk), workouts.map { it.type })
+        assertEquals(listOf(OverlayType.Cycling, OverlayType.Strength), workouts.map { it.type })
         assertTrue(workouts.all { it.durationMinutes == 30L && it.activeKcal == 210 })
         assertTrue(workouts.all { it.startLabel.startsWith("Thu 1 · ") })
     }
 
     @Test
-    fun buildWorkouts_dayViewShowsTimeOnly() {
+    fun buildWorkouts_onlySwimsHaveStrokes() {
         val workouts = buildWorkouts(
-            listOf(overlay(2000, OverlayType.Run.value)),
+            listOf(
+                overlay(1000, OverlayType.Swimming.value, steps = 486),
+                overlay(2000, OverlayType.Run.value, steps = 3000),
+            ),
             TimeZone.UTC,
             showDate = false,
             is24Hour = true,
         )
 
-        assertEquals("00:33", workouts.single().startLabel)
+        assertEquals(listOf(0, 486), workouts.map { it.strokes })
+        assertEquals("00:33", workouts.first().startLabel)
     }
 
     @Test

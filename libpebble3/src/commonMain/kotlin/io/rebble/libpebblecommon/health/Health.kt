@@ -423,10 +423,12 @@ internal class Health(
                 val sessionStart = dayStart + sessionHour * 3600L
                 val sessionDur = random.nextInt(15, 60) * 60L
                 val sessionType = OverlayType.entries.filter { it.isWorkout }.random(random)
+                // The steps of a swim are strokes
+                val stepsPerMinute = if (sessionType == OverlayType.Swimming) random.nextInt(12, 25) else random.nextInt(80, 160)
                 overlays.add(OverlayDataEntity(
                     startTime = sessionStart, duration = sessionDur,
                     type = sessionType.value,
-                    steps = (sessionDur / 60 * random.nextInt(80, 160)).toInt(),
+                    steps = (sessionDur / 60 * stepsPerMinute).toInt(),
                     restingKiloCalories = 0,
                     activeKiloCalories = (sessionDur / 60 * random.nextInt(4, 10)).toInt(),
                     distanceCm = (sessionDur / 60 * random.nextInt(50, 150)).toInt(),

@@ -69,6 +69,7 @@ data class WorkoutUi(
     val startLabel: String,
     val durationMinutes: Long,
     val activeKcal: Int,
+    val strokes: Int,
 )
 
 data class StackedSleepEntry(
@@ -510,6 +511,8 @@ internal fun buildWorkouts(
             startLabel = if (showDate) "${start.date.dayOfWeek.shortName()} ${start.date.day} · $time" else time,
             durationMinutes = session.duration / 60,
             activeKcal = session.activeKiloCalories,
+            // The watch logs strokes as the steps of a swim
+            strokes = if (type == OverlayType.Swimming) session.steps else 0,
         )
     }
 

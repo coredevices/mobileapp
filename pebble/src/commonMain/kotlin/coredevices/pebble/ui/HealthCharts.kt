@@ -137,6 +137,9 @@ internal fun OxygenChart(state: OxygenState, scrub: ScrubState) {
 internal fun OverlayType.workoutColor(): Color = when (this) {
     OverlayType.Walk -> Color(0xFF4CAF50)
     OverlayType.Run -> Color(0xFFFF9800)
+    OverlayType.Cycling -> Color(0xFFFF5555)
+    OverlayType.Strength -> Color(0xFFAA55FF)
+    OverlayType.Swimming -> Color(0xFF00E5FF)
     else -> Color(0xFF2196F3)
 }
 

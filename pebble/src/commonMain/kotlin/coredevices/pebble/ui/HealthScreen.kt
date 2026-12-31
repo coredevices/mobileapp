@@ -16,11 +16,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,6 +103,7 @@ import coreapp.pebble.generated.resources.health_heart_rate
 import coreapp.pebble.generated.resources.health_no_heart_rate
 import coreapp.pebble.generated.resources.health_no_heart_rate_hint
 import coreapp.pebble.generated.resources.health_no_data_hint
+import coreapp.pebble.generated.resources.health_workout_strokes
 import coreapp.pebble.generated.resources.health_workouts
 import coreapp.pebble.generated.resources.health_workout_duration
 import coreapp.pebble.generated.resources.health_kcal
@@ -108,9 +112,13 @@ import coreapp.pebble.generated.resources.health_show_less
 import coreapp.pebble.generated.resources.health_workout_walk
 import coreapp.pebble.generated.resources.health_workout_run
 import coreapp.pebble.generated.resources.health_workout_open
+import coreapp.pebble.generated.resources.health_workout_cycling
+import coreapp.pebble.generated.resources.health_workout_strength
+import coreapp.pebble.generated.resources.health_workout_swimming
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.next
 import coreapp.pebble.generated.resources.health
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.getString
 
@@ -334,7 +342,12 @@ private fun WorkoutRow(workout: WorkoutUi) {
         Icon(workoutIcon(workout.type), null, tint = Color.White)
         Column(Modifier.weight(1f)) {
             Text(workoutName(workout.type), color = Color.White, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text(workout.startLabel, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+            val details = if (workout.strokes > 0) {
+                pluralStringResource(Res.plurals.health_workout_strokes, workout.strokes, workout.startLabel, workout.strokes)
+            } else {
+                workout.startLabel
+            }
+            Text(details, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(formatHours(workout.durationMinutes / 60f), color = Color.White, style = MaterialTheme.typography.bodyLarge)
@@ -348,6 +361,9 @@ private fun WorkoutRow(workout: WorkoutUi) {
 private fun workoutIcon(type: OverlayType): ImageVector = when (type) {
     OverlayType.Walk -> Icons.AutoMirrored.Filled.DirectionsWalk
     OverlayType.Run -> Icons.AutoMirrored.Filled.DirectionsRun
+    OverlayType.Cycling -> Icons.AutoMirrored.Filled.DirectionsBike
+    OverlayType.Strength -> Icons.Default.FitnessCenter
+    OverlayType.Swimming -> Icons.Default.Pool
     else -> Icons.Default.MonitorHeart
 }
 
@@ -356,6 +372,9 @@ private fun workoutName(type: OverlayType): String = stringResource(
     when (type) {
         OverlayType.Walk -> Res.string.health_workout_walk
         OverlayType.Run -> Res.string.health_workout_run
+        OverlayType.Cycling -> Res.string.health_workout_cycling
+        OverlayType.Strength -> Res.string.health_workout_strength
+        OverlayType.Swimming -> Res.string.health_workout_swimming
         else -> Res.string.health_workout_open
     }
 )

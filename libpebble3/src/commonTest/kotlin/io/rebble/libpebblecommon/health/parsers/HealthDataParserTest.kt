@@ -146,13 +146,27 @@ class HealthDataParserTest {
     @Test
     fun parsesEveryWorkoutType() {
         val itemSize = 28
-        val payload = (5..7).map { overlayItem(version = 3, itemSize = itemSize, type = it) }
+        val payload = (5..10).map { overlayItem(version = 3, itemSize = itemSize, type = it) }
             .reduce { all, item -> all + item }
 
         val records = parseOverlayData(payload, itemSize.toUShort())
 
-        assertEquals((5..7).toList(), records.map { it.type })
+        assertEquals((5..10).toList(), records.map { it.type })
         assertTrue(records.all { it.activeKiloCalories == 40 && it.duration == 900L })
+    }
+
+    @Test
+    fun parsesCyclingRecordLoggedByFirmware() {
+        val payload = "03001a00080000000000afd62e6b3c00000000000b0001000000".hexToByteArray()
+
+        with(parseOverlayData(payload, payload.size.toUShort()).single()) {
+            assertEquals(OverlayType.Cycling.value, type)
+            assertEquals(1798231727L, startTime)
+            assertEquals(60L, duration)
+            assertEquals(11, activeKiloCalories)
+            assertEquals(1, restingKiloCalories)
+            assertEquals(0, distanceCm)
+        }
     }
 
     @Test
@@ -170,9 +184,9 @@ class HealthDataParserTest {
     fun skipsUnknownOverlayType() {
         val itemSize = 28
         val payload = overlayItem(version = 3, itemSize = itemSize, type = 99) +
-            overlayItem(version = 3, itemSize = itemSize, type = OverlayType.OpenWorkout.value)
+            overlayItem(version = 3, itemSize = itemSize, type = OverlayType.Swimming.value)
 
-        assertEquals(OverlayType.OpenWorkout.value, parseOverlayData(payload, itemSize.toUShort()).single().type)
+        assertEquals(OverlayType.Swimming.value, parseOverlayData(payload, itemSize.toUShort()).single().type)
     }
 
     @Test
