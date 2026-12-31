@@ -30,7 +30,9 @@ class HumanDateTimeParser(
     private val currentDateTime: LocalDateTime get() = clock.now().toLocalDateTime(timeZone)
 
     fun parse(input: String): InterpretedDateTime? {
+        // Keep "um" and "Uhr" in the message scan so the match spans the original phrase.
         val normalized = normalizeTimeExpressions(input.trim().lowercase())
+            .replace(uhrTimeRegex, "$1:$2")
 
         return parseRelative(normalized)
             ?: parseAbsoluteDateTime(normalized)
@@ -782,6 +784,7 @@ class HumanDateTimeParser(
         private val byTimeRegex = Regex("""\bby\s+(?=\d)""")
         private val sharpRegex = Regex("""([0-9m])\s+sharp\b""")
         private val hourOclockRegex = Regex("""\b(?:$HOUR_WORD_PATTERN|(\d{1,2}))\s+o'?clock\b""")
+        private val uhrTimeRegex = Regex("""\b(?:um\s+)?(\d{1,2})[.:](\d{2})\s*uhr\b""")
         private val dottedTimeAmPmRegex = Regex("""\b(\d{1,2})\.(\d{2})(\s*$AMPM_EXPR)""")
         private val atDottedTimeRegex = Regex("""\bat\s+(\d{1,2})\.(\d{2})\b""")
         private val duplicateDayRegex =
@@ -935,6 +938,7 @@ class HumanDateTimeParser(
             Regex("""\b(?:(?:last|every|past|this\s+past|this\s+coming|this|the|next|coming)\s+)?weekend\b"""),
             // The trailing \b keeps this off "next weekend", handled by the pattern above.
             Regex("""\bnext\s+week\b"""),
+            uhrTimeRegex,
             // Bare time (e.g. "3pm", "noon")
             Regex("""\b$TIME_EXPR"""),
             Regex("""\b(?:$NAMED_TIME_EXPR)\b"""),
