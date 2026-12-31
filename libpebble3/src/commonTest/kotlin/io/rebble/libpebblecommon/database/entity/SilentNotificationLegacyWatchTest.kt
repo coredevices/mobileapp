@@ -67,6 +67,11 @@ class SilentNotificationLegacyWatchTest {
     }
 
     @Test
+    fun silentNotificationSentToSupportedWatchWithLegacyDndOff() {
+        assertFalse(notification(silent = true).skipForWatch(params(modern, respectDnd = false)))
+    }
+
+    @Test
     fun normalNotificationSentToLegacyWatch() {
         assertFalse(notification(silent = false).skipForWatch(params(legacy, respectDnd = true)))
     }

@@ -17,6 +17,7 @@ import co.touchlab.kermit.Logger
 import kotlin.coroutines.cancellation.CancellationException
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.NotificationConfigFlow
+import io.rebble.libpebblecommon.PhoneUseMode
 import io.rebble.libpebblecommon.chat.ChatHistory
 import io.rebble.libpebblecommon.chat.ChatLink
 import io.rebble.libpebblecommon.chat.SmsChatSource
@@ -233,13 +234,14 @@ internal class NotificationHandler(
             }
         }
         val appProperties = NotificationProperties.lookup(sbn.packageName)
+        val config = notificationConfig.value
         val decision = decideNotification(
             notification = notification,
             appEntry = appEntry,
             channel = channel,
             appProperties = appProperties,
             inflightNotifications = inflightNotifications.values,
-            notificationConfig = notificationConfig.value,
+            notificationConfig = config,
             isLocalOnly = sbn.notification.isLocalOnly(),
             appPaused = appPaused,
             isRuleFiltered = { checkRuleFiltered(appEntry, notification) },
@@ -261,6 +263,7 @@ internal class NotificationHandler(
             return null
         }
         return notification.copy(chatLink = chatLink(sbn, notification))
+            .applyPhoneUseSilence(config, ::screenIsOnAndUnlocked)
     }
 
     private suspend fun chatLink(sbn: StatusBarNotification, notification: LibPebbleNotification): ChatLink? {
@@ -523,6 +526,16 @@ Processed as:
 private fun LibPebbleNotification.isPebbleTestNotification(): Boolean = packageName == "coredevices.coreapp" &&
         title == "Test Notification"
 
+internal fun LibPebbleNotification.applyPhoneUseSilence(
+    config: NotificationConfig,
+    screenIsOnAndUnlocked: () -> Boolean,
+): LibPebbleNotification =
+    if (config.phoneUseMode == PhoneUseMode.Quiet && !silent && !isPebbleTestNotification() && screenIsOnAndUnlocked()) {
+        copy(silent = true)
+    } else {
+        this
+    }
+
 internal suspend fun decideNotification(
     notification: LibPebbleNotification,
     appEntry: NotificationAppItem,
@@ -548,7 +561,7 @@ internal suspend fun decideNotification(
         notification.title.isNullOrBlank() && notification.body.isNullOrBlank() -> NotSentEmpty
         isRuleFiltered() -> NotSentRuleFiltered
         !allowDuplicates && inflightNotifications.any { it.displayDataEquals(notification) } -> NotSentDuplicate
-        !notificationConfig.alwaysSendNotifications && !notification.isPebbleTestNotification() && screenIsOnAndUnlocked() -> NotificationDecision.NotSentScreenOn
+        notificationConfig.phoneUseMode == PhoneUseMode.Block && !notification.isPebbleTestNotification() && screenIsOnAndUnlocked() -> NotificationDecision.NotSentScreenOn
         else -> SendToWatch
     }
 }
