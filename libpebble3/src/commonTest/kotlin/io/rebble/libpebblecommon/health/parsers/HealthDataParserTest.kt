@@ -1,6 +1,7 @@
 package io.rebble.libpebblecommon.health.parsers
 
 import io.rebble.libpebblecommon.database.dao.mergeMinute
+import io.rebble.libpebblecommon.health.OverlayType
 import io.rebble.libpebblecommon.util.DataBuffer
 import io.rebble.libpebblecommon.util.Endian
 import kotlin.test.Test
@@ -30,7 +31,7 @@ class HealthDataParserTest {
             buffer.putUByte(3u) // hr zone
             repeat(extraSampleBytes) { buffer.putUByte(0xAAu) }
         }
-        return buffer.array().toByteArray()
+        return buffer.array().toByteArray().copyOf(itemSize)
     }
 
     @Test
@@ -112,12 +113,12 @@ class HealthDataParserTest {
         assertEquals(listOf(100, 101), records.map { it.steps })
     }
 
-    private fun overlayItem(version: Int, itemSize: Int): ByteArray {
+    private fun overlayItem(version: Int, itemSize: Int, type: Int = OverlayType.Walk.value): ByteArray {
         val buffer = DataBuffer(itemSize)
         buffer.setEndian(Endian.Little)
         buffer.putUShort(version.toUShort())
         buffer.putUShort(itemSize.toUShort())
-        buffer.putUShort(5u) // walk
+        buffer.putUShort(type.toUShort())
         buffer.putUInt(3600u) // utc offset
         buffer.putUInt(1600000000u) // start
         buffer.putUInt(900u) // duration
@@ -125,7 +126,7 @@ class HealthDataParserTest {
         buffer.putUShort(40u) // active kcal
         buffer.putUShort(15u) // resting kcal
         buffer.putUShort(800u) // distance
-        return buffer.array().toByteArray()
+        return buffer.array().toByteArray().copyOf(itemSize)
     }
 
     @Test
@@ -140,6 +141,38 @@ class HealthDataParserTest {
             assertEquals(15, restingKiloCalories)
             assertEquals(800, distanceCm)
         }
+    }
+
+    @Test
+    fun parsesEveryWorkoutType() {
+        val itemSize = 28
+        val payload = (5..7).map { overlayItem(version = 3, itemSize = itemSize, type = it) }
+            .reduce { all, item -> all + item }
+
+        val records = parseOverlayData(payload, itemSize.toUShort())
+
+        assertEquals((5..7).toList(), records.map { it.type })
+        assertTrue(records.all { it.activeKiloCalories == 40 && it.duration == 900L })
+    }
+
+    @Test
+    fun ignoresStepDataOfSleep() {
+        val itemSize = 28
+        val payload = overlayItem(version = 3, itemSize = itemSize, type = OverlayType.Sleep.value)
+
+        with(parseOverlayData(payload, itemSize.toUShort()).single()) {
+            assertEquals(0, steps)
+            assertEquals(0, activeKiloCalories)
+        }
+    }
+
+    @Test
+    fun skipsUnknownOverlayType() {
+        val itemSize = 28
+        val payload = overlayItem(version = 3, itemSize = itemSize, type = 99) +
+            overlayItem(version = 3, itemSize = itemSize, type = OverlayType.OpenWorkout.value)
+
+        assertEquals(OverlayType.OpenWorkout.value, parseOverlayData(payload, itemSize.toUShort()).single().type)
     }
 
     @Test

@@ -15,6 +15,8 @@ public enum class OverlayType(public val value: Int) {
     Run(6),
     OpenWorkout(7);
 
+    public val isWorkout: Boolean get() = value >= Walk.value
+
     public companion object {
         public fun fromValue(value: Int): OverlayType? = values().firstOrNull { it.value == value }
     }
