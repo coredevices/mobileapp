@@ -74,6 +74,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -904,6 +906,7 @@ internal class StaticLockerPBWCache(
 internal abstract class LockerPBWCache(private val context: AppContext) {
     private val cacheDir = getLockerPBWCacheDirectory(context)
     private val pkjsCacheDir = Path(cacheDir, "pkjs")
+    private val deleteLock = Mutex()
 
     fun init() {
         migrateFromLegacyIfNeeded(context)
@@ -954,7 +957,12 @@ internal abstract class LockerPBWCache(private val context: AppContext) {
      * [allEntries] should include all locker entries.
      * [storageLimitBytes] total size limit for the pbw cache directory.
      */
-    fun cleanupCache(allEntries: List<LockerEntryRealDao.DbAppBasicProperties>, storageLimitBytes: Long = DEFAULT_STORAGE_LIMIT_BYTES) {
+    suspend fun cleanupCache(
+        allEntries: List<LockerEntryRealDao.DbAppBasicProperties>,
+        storageLimitBytes: Long = DEFAULT_STORAGE_LIMIT_BYTES,
+    ) = deleteLock.withLock { cleanupCacheLocked(allEntries, storageLimitBytes) }
+
+    private fun cleanupCacheLocked(allEntries: List<LockerEntryRealDao.DbAppBasicProperties>, storageLimitBytes: Long) {
         if (!SystemFileSystem.exists(cacheDir)) return
         val allFiles = SystemFileSystem.list(cacheDir)
             .filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
@@ -1061,15 +1069,17 @@ internal abstract class LockerPBWCache(private val context: AppContext) {
         }
     }
 
-    fun clearPKJSFileForApp(appId: Uuid) {
+    suspend fun clearPKJSFileForApp(appId: Uuid) = deleteLock.withLock { clearPKJSFileLocked(appId) }
+
+    private fun clearPKJSFileLocked(appId: Uuid) {
         val pkjsPath = pkjsPathForApp(appId)
         if (SystemFileSystem.exists(pkjsPath)) {
             SystemFileSystem.delete(pkjsPath)
         }
     }
 
-    fun deleteApp(appId: Uuid) {
-        clearPKJSFileForApp(appId)
+    suspend fun deleteApp(appId: Uuid) = deleteLock.withLock {
+        clearPKJSFileLocked(appId)
         if (SystemFileSystem.exists(cacheDir)) {
             SystemFileSystem.list(cacheDir).forEach {
                 // Delete all pbws for this uuid
