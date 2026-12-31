@@ -1,6 +1,5 @@
 package io.rebble.libpebblecommon.notification
 
-import android.app.NotificationManager
 import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.database.MillisecondInstant
 import io.rebble.libpebblecommon.database.entity.ChannelItem
@@ -18,6 +17,7 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentEmpty
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentLocalOnly
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentRuleFiltered
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentScreenOn
+import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentSilentOnPhone
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
 import io.rebble.libpebblecommon.packets.blobdb.TimelineIcon
@@ -95,53 +95,42 @@ class NotificationDecisionTest {
         config: NotificationConfig = NotificationConfig(),
         appEntry: NotificationAppItem = appEntry(notification.packageName),
         channel: ChannelItem? = null,
-        channelImportance: Int? = null,
         isLocalOnly: Boolean = false,
         appPaused: Boolean = false,
+        silentOnPhone: Boolean = false,
         isRuleFiltered: Boolean = false,
         screenIsOnAndUnlocked: Boolean = false,
     ) = decideNotification(
         notification = notification,
         appEntry = appEntry,
         channel = channel,
-        channelImportance = channelImportance,
         appProperties = appProperties,
         inflightNotifications = inflight,
         notificationConfig = config,
         isLocalOnly = isLocalOnly,
         appPaused = appPaused,
+        silentOnPhone = silentOnPhone,
         isRuleFiltered = { isRuleFiltered },
         screenIsOnAndUnlocked = { screenIsOnAndUnlocked },
     )
 
     @Test
-    fun `silent channel is recorded as muted even for starred contacts`() = runTest {
-        val config = NotificationConfig(ignoreSilentChannels = true)
-        val starred = notification().copy(people = listOf(contact(MuteState.Exempt)))
-        assertEquals(NotSendChannelMuted, decide(notification(), config = config, channelImportance = NotificationManager.IMPORTANCE_LOW))
-        assertEquals(NotSendChannelMuted, decide(starred, config = config, channelImportance = NotificationManager.IMPORTANCE_LOW))
-        assertEquals(SendToWatch, decide(notification(), channelImportance = NotificationManager.IMPORTANCE_LOW))
-        assertEquals(SendToWatch, decide(notification(), config = config))
-    }
-
-    @Test
-    fun silentChannelFilteringIsOptInAndIndependentOfDnd() {
-        assertFalse(NotificationConfig().shouldIgnoreChannel(NotificationManager.IMPORTANCE_LOW))
+    fun `silent filtering is opt-in and independent of Do Not Disturb`() = runTest {
+        assertEquals(SendToWatch, decide(notification(), silentOnPhone = true))
         for (respectDnd in listOf(false, true)) {
             val config = NotificationConfig(ignoreSilentChannels = true, respectDoNotDisturb = respectDnd)
-            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_NONE))
-            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_MIN))
-            assertTrue(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_LOW))
-            assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_DEFAULT))
-            assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_HIGH))
+            assertEquals(SendToWatch, decide(notification(), config = config, silentOnPhone = false))
+            assertEquals(NotSentSilentOnPhone, decide(notification(), config = config, silentOnPhone = true))
         }
     }
 
     @Test
-    fun missingOrUnspecifiedChannelImportanceAllowsForwarding() {
+    fun `local only and paused decisions take precedence over silent even for starred contacts`() = runTest {
         val config = NotificationConfig(ignoreSilentChannels = true)
-        assertFalse(config.shouldIgnoreChannel(null))
-        assertFalse(config.shouldIgnoreChannel(NotificationManager.IMPORTANCE_UNSPECIFIED))
+        val starred = notification().copy(people = listOf(contact(MuteState.Exempt)))
+        assertEquals(NotSentLocalOnly, decide(starred, config = config, isLocalOnly = true, silentOnPhone = true))
+        assertEquals(NotSentAppPaused, decide(starred, config = config, appPaused = true, silentOnPhone = true))
+        assertEquals(NotSentSilentOnPhone, decide(starred, config = config, silentOnPhone = true))
     }
 
     @Test

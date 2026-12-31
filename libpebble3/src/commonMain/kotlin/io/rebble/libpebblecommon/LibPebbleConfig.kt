@@ -182,6 +182,8 @@ public data class NotificationConfig(
     val respectDoNotDisturb: Boolean = false,
     /** Drop notifications from apps paused by Digital Wellbeing (Android 10+). */
     val ignorePausedApps: Boolean = true,
+    /** Skip notifications Android ranks as silent on the phone. */
+    val ignoreSilentChannels: Boolean = false,
     /**
      * Default new apps to be enabled (else they will be disabled).
      */
@@ -200,7 +202,6 @@ public data class NotificationConfig(
     val cannedResponses: List<String> = listOf("Ok", "Yes", "No", "Call me", "Call you later"),
     /** Replies offered by the watch's Chat app. */
     val chatCannedResponses: List<String> = listOf("What's up?", "On the way!", "Ready?", "I'm here.", "Where are you?"),
-    val ignoreSilentChannels: Boolean = false,
 )
 
 internal class NotificationConfigFlow(val flow: StateFlow<LibPebbleConfig>) {

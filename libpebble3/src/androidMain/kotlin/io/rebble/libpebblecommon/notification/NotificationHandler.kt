@@ -37,10 +37,10 @@ import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentDuplic
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentEmpty
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentLocalOnly
 import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentRuleFiltered
+import io.rebble.libpebblecommon.notification.NotificationDecision.NotSentSilentOnPhone
 import io.rebble.libpebblecommon.notification.NotificationDecision.SendToWatch
 import io.rebble.libpebblecommon.notification.NotificationImageStore
 import io.rebble.libpebblecommon.notification.processor.NotificationProperties
-import io.rebble.libpebblecommon.notification.shouldIgnoreChannel
 import io.rebble.libpebblecommon.util.PrivateLogger
 import io.rebble.libpebblecommon.util.obfuscate
 import kotlinx.coroutines.channels.Channel
@@ -88,14 +88,14 @@ internal class NotificationHandler(
         val sbn: StatusBarNotification,
         val silent: Boolean,
         val appPaused: Boolean,
-        val channelImportance: Int?,
+        val silentOnPhone: Boolean,
         val isSummaryRecheck: Boolean = false,
     )
 
     fun init(activeNotifications: () -> List<StatusBarNotification>?) {
         this.activeNotifications = activeNotifications
         notificationsToProcess.consumeAsFlow().onEach {
-            val notification = processNotification(it) ?: return@onEach
+            val notification = processNotification(it.sbn, it.silent, it.appPaused, it.silentOnPhone, it.isSummaryRecheck) ?: return@onEach
             sendNotification(notification)
         }.launchIn(libPebbleCoroutineScope)
     }
@@ -137,8 +137,13 @@ internal class NotificationHandler(
         return channelGroups.flatMap { it.channels }.find { it.id == channelId }
     }
 
-    private suspend fun processNotification(post: NotificationToProcess): LibPebbleNotification? {
-        val (sbn, silent, appPaused) = post
+    private suspend fun processNotification(
+        sbn: StatusBarNotification,
+        silent: Boolean,
+        appPaused: Boolean,
+        silentOnPhone: Boolean,
+        isSummaryRecheck: Boolean,
+    ): LibPebbleNotification? {
         // Don't even check (or persist) ongoing notifications
         if (sbn.isOngoing) {
             verboseLog {
@@ -150,13 +155,13 @@ internal class NotificationHandler(
         // summary, then send it only if the group still has no non-summary notifications (children
         // may be posted after the summary, so this can't be checked at arrival time).
         if (sbn.notification.isGroupSummary()) {
-            if (!post.isSummaryRecheck) {
+            if (!isSummaryRecheck) {
                 verboseLog {
                     "Parking group summary from ${sbn.packageName.obfuscate(privateLogger)} pending recheck"
                 }
                 libPebbleCoroutineScope.launch {
                     delay(GROUP_SUMMARY_RECHECK_DELAY)
-                    notificationsToProcess.trySend(post.copy(isSummaryRecheck = true)).also {
+                    notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, silentOnPhone, isSummaryRecheck = true)).also {
                         if (it.isFailure) {
                             logger.w { "Couldn't write summary recheck to processing queue" }
                         }
@@ -229,12 +234,12 @@ internal class NotificationHandler(
             notification = notification,
             appEntry = appEntry,
             channel = channel,
-            channelImportance = post.channelImportance,
             appProperties = appProperties,
             inflightNotifications = inflightNotifications.values,
             notificationConfig = notificationConfig.value,
             isLocalOnly = sbn.notification.isLocalOnly(),
             appPaused = appPaused,
+            silentOnPhone = silentOnPhone,
             isRuleFiltered = { checkRuleFiltered(appEntry, notification) },
             screenIsOnAndUnlocked = ::screenIsOnAndUnlocked,
         )
@@ -374,10 +379,10 @@ internal class NotificationHandler(
         sbn: StatusBarNotification,
         silent: Boolean,
         appPaused: Boolean,
-        channelImportance: Int? = null,
+        silentOnPhone: Boolean,
     ) {
         logger.d { "onNotificationPosted(${sbn.packageName.obfuscate(privateLogger)})  ($this)" }
-        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, channelImportance)).also {
+        notificationsToProcess.trySend(NotificationToProcess(sbn, silent, appPaused, silentOnPhone)).also {
             if (it.isFailure) {
                 logger.w { "Couldn't write notification to processing queue" }
             }
@@ -513,7 +518,7 @@ internal suspend fun decideNotification(
     notificationConfig: NotificationConfig,
     isLocalOnly: Boolean,
     appPaused: Boolean,
-    channelImportance: Int? = null,
+    silentOnPhone: Boolean,
     isRuleFiltered: suspend () -> Boolean,
     screenIsOnAndUnlocked: () -> Boolean,
 ): NotificationDecision {
@@ -522,9 +527,9 @@ internal suspend fun decideNotification(
     val showLocalOnlyNotifications = notificationConfig.sendLocalOnlyNotifications || appProperties?.showLocalOnlyNotifications == true
     val allowDuplicates = appEntry.allowDuplicates
     return when {
-        notificationConfig.shouldIgnoreChannel(channelImportance) -> NotSendChannelMuted
         isLocalOnly && !showLocalOnlyNotifications -> NotSentLocalOnly
         appPaused && notificationConfig.ignorePausedApps -> NotSentAppPaused
+        silentOnPhone && notificationConfig.ignoreSilentChannels -> NotSentSilentOnPhone
         anyContactMuted -> NotSendContactMuted
         !anyContactStarred && appEntry.muteState == MuteState.Always -> NotSentAppMuted
         !anyContactStarred && (channel != null && channel.muteState == MuteState.Always) -> NotSendChannelMuted

@@ -18,4 +18,5 @@ public enum class NotificationDecision {
     NotSentRuleFiltered,
     NotSentEmpty,
     NotSentAppPaused,
+    NotSentSilentOnPhone,
 }

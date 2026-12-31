@@ -14,7 +14,6 @@ import android.os.UserHandle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import co.touchlab.kermit.Logger
-import io.rebble.libpebblecommon.NotificationConfig
 import io.rebble.libpebblecommon.NotificationConfigFlow
 import io.rebble.libpebblecommon.connection.ConnectedPebbleDevice
 import io.rebble.libpebblecommon.connection.LibPebble
@@ -212,9 +211,10 @@ public class LibPebbleNotificationListener internal constructor() : Notification
 
         notificationHandler.handleNotificationPosted(
             sbn,
-            channelImportance = ranking?.channel?.importance,
             silent = ranking?.matchesInterruptionFilter() == false,
             appPaused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ranking?.isSuspended == true,
+            silentOnPhone = ranking != null &&
+                ranking.importance in NotificationManager.IMPORTANCE_NONE..NotificationManager.IMPORTANCE_LOW,
         )
     }
 
@@ -273,7 +273,3 @@ public class LibPebbleNotificationListener internal constructor() : Notification
         true
     }
 }
-
-internal fun NotificationConfig.shouldIgnoreChannel(importance: Int?): Boolean =
-    ignoreSilentChannels && importance != null &&
-            importance in NotificationManager.IMPORTANCE_NONE..NotificationManager.IMPORTANCE_LOW
