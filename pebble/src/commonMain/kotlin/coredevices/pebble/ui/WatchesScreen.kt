@@ -1550,6 +1550,20 @@ expect fun ImageBitmap.toPngBytes(): ByteArray
 
 expect fun PebbleBitmap.toImageBitmap(): ImageBitmap
 
+internal data class WatchLabels(val title: String, val details: String?)
+
+internal fun watchLabels(name: String, nickname: String?, color: WatchColor?): WatchLabels {
+    val description = color?.uiDescription
+    val title = nickname?.takeIf { it.isNotBlank() }
+        ?: description?.takeUnless { color == WatchColor.Unknown }
+        ?: name
+    val details = listOfNotNull(description, name)
+        .distinct()
+        .filterNot { it == title }
+        .joinToString(" · ")
+    return WatchLabels(title, details.ifEmpty { null })
+}
+
 @Composable
 fun WatchItem(
     watch: PebbleDevice,
@@ -1557,14 +1571,16 @@ fun WatchItem(
     allowedToConnect: Boolean,
     navBarNav: NavBarNav,
 ) {
+    val labels = watchLabels(watch.name, watch.nickname, watch.color())
     ListItem(
         headlineContent = {
-            WatchHeader(watch)
+            WatchHeader(watch, labels.title)
         },
         supportingContent = {
             Column {
                 WatchDetails(
                     watch = watch,
+                    details = labels.details,
                     bluetoothState = bluetoothState,
                     allowedToConnect = allowedToConnect,
                     navBarNav = navBarNav,
@@ -2279,10 +2295,10 @@ private fun WatchColorIndicator(color: WatchColor?) {
 }
 
 @Composable
-fun WatchHeader(watch: PebbleDevice) {
+private fun WatchHeader(watch: PebbleDevice, title: String) {
     Row {
         Text(
-            text = watch.displayName(),
+            text = title,
             fontSize = 23.sp,
             fontWeight = when {
                 watch.isActive() -> FontWeight.Bold
@@ -2293,8 +2309,9 @@ fun WatchHeader(watch: PebbleDevice) {
 }
 
 @Composable
-fun WatchDetails(
+private fun WatchDetails(
     watch: PebbleDevice,
+    details: String?,
     bluetoothState: BluetoothState,
     allowedToConnect: Boolean,
     navBarNav: NavBarNav,
@@ -2339,9 +2356,6 @@ fun WatchDetails(
             modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
         )
     }
-    val watchColorText = remember(watch) {
-        watch.color()?.uiDescription
-    }
     FlowRow(verticalArrangement = Arrangement.Center) {
         if (watch is ConnectedPebble.DevConnection) {
             val devConnectionActive by watch.devConnectionActive.collectAsState()
@@ -2354,15 +2368,17 @@ fun WatchDetails(
                 )
             }
         }
-        if (watchColorText != null) {
+        if (details != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(end = 5.dp).align(Alignment.CenterVertically),
             ) {
-                WatchColorIndicator(watch.color())
-                Spacer(Modifier.width(6.dp))
+                watch.color()?.let {
+                    WatchColorIndicator(it)
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
-                    text = watchColorText,
+                    text = details,
                     fontSize = 12.sp,
                     lineHeight = 14.sp,
                 )
