@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -129,6 +131,9 @@ import coreapp.ring.generated.resources.settings_actions_sentence_note
 import coreapp.ring.generated.resources.settings_actions_sentence_reminder
 import coreapp.ring.generated.resources.settings_actions_timers_alarms
 import coreapp.ring.generated.resources.settings_actions_timers_alarms_example
+import coreapp.ring.generated.resources.settings_actions_shopping
+import coreapp.ring.generated.resources.settings_actions_shopping_default
+import coreapp.ring.generated.resources.settings_destination_not_connected
 import coreapp.ring.generated.resources.settings_actions_where_lists_save
 import coreapp.ring.generated.resources.settings_actions_where_notes_save
 import coreapp.ring.generated.resources.settings_actions_where_reminders_save
@@ -327,12 +332,13 @@ internal fun pluginToggleChanges(plugin: IndexPlugin): List<Pair<PluginGrant, Bo
         .map { it to target }
 }
 
-private enum class ActionsSheet { CaptureType, NoteDestination, ReminderDestination, ListDestination }
+private enum class ActionsSheet { CaptureType, NoteDestination, ReminderDestination, ListDestination, Shopping }
 internal enum class ActionsDialog {
     AddServer, Sideload, Notion, NotionPage, GoogleTasks, Obsidian, Tasker, PhoneCalendar,
     TargetCalendar, SavedPlaces,
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun IndexActionsSection(
     agentReachable: Boolean,
@@ -344,6 +350,8 @@ internal fun IndexActionsSection(
     noteProvider: IntegrationProvider,
     reminderProvider: IntegrationProvider,
     listProvider: IntegrationProvider,
+    shoppingPluginId: String?,
+    onSelectShoppingPlugin: (String?) -> Unit,
     approvedContactCount: Int,
     noteDestinations: List<DestinationItem>,
     reminderDestinations: List<DestinationItem>,
@@ -382,6 +390,7 @@ internal fun IndexActionsSection(
 
     val colors = IndexTheme.colors
 
+    val shoppingPlugins = plugins.filter { it.supportsShopping && it.actions?.enabled == true }
     var sheet by remember { mutableStateOf<ActionsSheet?>(null) }
     var dialog by remember { mutableStateOf<ActionsDialog?>(null) }
     var editingServer by remember { mutableStateOf<HttpMcpServerEntity?>(null) }
@@ -451,6 +460,19 @@ internal fun IndexActionsSection(
                 onConnect = actionConnectDialog(action)?.let { target -> { dialog = target } },
                 onToggle = { onSetActionEnabled(action.name, it) },
             )
+            if (action.name == ListServlet.NAME && (shoppingPlugins.isNotEmpty() || shoppingPluginId != null)) {
+                SectionActionRow(
+                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                    title = stringResource(Res.string.settings_actions_shopping),
+                    subtitle = shoppingPlugins.find { PblPluginIntegrationProvider.idFor(it.pluginUuid) == shoppingPluginId }?.title
+                        ?: stringResource(
+                            if (shoppingPluginId == null) Res.string.settings_actions_shopping_default
+                            else Res.string.settings_destination_not_connected
+                        ),
+                    enabled = action.enabled,
+                    onClick = { sheet = ActionsSheet.Shopping },
+                )
+            }
         }
         plugins.forEach { plugin ->
             PluginRow(
@@ -516,6 +538,33 @@ internal fun IndexActionsSection(
     }
 
     when (sheet) {
+        ActionsSheet.Shopping -> ModalBottomSheet(
+            onDismissRequest = { sheet = null },
+            containerColor = IndexTheme.colors.sheetSurface,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(Res.string.settings_actions_shopping), modifier = Modifier.padding(16.dp))
+                SheetOptionRow(
+                    title = { Text(stringResource(Res.string.settings_actions_shopping_default)) },
+                    selected = shoppingPluginId == null,
+                    onClick = {
+                        onSelectShoppingPlugin(null)
+                        sheet = null
+                    },
+                )
+                shoppingPlugins.forEach { item ->
+                    val id = PblPluginIntegrationProvider.idFor(item.pluginUuid)
+                    SheetOptionRow(
+                        title = { DestOptionTitle(item.title, plugin = true) },
+                        selected = id == shoppingPluginId,
+                        onClick = {
+                            onSelectShoppingPlugin(id)
+                            sheet = null
+                        },
+                    )
+                }
+            }
+        }
         ActionsSheet.CaptureType -> CaptureTypeSheet(
             current = captureType,
             onSelect = {

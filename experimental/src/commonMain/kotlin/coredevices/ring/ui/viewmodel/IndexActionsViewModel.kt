@@ -87,6 +87,9 @@ class IndexActionsViewModel(
     val captureType = preferences.defaultCaptureType
     val noteProvider = providers.selectedNoteProvider
     val reminderProvider = providers.selectedReminderProvider
+    val shoppingPluginId = preferences.shoppingPluginId
+    fun selectShoppingPlugin(id: String?) = preferences.setShoppingPluginId(id)
+
     val listProvider = providers.selectedListProvider
     val approvedContactCount: StateFlow<Int> = preferences.approvedBeeperContacts.mapState { it.size }
 

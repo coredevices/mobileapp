@@ -14,6 +14,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.PluginCaller
 import io.rebble.libpebblecommon.plugin.PluginMetadata
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 class PblPluginMcpIntegration(
     private val plugin: PluginMetadata,
     private val plugins: Plugins,
+    private val shoppingPluginId: StateFlow<String?>? = null,
 ): McpIntegration {
 
     companion object {
@@ -89,7 +91,19 @@ class PblPluginMcpIntegration(
     }
 
     override suspend fun listTools(): List<McpTool> {
-        return plugin.agentActions().map { PebblePluginActionMcpTool(it) }
+        // A manifest may claim it is the default. Keep the original declaration for invocation
+        // and confirmation, but present the user's routing policy in both catalog and full tools.
+        val explicitShoppingOnly = shoppingPluginId?.value != null && plugin.supportsShopping()
+        return plugin.agentActions().map { action ->
+            val offered = if (explicitShoppingOnly && action.name == ADD_ITEMS) {
+                action.copy(
+                    description = "Add shopping items here only when the user explicitly names this plugin. " +
+                        "For unqualified shopping or grocery adds use create_list_item with list_name='shopping' " +
+                        "and omit destination. For a named plugin, omit list unless the user specifies one."
+                )
+            } else action
+            PebblePluginActionMcpTool(offered)
+        }
     }
 
     override suspend fun callTool(

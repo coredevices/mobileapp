@@ -11,12 +11,14 @@ import coredevices.ring.agent.integrations.ListIntegration
 import coredevices.ring.agent.integrations.NoteIntegration
 import coredevices.ring.agent.integrations.ReminderIntegration
 import coredevices.ring.agent.pebble_plugin.PblPluginIntegrationProvider
+import coredevices.ring.agent.pebble_plugin.PblPluginMcpIntegration
 import coredevices.ring.data.NoteShortcutType
 import coredevices.ring.database.Preferences
 import coredevices.util.Platform
 import coredevices.util.flow.mapState
 import coredevices.util.isAndroid
 import io.rebble.libpebblecommon.connection.Plugins
+import io.rebble.libpebblecommon.plugin.PluginMetadata
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -38,6 +40,7 @@ class IntegrationProviderRepository(
     platform: Platform,
     private val delegatedItems: DelegatedIntegrationItems,
     builtIn: List<IntegrationProvider> = BuiltInIntegrationProviders.all,
+    private val shoppingPlugins: suspend () -> List<PluginMetadata> = { emptyList() },
 ) {
     private val platform = if (platform.isAndroid) SupportedPlatform.Android else SupportedPlatform.Ios
     private val builtIn = builtIn.filter { this.platform in it.platforms }
@@ -80,6 +83,20 @@ class IntegrationProviderRepository(
     /** The provider named [destination], or the selected one when null. Null for an unknown name. */
     fun destinationProvider(destination: String?, support: IntegrationSupport): IntegrationProvider? =
         if (destination == null) selected(support) else findProviderByName(destination, support)
+
+    internal val hasShoppingOverride: Boolean get() = preferences.shoppingPluginId.value != null
+
+    internal class ShoppingPluginUnavailable : IllegalStateException()
+
+    /** Null means no override. A missing selection must never turn into a local write. */
+    internal suspend fun shoppingIntegration(listName: String): PblPluginMcpIntegration? {
+        val id = preferences.shoppingPluginId.value ?: return null
+        if (!shoppingHint.matches(listName.trim())) return null
+        val plugin = shoppingPlugins().firstOrNull {
+            PblPluginIntegrationProvider.idFor(it.pluginUuid) == id
+        } ?: throw ShoppingPluginUnavailable()
+        return PblPluginMcpIntegration(plugin, plugins)
+    }
 
     /** The provider for [support] the user would call [name], ignoring case and spacing. */
     fun findProviderByName(name: String, support: IntegrationSupport): IntegrationProvider? {
@@ -185,6 +202,10 @@ class IntegrationProviderRepository(
     }
 
     companion object {
+        private val shoppingHint = Regex(
+            """(?:(?:my|the)\s+)?(?:shopping|grocery|groceries)(?:\s+list)?""",
+            RegexOption.IGNORE_CASE,
+        )
         private val logger = Logger.withTag("IntegrationProviderRepository")
         private const val UNKNOWN_PROVIDER_TITLE = "Unavailable provider"
         private const val CONCURRENT_AUTH_CHECKS = 3

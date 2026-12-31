@@ -4,13 +4,75 @@ import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.ActionResult
 import io.rebble.libpebblecommon.plugin.IconPixelSize
 import io.rebble.libpebblecommon.plugin.NativePlugin
+import io.rebble.libpebblecommon.plugin.PluginManifest
 import io.rebble.libpebblecommon.plugin.SourceDeclaration
 import io.rebble.libpebblecommon.plugin.SourceEnvelope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.uuid.Uuid
+
+// Supplied Bring! manifest excerpt with descriptions omitted. As in LockerPluginLoader,
+// ignore fields outside the host model (displayName).
+private val shoppingManifest = Json { ignoreUnknownKeys = true }.decodeFromString<PluginManifest>(
+    """
+    {
+      "sources": [
+        {
+          "category":"shopping", "items":["list"],
+          "properties":{
+            "name":["shortText","longText"], "item_count":["numericValue","shortText","longText"],
+            "items":["longText"]
+          },
+          "supportsMultiple":true, "callerPermissions":[], "suggestedRefreshIntervalSec":300
+        },
+        {
+          "category":"shopping", "items":["item"],
+          "properties":{
+            "name":["shortText","longText"], "specification":["shortText","longText"], "list":["shortText"]
+          },
+          "supportsMultiple":true, "callerPermissions":[], "suggestedRefreshIntervalSec":300
+        }
+      ],
+      "actions":[{
+        "name":"add_items", "displayName":"Add to Bring!",
+        "parameters":{
+          "type":"object",
+          "properties":{
+            "items":{
+              "type":"array", "minItems":1, "maxItems":50,
+              "items":{
+                "type":"object",
+                "properties":{
+                  "name":{"type":"string","minLength":1},
+                  "specification":{"type":"string"}
+                },
+                "required":["name"], "additionalProperties":false
+              }
+            },
+            "list":{"type":"string"}
+          },
+          "required":["items"], "additionalProperties":false
+        },
+        "targets":["shopping/list"], "destructive":false, "requiresConfirmation":false, "callerPermissions":[]
+      }]
+    }
+    """
+)
+
+internal val shoppingAction = shoppingManifest.actions.single()
+
+internal fun shoppingPlugin(
+    result: ActionResult = ActionResult(ok = true),
+    action: ActionDeclaration = shoppingAction,
+) = FakePlugin(
+    name = "Market",
+    actions = listOf(action),
+    sources = shoppingManifest.sources,
+    result = result,
+)
 
 /**
  * A plugin that records every action invocation and answers with [result]. A declared source serves

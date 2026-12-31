@@ -31,6 +31,7 @@ interface Preferences: BasePreferences {
     val reminderProviderId: StateFlow<String>
     /** Follows [reminderProviderId] until lists are given a provider of their own. */
     val listProviderId: StateFlow<String>
+    val shoppingPluginId: StateFlow<String?>
     val noteProviderId: StateFlow<String>
     val noteShortcut: StateFlow<NoteShortcutType>
     val autoDismissActionNotifications: StateFlow<Boolean>
@@ -60,6 +61,7 @@ interface Preferences: BasePreferences {
     fun setBeeperMessageAnyone(enabled: Boolean)
     fun setSecondaryMode(mode: SecondaryMode)
     fun setReminderProviderId(id: String)
+    fun setShoppingPluginId(id: String?)
     fun setListProviderId(id: String)
     fun setNoteProviderId(id: String)
     fun setNoteShortcut(shortcut: NoteShortcutType)
@@ -81,6 +83,7 @@ interface Preferences: BasePreferences {
     fun setTargetCalendar(calendarId: Int?)
 }
 
+private const val SHOPPING_PLUGIN_ID_KEY = "shopping_plugin_id"
 private const val LIST_PROVIDER_ID_KEY = "list_provider_id"
 
 class PreferencesImpl(private val settings: Settings): Preferences {
@@ -148,6 +151,15 @@ class PreferencesImpl(private val settings: Settings): Preferences {
             ?: BuiltInIntegrationProviders.Index.id
     )
     override val reminderProviderId = _reminderProviderId.asStateFlow()
+    private val _shoppingPluginId = MutableStateFlow(settings.getStringOrNull(SHOPPING_PLUGIN_ID_KEY))
+    override val shoppingPluginId = _shoppingPluginId.asStateFlow()
+
+    override fun setShoppingPluginId(id: String?) {
+        if (id == null) settings.remove(SHOPPING_PLUGIN_ID_KEY)
+        else settings.putString(SHOPPING_PLUGIN_ID_KEY, id)
+        _shoppingPluginId.value = id
+    }
+
     private val _listProviderId = MutableStateFlow(
         settings.getStringOrNull(LIST_PROVIDER_ID_KEY) ?: _reminderProviderId.value
     )

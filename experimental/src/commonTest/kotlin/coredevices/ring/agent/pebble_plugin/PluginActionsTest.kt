@@ -11,6 +11,11 @@ import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 class PluginActionsTest {
+    @Test
+    fun suppliedBringManifestSupportsShopping() {
+        assertTrue(shoppingPlugin().metadata.supportsShopping())
+    }
+
     private val things = FakePlugin(
         actions = listOf(ActionDeclaration(name = "create_todo"), ActionDeclaration(name = "create_note")),
         name = "Things",

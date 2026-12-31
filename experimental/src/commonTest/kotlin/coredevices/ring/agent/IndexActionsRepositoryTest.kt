@@ -11,6 +11,8 @@ import coredevices.ring.agent.builtin_servlets.notes.NoteServlet
 import coredevices.ring.agent.builtin_servlets.notifications.NotificationReplyServlet
 import coredevices.ring.agent.pebble_plugin.FakePlugin
 import coredevices.ring.agent.pebble_plugin.PluginGrant
+import coredevices.ring.agent.pebble_plugin.shoppingAction
+import coredevices.ring.agent.pebble_plugin.shoppingPlugin
 import io.rebble.libpebblecommon.plugin.ActionDeclaration
 import io.rebble.libpebblecommon.plugin.BuiltInPlugins
 import io.rebble.libpebblecommon.plugin.Plugin
@@ -18,6 +20,9 @@ import io.rebble.libpebblecommon.plugin.SourceDeclaration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -66,6 +71,41 @@ class IndexActionsRepositoryTest {
             },
             watchPaired = watch,
         )
+    }
+
+    @Test
+    fun shoppingRequiresTheActionGrantAndBothShoppingSources() = runTest {
+        val market = shoppingPlugin()
+        val incomplete = FakePlugin(
+            pluginUuid = Uuid.parse("00000000-0000-0000-0003-000000000002"),
+            actions = market.actions,
+            sources = listOf(SourceDeclaration(category = "shopping", items = listOf("list"))),
+        )
+        val fixture = Fixture(isAndroid = true, plugins = listOf(incomplete, market))
+        val repo = fixture.repo
+        assertEquals(market.pluginUuid, repo.plugins.first().single { it.supportsShopping }.pluginUuid)
+        assertEquals(market.pluginUuid, repo.shoppingPlugins.first().single().pluginUuid)
+        repo.setPluginGrantEnabled(market.pluginUuid, PluginGrant.Actions, false)
+        assertTrue(repo.shoppingPlugins.first().isEmpty())
+        val local = Fixture(isAndroid = true, localAgentOnly = true, plugins = listOf(market))
+        assertTrue(local.repo.shoppingPlugins.first().isEmpty())
+    }
+
+    @Test
+    fun incompatibleShoppingActionsAreExcludedFromSettingsAndDispatch() = runTest {
+        val requiresList = JsonObject(
+            requireNotNull(shoppingAction.parameters) +
+                ("required" to JsonArray(listOf(JsonPrimitive("items"), JsonPrimitive("list"))))
+        )
+        for (action in listOf(
+            shoppingAction.copy(parameters = requiresList),
+            shoppingAction.copy(targets = listOf("tasks/list")),
+            shoppingAction.copy(parameters = null),
+        )) {
+            val repo = Fixture(isAndroid = true, plugins = listOf(shoppingPlugin(action = action))).repo
+            assertTrue(repo.plugins.first().none { it.supportsShopping })
+            assertTrue(repo.shoppingPlugins.first().isEmpty())
+        }
     }
 
     private val watchState = FakePlugin(

@@ -18,9 +18,10 @@ import kotlin.uuid.Uuid
 
 class ListServlet(
     private val providers: IntegrationProviderRepository,
+    listTool: ListTool = ListTool(providers),
 ) : BuiltInServletPlugin(
     name = NAME,
-    tools = listOf(ListTool(), CreateListTool()),
+    tools = listOf(listTool, CreateListTool()),
     pluginUuid = PLUGIN_UUID,
     pluginName = "Lists (Index)",
     description = "Add items to the user's lists and create new lists.",

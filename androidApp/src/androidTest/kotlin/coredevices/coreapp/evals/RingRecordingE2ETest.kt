@@ -730,6 +730,10 @@ private class E2EPreferences : Preferences {
     override val beeperMessageAnyone: StateFlow<Boolean> = MutableStateFlow(false)
     override val secondaryMode: StateFlow<SecondaryMode> = MutableStateFlow(SecondaryMode.Disabled)
     override val reminderProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
+    override val shoppingPluginId = MutableStateFlow<String?>(null)
+    override fun setShoppingPluginId(id: String?) {
+        shoppingPluginId.value = id
+    }
     override val listProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
     override val noteProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
     override val noteShortcut: StateFlow<NoteShortcutType> = MutableStateFlow(NoteShortcutType.SendToMe)
