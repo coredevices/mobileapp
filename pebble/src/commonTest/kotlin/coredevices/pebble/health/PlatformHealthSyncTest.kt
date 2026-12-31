@@ -1,9 +1,11 @@
 package coredevices.pebble.health
 
+import com.viktormykhailiv.kmp.health.records.ExerciseType
 import io.rebble.libpebblecommon.database.entity.OverlayDataEntity
 import io.rebble.libpebblecommon.health.OverlayType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class PlatformHealthSyncTest {
 
@@ -94,6 +96,28 @@ class PlatformHealthSyncTest {
             listOf(light(0, 600), deep(600, 900), light(900, 1800)),
             intervals,
         )
+    }
+
+    @Test
+    fun everyWorkoutTypeHasAnExerciseType() {
+        val expected = mapOf(
+            OverlayType.Walk to ExerciseType.Walking,
+            OverlayType.Run to ExerciseType.Running,
+            OverlayType.OpenWorkout to ExerciseType.OtherWorkout,
+            OverlayType.Cycling to ExerciseType.Biking,
+            OverlayType.Strength to ExerciseType.StrengthTraining,
+            OverlayType.Swimming to ExerciseType.SwimmingPool,
+        )
+
+        OverlayType.entries.forEach { type ->
+            assertEquals(expected[type], type.toExerciseType(cyclingSupported = true), type.name)
+        }
+    }
+
+    @Test
+    fun cyclingIsLeftOutWhereItCannotBeWritten() {
+        assertNull(OverlayType.Cycling.toExerciseType(cyclingSupported = false))
+        assertEquals(ExerciseType.SwimmingPool, OverlayType.Swimming.toExerciseType(cyclingSupported = false))
     }
 }
 
