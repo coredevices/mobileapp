@@ -276,11 +276,16 @@ private fun List<Person>.asContacts(context: Context): List<String> = mapNotNull
         logger.v { "asContacts: null lookupUri" }
         return@mapNotNull null
     }
-    when (lookupUri.scheme) {
-        "tel" -> lookupUri.lookupContactTel(context)
-        "mailto" -> lookupUri.lookupContactMailto(context)
-        "content" -> lookupUri.lookupContent(context)
-        else -> lookupKey(person.key, context)
+    try {
+        when (lookupUri.scheme) {
+            "tel" -> lookupUri.lookupContactTel(context)
+            "mailto" -> lookupUri.lookupContactMailto(context)
+            "content" -> lookupUri.lookupContent(context)
+            else -> lookupKey(person.key, context)
+        }
+    } catch (e: SecurityException) {
+        logger.w { "asContacts: no permission to look up contact" }
+        null
     }
 }
 
