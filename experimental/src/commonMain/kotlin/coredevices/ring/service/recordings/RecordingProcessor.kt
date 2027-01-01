@@ -23,6 +23,10 @@ import coredevices.mcp.data.ToolCallResult
 import coredevices.mcp.data.withItemId
 import coredevices.util.transcription.STTLanguage
 import coredevices.ring.agent.AgentNetworkException
+import coredevices.ring.agent.builtin_servlets.messaging.MESSAGING_SERVLET_NAME
+import coredevices.ring.agent.builtin_servlets.messaging.SendTextMessageTool
+import coredevices.ring.agent.builtin_servlets.messaging.isPossibleTextCommand
+import coredevices.ring.agent.builtin_servlets.messaging.parseExplicitTextCommand
 import coredevices.ring.agent.confirmation.AgentUserConfirmation
 import coredevices.ring.agent.confirmation.confirmationRequest
 import coredevices.ring.data.entity.room.TraceEventData
@@ -52,6 +56,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
 import kotlinx.io.Source
@@ -60,6 +66,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 class RecordingProcessor(
@@ -76,6 +83,8 @@ class RecordingProcessor(
     private val localReminderDao: LocalReminderDao,
     private val agentUserConfirmation: AgentUserConfirmation,
 ) {
+    private val explicitTextClaims = Mutex()
+
     sealed interface RecordingStatus {
         /**
          * Emitted when transcription has begun. (Audio stream open, etc.)
@@ -103,6 +112,7 @@ class RecordingProcessor(
     companion object {
         private const val AUDIO_STREAM_BUFFER_SIZE = 1024
         private val REMOTE_TRANSCRIPTION_TIMEOUT = 45.seconds
+        private val EXPLICIT_TEXT_MAX_AGE = 2.minutes
         internal val TRANSCRIPTION_TIMEOUT = REMOTE_TRANSCRIPTION_TIMEOUT + 30.seconds
         private val logger = Logger.withTag("RecordingProcessor")
         const val DENIED_RESULT = "User denied permission to call this tool"
@@ -275,6 +285,72 @@ class RecordingProcessor(
             recordingFirestoreId = firestoreId,
             toolCallId = null
         )
+    }
+
+    /** Handles a native text request as a complete turn, including terminal failures. */
+    internal suspend fun processExplicitText(
+        recordingId: Long,
+        recordingEntryId: Long,
+        text: String,
+        mcpSession: McpSession,
+    ): Boolean {
+        suspend fun messagingTool(): SendTextMessageTool? = mcpSession.listTools().firstOrNull {
+            it.integrationName == MESSAGING_SERVLET_NAME && it.tool is SendTextMessageTool
+        }?.tool as? SendTextMessageTool
+        val command = parseExplicitTextCommand(text)
+            ?: (if (isPossibleTextCommand(text)) {
+                parseExplicitTextCommand(text, messagingTool()?.favoriteNames().orEmpty())
+            } else null)
+            ?: return false
+        val callId = "explicit-text-$recordingEntryId"
+        val unknownOutcome = SemanticResult.GenericFailure("Couldn't confirm whether the text was sent.")
+        val receipt = ConversationMessageDocument(
+            role = MessageRole.tool,
+            content = "{}",
+            semantic_result = unknownOutcome,
+            tool_call_id = callId,
+            is_forced_tool = true,
+        )
+        val claimed = explicitTextClaims.withLock {
+            withContext(Dispatchers.IO) {
+                val messages = conversationMessageDao.getMessagesForRecording(recordingId).first()
+                if (messages.any { it.document.tool_call_id == callId }) return@withContext false
+                persistUserMessageIfAbsent(recordingId, recordingEntryId, text, expectedDbSize = 0)
+                // Store the claim before asking Messages to send. Retrying an interrupted task
+                // can recover the result, but must not send a second copy.
+                conversationMessageDao.insertMessage(
+                    ConversationMessageEntity(recordingId = recordingId, document = receipt)
+                )
+                true
+            }
+        }
+        if (!claimed) return true
+
+        val recording = withContext(Dispatchers.IO) { recordingRepo.getRecording(recordingId) }
+        val createdAt = recording?.localTimestamp ?: Clock.System.now()
+        val capturedAt = recording?.let { sessionContextFor(recordingId, it.firestoreId, createdAt, text).timeBase }
+        val result = try {
+            when {
+                command.scheduled -> SemanticResult.GenericFailure("The text was not sent. Use Send Later in Messages to schedule it.")
+                command.message.isEmpty() -> SemanticResult.GenericFailure("Couldn't send the text. Say a message to send.")
+                capturedAt == null || Clock.System.now() - capturedAt > EXPLICIT_TEXT_MAX_AGE ->
+                    SemanticResult.GenericFailure("Couldn't send the text. Say the request again.")
+                else -> {
+                    messagingTool()?.sendExplicitText(command)?.semanticResult
+                        ?: SemanticResult.GenericFailure("Couldn't send the text. Check Messaging and Pebble Chat favorites.")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            unknownOutcome
+        }
+        withContext(Dispatchers.IO + NonCancellable) {
+            conversationMessageDao.updateSemanticResult(recordingId, callId, result)
+        }
+        finishTurn(recordingId, recording?.firestoreId, createdAt, listOf(receipt.copy(semantic_result = result)))
+        linkUserMessageToEntry(recordingId, recordingEntryId)
+        return true
     }
 
     suspend fun processText(
