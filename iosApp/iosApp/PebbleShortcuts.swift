@@ -481,6 +481,24 @@ struct SetMotionBacklightIntent: AppIntent {
 }
 
 @available(iOS 16.0, *)
+struct SetDarkModeIntent: AppIntent {
+    static var title: LocalizedStringResource = "Set Dark Mode"
+    static var description = IntentDescription("Turn dark mode on or off on your watch.", categoryName: "Preferences")
+
+    @Parameter(title: "Enable", default: true)
+    var enable: Bool
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set dark mode \(\.$enable)")
+    }
+
+    func perform() async throws -> some IntentResult {
+        IOSDelegateShortcuts.shared.setDarkModeWithEnabled(enabled: enable)
+        return .result()
+    }
+}
+
+@available(iOS 16.0, *)
 struct SetNotificationFilterIntent: AppIntent {
     static var title: LocalizedStringResource = "Set Notification Filter"
     static var description = IntentDescription("Choose which notifications trigger alerts on your watch (all, phone calls only, or all off).", categoryName: "Preferences")

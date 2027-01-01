@@ -12,6 +12,7 @@ import coredevices.pebble.actions.watch.launchAppByUuid
 import coredevices.pebble.actions.watch.sendDetailedNotification
 import coredevices.pebble.actions.watch.sendSimpleNotification
 import coredevices.pebble.actions.watch.setBacklightMotion
+import coredevices.pebble.actions.watch.setDarkMode
 import coredevices.pebble.actions.watch.setNotificationBacklight
 import coredevices.pebble.actions.watch.setNotificationFilter
 import coredevices.pebble.actions.watch.setQuietTimeEnabled
@@ -123,6 +124,10 @@ class IosPebbleWatchInfoActions(
 
     override fun setBacklightMotion(enabled: Boolean) {
         setBacklightMotion(libPebble, enabled)
+    }
+
+    override fun setDarkMode(enabled: Boolean) {
+        setDarkMode(libPebble, enabled)
     }
 }
 

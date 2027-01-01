@@ -53,6 +53,7 @@ interface PebbleWatchInfoActions {
     /** Returns the watch screenshot as raw PNG bytes, or null on failure. */
     suspend fun getWatchScreenshotBytes(): ByteArray? = null
     fun setBacklightMotion(enabled: Boolean)
+    fun setDarkMode(enabled: Boolean)
 }
 
 interface PebbleHealthActions {
