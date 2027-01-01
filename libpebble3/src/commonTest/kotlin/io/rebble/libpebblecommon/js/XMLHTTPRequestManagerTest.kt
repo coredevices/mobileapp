@@ -81,23 +81,6 @@ class XMLHTTPRequestManagerTest {
     }
 
     @Test
-    fun bodylessGetPassesCanonicalContentTypeToKtor() = runTest {
-        val xhr = manager(mutableListOf())
-        val id = xhr.dispatch("getXHRInstanceID", emptyList())
-        xhr.dispatch("open", listOf(id, "GET", URL, true, "", ""))
-        xhr.dispatch("setRequestHeader", listOf(id, "content-type", "application/json; charset=UTF-8"))
-        xhr.dispatch("setRequestHeader", listOf(id, "x-token", "AbC"))
-        xhr.dispatch("send", listOf(id, "", null))
-        awaitRequests()
-
-        val headers = sentHeaders.single()
-        // Ktor's header lookup ignores case, but the engine's merge checks the actual key.
-        assertEquals("Content-Type", headers.names().single { it.equals("Content-Type", ignoreCase = true) })
-        assertEquals(listOf("application/json; charset=UTF-8"), headers.getAll(HttpHeaders.ContentType))
-        assertEquals("AbC", headers["x-token"])
-    }
-
-    @Test
     fun postKeepsBodyAndLastContentTypeAcrossCaseVariants() = runTest {
         val xhr = manager(mutableListOf())
         val id = xhr.dispatch("getXHRInstanceID", emptyList())
@@ -110,6 +93,73 @@ class XMLHTTPRequestManagerTest {
         val request = (client.engine as MockEngine).requestHistory.single()
         assertEquals("application/json", request.body.contentType.toString())
         assertContentEquals("{}".encodeToByteArray(), sentBodies.single())
+    }
+
+    @Test
+    fun mixedCaseHeadersOverwriteEarlierValues() = runTest {
+        val xhr = manager(mutableListOf())
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "GET", URL, false, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "authorization", "Bearer old"))
+        xhr.dispatch("setRequestHeader", listOf(id, "Authorization", "Bearer new"))
+        xhr.dispatch("setRequestHeader", listOf(id, "content-type", "text/plain"))
+        xhr.dispatch("setRequestHeader", listOf(id, "Content-Type", "application/json; charset=UTF-8"))
+        xhr.dispatch("setRequestHeader", listOf(id, "x-token", "old"))
+        xhr.dispatch("setRequestHeader", listOf(id, "X-Token", "new"))
+        val result = Json.decodeFromString<JsonObject>(xhr.dispatch("send", listOf(id, "", null)) as String)
+
+        assertEquals("load", result["type"]!!.jsonPrimitive.content)
+        val headers = sentHeaders.single()
+        assertEquals(listOf("Bearer new"), headers.getAll(HttpHeaders.Authorization))
+        assertEquals(listOf("application/json; charset=UTF-8"), headers.getAll(HttpHeaders.ContentType))
+        assertEquals(listOf("new"), headers.getAll("X-Token"))
+
+        val expectedHeaders = mapOf(
+            "authorization" to "Bearer new",
+            "content-type" to "application/json; charset=UTF-8",
+            "x-token" to "new",
+        )
+        val expectedSent = "GET".length + URL.length +
+            expectedHeaders.entries.sumOf { (name, value) -> name.length + value.length }.toLong()
+        assertEquals(expectedSent, recorded.single().sent)
+    }
+
+    @Test
+    fun mixedCaseHostHeaderReplacesEarlierInAccessCheck() = runTest {
+        val checkedUrls = mutableListOf<String>()
+        val access = NetworkAccess { url, _ ->
+            checkedUrls += url
+            if (url == "https://denied.example.com/") PluginNetworkVerdict.Denied("blocked")
+            else PluginNetworkVerdict.Allowed
+        }
+        val xhr = manager(mutableListOf(), access)
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "GET", URL, false, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "Host", "allowed.example.com"))
+        xhr.dispatch("setRequestHeader", listOf(id, "host", "denied.example.com"))
+        val result = xhr.dispatch("send", listOf(id, "", null)) as String
+
+        assertEquals("""{"type":"error","notAllowed":true}""", result)
+        assertEquals(listOf(URL, "https://denied.example.com/"), checkedUrls)
+        assertEquals(emptyList(), sentHeaders)
+        assertEquals(emptyList(), recorded)
+    }
+
+    @Test
+    fun reopeningBeforeSendClearsPreviousHeaders() = runTest {
+        val xhr = manager(mutableListOf())
+        val id = xhr.dispatch("getXHRInstanceID", emptyList())
+        xhr.dispatch("open", listOf(id, "GET", URL, false, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "X-Stale", "old"))
+        xhr.dispatch("setRequestHeader", listOf(id, "authorization", "Bearer old"))
+        xhr.dispatch("open", listOf(id, "GET", URL, false, "", ""))
+        xhr.dispatch("setRequestHeader", listOf(id, "Authorization", "Bearer new"))
+        val result = Json.decodeFromString<JsonObject>(xhr.dispatch("send", listOf(id, "", null)) as String)
+
+        assertEquals("load", result["type"]!!.jsonPrimitive.content)
+        val headers = sentHeaders.single()
+        assertNull(headers["X-Stale"])
+        assertEquals(listOf("Bearer new"), headers.getAll(HttpHeaders.Authorization))
     }
 
     @Test

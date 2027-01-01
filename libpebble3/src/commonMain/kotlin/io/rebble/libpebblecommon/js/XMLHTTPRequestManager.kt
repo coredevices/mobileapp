@@ -18,6 +18,7 @@ import io.ktor.http.authority
 import io.ktor.http.charset
 import io.ktor.http.isSecure
 import io.ktor.http.takeFrom
+import io.ktor.util.CaseInsensitiveMap
 import io.ktor.util.decodeBase64Bytes
 import io.ktor.util.encodeBase64
 import io.ktor.util.flattenEntries
@@ -158,7 +159,7 @@ internal class XMLHTTPRequestManager(
         private var method: HttpMethod? = null
         private var user: String? = null
         private var password: String? = null
-        private val headers = mutableMapOf<String, Any>()
+        private val headers = CaseInsensitiveMap<Any>()
         var requestJob: Job? = null
         /** Answered, or aborted: whichever comes first is all the script hears. */
         private val settled = atomic(false)
@@ -190,9 +191,7 @@ internal class XMLHTTPRequestManager(
         }
 
         fun setRequestHeader(header: String, value: Any) {
-            // Ktor skips Content-Type by exact name before adding it separately for OkHttp.
-            val name = if (header.equals(HttpHeaders.ContentType, ignoreCase = true)) HttpHeaders.ContentType else header
-            headers[name] = value
+            headers[header] = value
         }
 
         /**
