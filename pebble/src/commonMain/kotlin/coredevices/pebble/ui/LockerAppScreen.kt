@@ -1,6 +1,7 @@
 package coredevices.pebble.ui
 
 import CommonRoutes
+import PlatformShareLauncher
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -104,6 +106,7 @@ import coreapp.pebble.generated.resources.locker_hearts
 import coreapp.pebble.generated.resources.locker_load_failed
 import coreapp.pebble.generated.resources.locker_loading_app
 import coreapp.pebble.generated.resources.locker_move_to_top
+import coreapp.pebble.generated.resources.locker_share
 import coreapp.pebble.generated.resources.locker_show_in_launcher
 import coreapp.pebble.generated.resources.locker_no_connected_watch
 import coreapp.pebble.generated.resources.locker_no_settings
@@ -362,6 +365,15 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 5.dp)
             ) {
                 entry?.let { entry ->
+                    val storeUrl = remember(entry.storeId, entry.appstoreSource, storeId, storeSource) {
+                        val resolvedStoreId = entry.storeId ?: storeId
+                        val resolvedSourceUrl = (entry.appstoreSource ?: storeSource)?.url
+                        if (resolvedStoreId != null && resolvedSourceUrl == PEBBLE_FEED_URL) {
+                            "https://apps.repebble.com/$resolvedStoreId"
+                        } else {
+                            null
+                        }
+                    }
                     if (commonAppStore?.headerImageUrl != null) {
                         AsyncImage(
                             model = commonAppStore.headerImageUrl,
@@ -721,6 +733,23 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                             )
                         }
                     }
+                    if (storeUrl != null) {
+                        val platformShareLauncher = koinInject<PlatformShareLauncher>()
+                        val shareText = stringResource(Res.string.locker_share)
+                        PebbleElevatedButton(
+                            text = shareText,
+                            onClick = {
+                                platformShareLauncher.shareUrl(
+                                    url = storeUrl,
+                                    title = entry.title,
+                                )
+                            },
+                            icon = Icons.Default.Share,
+                            contentDescription = shareText,
+                            primaryColor = false,
+                            modifier = Modifier.padding(5.dp),
+                        )
+                    }
                     if (commonAppStore?.settingsPageState == SettingsPageState.PageDoesntLoad) {
                         Row {
                             Card(
@@ -1034,14 +1063,11 @@ fun LockerAppScreen(topBarParams: TopBarParams, uuid: Uuid?, navBarNav: NavBarNa
                     }
 
                     storeSource?.let { storeSource ->
-                        val storeId = entry.storeId
-                        val onClick = if (storeId != null && entry.appstoreSource?.url == PEBBLE_FEED_URL) {
+                        val onClick = storeUrl?.let { url ->
                             {
-                                urlLauncher.open("https://apps.repebble.com/$storeId")
+                                urlLauncher.open(url)
                                 Unit
                             }
-                        } else {
-                            null
                         }
                         PropertyRow(
                             name = stringResource(Res.string.locker_property_store),

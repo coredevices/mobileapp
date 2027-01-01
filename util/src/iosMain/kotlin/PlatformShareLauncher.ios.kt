@@ -10,6 +10,8 @@ import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
 import platform.UIKit.UINavigationController
 import platform.UIKit.UITabBarController
+import platform.UIKit.popoverPresentationController
+import platform.Foundation.NSURL
 import platform.Foundation.create
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -35,6 +37,24 @@ actual class PlatformShareLauncher() {
 
             if (top != null) {
                 val activityViewController = UIActivityViewController(listOf(uiImage), null)
+                top.presentViewController(activityViewController, true, null)
+            }
+        }
+    }
+
+    actual fun shareUrl(url: String, title: String?) {
+        val item: Any = NSURL.URLWithString(url) ?: url
+        dispatch_async(dispatch_get_main_queue()) {
+            val root = getRootViewController()
+            val top = getTopViewController(root)
+
+            if (top != null) {
+                val activityViewController = UIActivityViewController(listOf(item), null)
+                activityViewController.popoverPresentationController?.apply {
+                    sourceView = top.view
+                    sourceRect = top.view.bounds
+                    permittedArrowDirections = 0UL
+                }
                 top.presentViewController(activityViewController, true, null)
             }
         }
