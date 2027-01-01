@@ -63,6 +63,8 @@ import io.rebble.libpebblecommon.music.PlaybackState
 import io.rebble.libpebblecommon.music.RepeatType
 import io.rebble.libpebblecommon.notification.NotificationDecision
 import io.rebble.libpebblecommon.notification.VibePattern
+import io.rebble.libpebblecommon.notification.defaultNotificationColorFor
+import io.rebble.libpebblecommon.timeline.TimelineColor
 import io.rebble.libpebblecommon.packets.ProtocolCapsFlag
 import io.rebble.libpebblecommon.permissions.PluginDefinedPermission
 import io.rebble.libpebblecommon.plugin.ActionResult
@@ -365,6 +367,9 @@ public class FakeLibPebble : LibPebble {
     override fun updateNotificationAppSendImages(packageName: String, sendImages: Boolean) {
         // No-op
     }
+
+    override fun defaultColorForApp(packageName: String): TimelineColor? =
+        defaultNotificationColorFor(packageName)
 
     override suspend fun getAppIcon(packageName: String): PebbleBitmap? {
         // Return a green square as a placeholder

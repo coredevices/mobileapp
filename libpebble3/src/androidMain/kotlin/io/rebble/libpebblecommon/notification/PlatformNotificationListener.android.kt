@@ -5,6 +5,8 @@ import android.graphics.drawable.Drawable
 import androidx.core.graphics.drawable.toBitmap
 import io.rebble.libpebblecommon.connection.AppContext
 import io.rebble.libpebblecommon.image.PebbleBitmap
+import io.rebble.libpebblecommon.notification.processor.NotificationProperties
+import io.rebble.libpebblecommon.timeline.TimelineColor
 import io.rebble.libpebblecommon.util.toPebbleBitmap
 import kotlin.math.roundToInt
 
@@ -13,6 +15,9 @@ private const val MAX_ICON_PX = 256
 
 internal actual fun iconFor(packageName: String, appContext: AppContext): PebbleBitmap? =
     appIconBitmap(packageName, appContext)?.toPebbleBitmap()
+
+internal actual fun defaultNotificationColorFor(packageName: String): TimelineColor? =
+    NotificationProperties.lookup(packageName)?.color
 
 internal fun appIconBitmap(packageName: String, appContext: AppContext): Bitmap? = try {
     appContext.context.packageManager.getApplicationIcon(packageName).toBoundedBitmap()

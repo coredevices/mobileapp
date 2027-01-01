@@ -200,8 +200,12 @@ fun NotificationAppScreen(
                     )
                 }
                 item {
+                    val defaultColor = remember(app.packageName) {
+                        notificationApps.defaultColorForApp(app.packageName)
+                    }
                     SelectColorOrNone(
                         currentColorName = appWrapper.app.colorName,
+                        defaultColor = defaultColor,
                         onChangeColor = { color ->
                             notificationApps.updateNotificationAppState(
                                 packageName = appWrapper.app.packageName,
