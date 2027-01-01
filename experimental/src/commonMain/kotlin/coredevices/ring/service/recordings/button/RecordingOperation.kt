@@ -282,6 +282,7 @@ open class DefaultRecordingOperation(
     trace: RingTraceSession,
     private val forcedTool: (suspend (messageText: String, assistantMessage: String?, sessionContext: SessionContext) -> ToolCallResult)?,
     private val agentRouter: IntentAgentRouter? = null,
+    private val allowExplicitText: Boolean = false,
 ) : TranscribedRecordingOperation(recordingId, transferId, fileId, trace) {
     companion object {
         private val logger = Logger.withTag("DefaultRecordingOperation")
@@ -306,14 +307,16 @@ open class DefaultRecordingOperation(
                 entryId,
                 status = RecordingEntryStatus.agent_processing
             )
-            recordingProcessor.processText(
-                recordingId = recordingId,
-                recordingEntryId = entryId,
-                mcpSession = mcpSession,
-                agent = agentRouter?.route(chatAgent, text, mcpSession, canCapture = forcedTool != null) ?: chatAgent,
-                forcedTool = forcedTool?.let { { assistantMessage, sessionContext -> it(text, assistantMessage, sessionContext) } },
-                text = text
-            )
+            if (!allowExplicitText || !recordingProcessor.processExplicitText(recordingId, entryId, text, mcpSession)) {
+                recordingProcessor.processText(
+                    recordingId = recordingId,
+                    recordingEntryId = entryId,
+                    mcpSession = mcpSession,
+                    agent = agentRouter?.route(chatAgent, text, mcpSession, canCapture = forcedTool != null) ?: chatAgent,
+                    forcedTool = forcedTool?.let { { assistantMessage, sessionContext -> it(text, assistantMessage, sessionContext) } },
+                    text = text
+                )
+            }
             logger.d { "Processing complete." }
             recordingEntryDao.updateRecordingEntryStatus(
                 entryId,

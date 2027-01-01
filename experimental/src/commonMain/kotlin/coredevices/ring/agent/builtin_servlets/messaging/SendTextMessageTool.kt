@@ -8,6 +8,7 @@ import coredevices.mcp.data.ToolCallResult
 import coredevices.ring.agent.toolschema.builtinToolDefinitions
 import coredevices.toolschema.ToolDefinition
 import coredevices.toolschema.ToolParam
+import io.rebble.libpebblecommon.chat.ChatAvailability
 import io.rebble.libpebblecommon.connection.LibPebble
 import io.rebble.libpebblecommon.database.entity.ChatContact
 import kotlinx.coroutines.flow.first
@@ -44,23 +45,45 @@ class SendTextMessageTool : BuiltInMcpTool(
         if (text.isEmpty()) return failure("Nothing to send", llmRecoverable = true)
         val matches = libPebble.chatFavourites.first().bestMatches(args.contactName)
         val contact = when (matches.size) {
-            0 -> return failure("No Chat contact matches '${args.contactName}'", forceFallbackTool = true)
+            0 -> return failure("No Chat contact matches '${args.contactName}'")
             1 -> matches.single()
             else -> return failure("'${args.contactName}' matches ${matches.joinToString { it.name }}", llmRecoverable = true)
         }
-        return if (libPebble.sendChatMessage(contact.number, text)) {
-            ToolCallResult("{\"success\": true}", SemanticResult.MessageSent(recipientName = contact.name, text = text))
-        } else {
-            failure("Failed to send the message to ${contact.name}")
-        }
+        return send(contact, text)
     }
 
-    private fun failure(message: String, llmRecoverable: Boolean = false, forceFallbackTool: Boolean = false) = ToolCallResult(
+    internal suspend fun favoriteNames(): List<String> = libPebble.chatFavourites.first().map { it.name }
+
+    internal suspend fun sendExplicitText(command: ExplicitTextCommand): ToolCallResult {
+        if (libPebble.chatAvailability.value != ChatAvailability.Ready) {
+            return failure("Couldn't send the text. Check Pebble Chat setup.")
+        }
+        val matches = libPebble.chatFavourites.first().filter {
+            nameMatch(command.contactName, it.name) == NameMatch.Exact
+        }
+        val contact = matches.singleOrNull()
+            ?: return failure("Couldn't send the text. Choose one matching Pebble Chat favorite.")
+        // On iOS, false can mean the shortcut did not report back after a send attempt.
+        return send(contact, command.message, failureMessage = "Couldn't confirm whether the text was sent.")
+    }
+
+    private suspend fun send(
+        contact: ChatContact,
+        text: String,
+        failureMessage: String = "Failed to send the message to ${contact.name}",
+    ): ToolCallResult =
+        if (libPebble.sendChatMessage(contact.number, text)) {
+            ToolCallResult("{\"success\": true}", SemanticResult.MessageSent(recipientName = contact.name, text = text))
+        } else {
+            failure(failureMessage)
+        }
+
+    private fun failure(message: String, llmRecoverable: Boolean = false) = ToolCallResult(
         buildJsonObject {
             put("success", false)
             put("error_message", message)
         }.toString(),
-        SemanticResult.GenericFailure(message, llmRecoverable = llmRecoverable, forceFallbackTool = forceFallbackTool),
+        SemanticResult.GenericFailure(message, llmRecoverable = llmRecoverable),
     )
 }
 

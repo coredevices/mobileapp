@@ -67,6 +67,7 @@ open class TextOnlyRecordingOperation(
     private val mcpSessionFactory: McpSessionFactory,
     private val forcedTool: (suspend (sessionContext: SessionContext) -> ToolCallResult)?,
     private val agentRouter: IntentAgentRouter? = null,
+    private val allowExplicitText: Boolean = false,
 ) : TextRecordingOperation(recordingId, text) {
     companion object {
         private val logger = Logger.withTag("TextOnlyRecordingOperation")
@@ -75,14 +76,16 @@ open class TextOnlyRecordingOperation(
     override suspend fun processText(scope: CoroutineScope, entryId: Long) {
         val mcpSession = mcpSessionFactory.create(scope, lazyToolLoading = chatAgent.isCloud)
         try {
-            recordingProcessor.processText(
-                recordingId = recordingId,
-                mcpSession = mcpSession,
-                recordingEntryId = entryId,
-                agent = agentRouter?.route(chatAgent, text, mcpSession, canCapture = forcedTool != null) ?: chatAgent,
-                forcedTool = forcedTool?.let { { _, sessionContext -> it(sessionContext) } },
-                text = text
-            )
+            if (!allowExplicitText || !recordingProcessor.processExplicitText(recordingId, entryId, text, mcpSession)) {
+                recordingProcessor.processText(
+                    recordingId = recordingId,
+                    mcpSession = mcpSession,
+                    recordingEntryId = entryId,
+                    agent = agentRouter?.route(chatAgent, text, mcpSession, canCapture = forcedTool != null) ?: chatAgent,
+                    forcedTool = forcedTool?.let { { _, sessionContext -> it(sessionContext) } },
+                    text = text
+                )
+            }
             recordingEntryDao.updateRecordingEntryStatus(
                 entryId,
                 status = RecordingEntryStatus.completed,

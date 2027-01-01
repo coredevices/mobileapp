@@ -124,6 +124,7 @@ class RecordingOperationFactory(
                 text = text,
                 forcedTool = forcedTool.takeUnless { destination == GestureDestination.WebSearch },
                 agentRouter = agentRouter.takeIf { chatMode == ChatMode.Normal },
+                allowExplicitText = destination == GestureDestination.IndexAgent && !isGestureCommand,
             )
         }
         if (isGestureCommand) return inner
@@ -193,6 +194,7 @@ class RecordingOperationFactory(
                     trace = trace,
                     forcedTool = { text, _, sessionContext -> forcedTool(text, sessionContext) },
                     agentRouter = agentRouter.takeIf { destination == GestureDestination.IndexAgent },
+                    allowExplicitText = destination == GestureDestination.IndexAgent,
                 )
             }
             GestureDestination.WebSearch -> {
