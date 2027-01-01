@@ -267,6 +267,7 @@ public enum class BoolWatchPref(
     AmbientLightSensor("lightAmbientSensorEnabled", "Ambient Light Sensor", true),
     BacklightMotion("lightMotion", "Backlight Motion", true),
     BacklightColorDayNightEnabled("lightColorDayNightEnabled", "Change Backlight Color at Night", false),
+    TimelineFutureUpPastDown("timelineFutureUpPastDown", "Timeline - Future Up, Past Down", false),
     TimelineQuickViewEnabled("timelineQuickViewEnabled", "Timeline Quick View", true),
     QuietTimeManuallyEnabled("dndManuallyEnabled", "Quiet Time - Manual", false),
     CalendarAwareQuietTime("dndSmartEnabled", "Quiet Time - Calendar Aware", false),
