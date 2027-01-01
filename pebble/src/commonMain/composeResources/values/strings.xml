@@ -850,6 +850,40 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <!-- No icon chosen, the default icon is used -->
     <string name="icon_picker_default">Default</string>
     <string name="icon_picker_select_icon">Select icon</string>
+    <!-- Search keywords for sports icons, comma-separated -->
+    <string name="icon_keywords_sports">sport, sports, game, ball, match, team, athletics, workout, exercise</string>
+    <!-- Search keywords for weather icons, comma-separated -->
+    <string name="icon_keywords_weather">weather, forecast, climate, sky, temperature, nature, outdoor</string>
+    <!-- Search keywords for messaging and chat icons, comma-separated -->
+    <string name="icon_keywords_messaging">chat, message, messaging, text, dm, conversation, talk, im</string>
+    <!-- Search keywords for email icons, comma-separated -->
+    <string name="icon_keywords_email">email, mail, inbox, letter, message</string>
+    <!-- Search keywords for social media icons, comma-separated -->
+    <string name="icon_keywords_social">social, feed, post, network, friends, follow, community</string>
+    <!-- Search keywords for phone and video call icons, comma-separated -->
+    <string name="icon_keywords_calls">call, phone, voice, ring, dial, video call, meeting</string>
+    <!-- Search keywords for calendar and reminder icons, comma-separated -->
+    <string name="icon_keywords_calendar">calendar, event, schedule, appointment, reminder, time, date</string>
+    <!-- Search keywords for travel and navigation icons, comma-separated -->
+    <string name="icon_keywords_travel">travel, trip, vacation, journey, transport, transit, commute, navigation</string>
+    <!-- Search keywords for food and dining icons, comma-separated -->
+    <string name="icon_keywords_food">food, meal, eat, dining, restaurant, drink, kitchen</string>
+    <!-- Search keywords for health and fitness icons, comma-separated -->
+    <string name="icon_keywords_health">health, fitness, medical, wellness, body, care</string>
+    <!-- Search keywords for finance and shopping icons, comma-separated -->
+    <string name="icon_keywords_finance">money, finance, bank, payment, commerce, shopping, store, buy</string>
+    <!-- Search keywords for media and entertainment icons, comma-separated -->
+    <string name="icon_keywords_media">media, entertainment, audio, video, stream, watch, listen, play</string>
+    <!-- Search keywords for gaming icons, comma-separated -->
+    <string name="icon_keywords_gaming">game, gaming, play, video game, stream, esports</string>
+    <!-- Search keywords for photo and camera icons, comma-separated -->
+    <string name="icon_keywords_photos">photo, photos, picture, image, camera, gallery, album</string>
+    <!-- Search keywords for work and productivity icons, comma-separated -->
+    <string name="icon_keywords_work">work, office, business, job, meeting, team, productivity, professional</string>
+    <!-- Search keywords for system, smart home, and alert icons, comma-separated -->
+    <string name="icon_keywords_system">system, settings, config, alert, notification, status, utility, tool</string>
+    <!-- Search keywords for news and update icons, comma-separated -->
+    <string name="icon_keywords_news">news, article, headline, press, alert, update, announcement, info</string>
 
     <!-- Pairing removal -->
     <!-- Forget a paired Bluetooth device -->

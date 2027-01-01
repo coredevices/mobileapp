@@ -64,8 +64,9 @@ fun IconPickerDialog(
                     singleLine = true
                 )
 
-                val filteredIcons = remember(searchQuery) {
-                    TimelineIcon.entries.filter { it.hasTinyVariant && it.key().contains(searchQuery, ignoreCase = true) }
+                val localizedCategoryKeywords = rememberLocalizedIconCategoryKeywords()
+                val filteredIcons = remember(searchQuery, localizedCategoryKeywords) {
+                    filterTimelineIcons(searchQuery, localizedCategoryKeywords)
                 }
 
                 LazyColumn(modifier = Modifier.weight(1f, fill = false)) { items(filteredIcons, key = { it.code }) { icon ->
