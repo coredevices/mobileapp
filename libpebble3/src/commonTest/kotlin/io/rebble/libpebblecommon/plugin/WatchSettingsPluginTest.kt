@@ -1,5 +1,6 @@
 package io.rebble.libpebblecommon.plugin
 
+import io.rebble.libpebblecommon.connection.PebbleIdentifier
 import io.rebble.libpebblecommon.connection.WatchPrefs
 import io.rebble.libpebblecommon.database.dao.WatchPreference
 import io.rebble.libpebblecommon.database.entity.BoolWatchPref
@@ -12,6 +13,7 @@ import io.rebble.libpebblecommon.plugin.ActionDeclaration.Companion.PARAM_INSTAN
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -33,6 +35,10 @@ private class FakeWatchPrefs : WatchPrefs {
         written += watchPref
         state.value = state.value.map { if (it.pref == watchPref.pref) watchPref else it }
     }
+
+    override fun watchPrefOverrides(watch: PebbleIdentifier): Flow<List<WatchPreference<*>>> = flowOf(emptyList())
+    override fun setWatchPrefOverride(watch: PebbleIdentifier, watchPref: WatchPreference<*>) {}
+    override fun clearWatchPrefOverride(watch: PebbleIdentifier, pref: WatchPref<*>) {}
 }
 
 private fun args(vararg pairs: Pair<String, String>): JsonObject = Json.decodeFromString(

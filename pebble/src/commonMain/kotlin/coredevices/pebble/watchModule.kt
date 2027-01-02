@@ -64,6 +64,7 @@ import coredevices.pebble.ui.TopChartsViewModel
 import coredevices.pebble.ui.HealthViewModel
 import coredevices.pebble.ui.WatchHomeViewModel
 import coredevices.pebble.ui.WatchOnboardingFinished
+import coredevices.pebble.ui.WatchPrefsEditTarget
 import coredevices.pebble.ui.WatchSettingsScreenViewModel
 import coredevices.pebble.weather.OpenWeather25Interceptor
 import coredevices.pebble.weather.TimeoutPlatformGeocoder
@@ -143,6 +144,7 @@ val watchModule = module {
         )
     } binds arrayOf(NotificationApps::class, SystemGeolocation::class)
     singleOf(::LibPebbleStringsLoader)
+    singleOf(::WatchPrefsEditTarget)
 
     singleOf(::HostedPluginOAuthApi) bind PluginOAuthApi::class
 

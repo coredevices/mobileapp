@@ -170,6 +170,10 @@ import coreapp.pebble.generated.resources.settings_prefs_to
 import coreapp.pebble.generated.resources.settings_prefs_unsupported_faces
 import coreapp.pebble.generated.resources.settings_prefs_navigation
 import coreapp.pebble.generated.resources.settings_prefs_wrap_around
+import coreapp.pebble.generated.resources.watch_prefs_reset_watch
+import coreapp.pebble.generated.resources.watch_prefs_reset_watch_confirm_text
+import coreapp.pebble.generated.resources.watch_prefs_reset_watch_confirm_title
+import coreapp.pebble.generated.resources.watch_prefs_reset_watch_desc
 import coreapp.util.generated.resources.Res as UtilRes
 import coreapp.util.generated.resources.cancel
 import coreapp.util.generated.resources.enable
@@ -201,6 +205,7 @@ import io.rebble.libpebblecommon.database.entity.WatchPrefEnum
 import io.rebble.libpebblecommon.locker.AppType
 import io.rebble.libpebblecommon.timeline.TimelineColor
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -270,7 +275,13 @@ internal fun List<WatchPreference<*>>.groupScheduleHours(): List<WatchPreference
 fun watchPrefs(): List<SettingsItem> {
     val libPebble = rememberLibPebble()
     val coreConfigHolder = koinInject<CoreConfigHolder>()
-    val settings by libPebble.watchPrefs.collectAsState(emptyList())
+    val globalSettings by libPebble.watchPrefs.collectAsState(emptyList())
+    val target = rememberWatchPrefsTarget()
+    val overrides by remember(target) {
+        target?.let { libPebble.watchPrefOverrides(it) } ?: flowOf(emptyList())
+    }.collectAsState(emptyList())
+    val settings = remember(globalSettings, overrides) { globalSettings.withOverrides(overrides) }
+    val prefs = remember(target) { WatchPrefWriter(libPebble, target) }
     val coreConfig by coreConfigHolder.config.collectAsState()
     val healthTracking by libPebble.healthSettings.map { it.trackingEnabled }.collectAsState(false)
     val watches by libPebble.watches.collectAsState(emptyList())
@@ -280,7 +291,8 @@ fun watchPrefs(): List<SettingsItem> {
     }
     val weatherFetcher = koinInject<WeatherFetcher>()
     val quickLaunchOptions = quickLaunchOptions(libPebble)
-    val mapped = remember(settings, quickLaunchOptions, coreConfig, showHealthPrefs) {
+    val mapped = remember(settings, overrides, prefs, quickLaunchOptions, coreConfig, showHealthPrefs) {
+        val overridden = overrides.map { it.pref }.toSet()
         settings.inLayoutOrder()
             .hidePresetManagedBacklightPrefs()
             .hideTouchNavigationWhenTouchOff()
@@ -289,13 +301,19 @@ fun watchPrefs(): List<SettingsItem> {
             .hideUnusedBacklightColorPrefs(coreConfig.backlightColorAutoSunriseSunset)
             .flatMap { item ->
                 val setting = when (val pref = item.pref) {
-                    is BoolWatchPref -> booleanPref(pref.castParent(item), libPebble)
-                    is EnumWatchPref -> enumPref(pref.castParent(item), libPebble)
-                    is QuicklaunchWatchPref -> quicklaunchPref(pref.castParent(item), libPebble, quickLaunchOptions)
-                    is ColorWatchPref -> colorPref(pref.castParent(item), libPebble)
-                    is RgbColorWatchPref -> rgbColorPref(pref.castParent(item), libPebble)
-                    is NumberWatchPref -> numberPref(pref.castParent(item), libPebble)
-                    is ScheduleWatchPref -> schedulePref(pref.castParent(item), libPebble)
+                    is BoolWatchPref -> booleanPref(pref.castParent(item), prefs)
+                    is EnumWatchPref -> enumPref(pref.castParent(item), prefs)
+                    is QuicklaunchWatchPref -> quicklaunchPref(pref.castParent(item), prefs, quickLaunchOptions)
+                    is ColorWatchPref -> colorPref(pref.castParent(item), prefs)
+                    is RgbColorWatchPref -> rgbColorPref(pref.castParent(item), prefs)
+                    is NumberWatchPref -> numberPref(pref.castParent(item), prefs)
+                    is ScheduleWatchPref -> schedulePref(pref.castParent(item), prefs)
+                }.let { setting ->
+                    if (target != null && item.pref in overridden) {
+                        setting.customForWatch { libPebble.clearWatchPrefOverride(target, item.pref) }
+                    } else {
+                        setting
+                    }
                 }
                 // Automatic sun times are a phone setting, shown with the night colour they serve.
                 if (item.pref == RgbColorWatchPref.BacklightColorNight) {
@@ -308,27 +326,37 @@ fun watchPrefs(): List<SettingsItem> {
     val showConfirmReset = remember { mutableStateOf(false) }
     ConfirmDialog(
         show = showConfirmReset,
-        title = stringResource(Res.string.settings_prefs_reset_confirm_title),
-        text = stringResource(Res.string.settings_prefs_reset_confirm_text),
+        title = stringResource(
+            if (target == null) Res.string.settings_prefs_reset_confirm_title else Res.string.watch_prefs_reset_watch_confirm_title
+        ),
+        text = stringResource(
+            if (target == null) Res.string.settings_prefs_reset_confirm_text else Res.string.watch_prefs_reset_watch_confirm_text
+        ),
         onConfirm = {
-            settings.forEach { setting ->
-                if (setting.value != setting.pref.defaultValue) {
-                    @Suppress("UNCHECKED_CAST")
-                    val pref = setting.pref as WatchPref<Any?>
-                    libPebble.setWatchPref(WatchPreference(pref, pref.defaultValue))
+            if (target != null) {
+                overrides.forEach { libPebble.clearWatchPrefOverride(target, it.pref) }
+            } else {
+                globalSettings.forEach { setting ->
+                    if (setting.value != setting.pref.defaultValue) {
+                        @Suppress("UNCHECKED_CAST")
+                        val pref = setting.pref as WatchPref<Any?>
+                        libPebble.setWatchPref(WatchPreference(pref, pref.defaultValue))
+                    }
                 }
             }
         },
         confirmText = stringResource(Res.string.settings_prefs_reset),
     )
     val reset = basicSettingsActionItem(
-        title = SettingsText(Res.string.settings_prefs_reset_to_defaults),
+        title = SettingsText(if (target == null) Res.string.settings_prefs_reset_to_defaults else Res.string.watch_prefs_reset_watch),
         topLevelType = TopLevelType.Watch,
         section = Section.Defaults,
         action = {
             showConfirmReset.value = true
         },
-        description = SettingsText(Res.string.settings_prefs_reset_to_defaults_desc),
+        description = SettingsText(
+            if (target == null) Res.string.settings_prefs_reset_to_defaults_desc else Res.string.watch_prefs_reset_watch_desc
+        ),
     )
     return listOf(reset) + mapped
 }
@@ -458,14 +486,14 @@ fun WatchPref<*>.topLevelType(): TopLevelType = when (this) {
     else -> TopLevelType.Watch
 }
 
-private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): SettingsItem {
+private fun numberPref(item: WatchPreference<Long>, prefs: WatchPrefWriter): SettingsItem {
     val pref = item.pref as NumberWatchPref
     return when (pref) {
         NumberWatchPref.BacklightTimeoutMs -> {
             basicSettingsNumberSecondsItem(
                 pref = pref,
                 item = item,
-                libPebble = libPebble,
+                prefs = prefs,
                 valueFormatter = { seconds -> pluralStringResource(Res.plurals.settings_prefs_seconds, seconds.toInt(), seconds) },
             )
         }
@@ -473,7 +501,7 @@ private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): Setti
             basicSettingsNumberSecondsItem(
                 pref = pref,
                 item = item,
-                libPebble = libPebble,
+                prefs = prefs,
                 valueFormatter = { seconds ->
                     "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
                 },
@@ -481,7 +509,7 @@ private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): Setti
             )
         }
         NumberWatchPref.BacklightColorSunriseMinute, NumberWatchPref.BacklightColorSunsetMinute,
-        NumberWatchPref.ActivitySummaryMinute -> timeOfDayPref(item, libPebble)
+        NumberWatchPref.ActivitySummaryMinute -> timeOfDayPref(item, prefs)
         NumberWatchPref.TimelineQuickViewMinsBefore -> basicSettingsNumberItem(
             id = pref.id,
             title = pref.settingsTitle(),
@@ -493,7 +521,7 @@ private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): Setti
             min = pref.min,
             max = pref.max,
             onValueChange = {
-                libPebble.setWatchPref(item.copy(value = it))
+                prefs.set(item.copy(value = it))
             },
             isDebugSetting = pref.isDebugSetting,
             defaultValue = pref.defaultValue,
@@ -511,7 +539,7 @@ private fun numberPref(item: WatchPreference<Long>, libPebble: LibPebble): Setti
             min = pref.min,
             max = pref.max,
             onValueChange = {
-                libPebble.setWatchPref(item.copy(value = it))
+                prefs.set(item.copy(value = it))
             },
             isDebugSetting = pref.isDebugSetting,
             defaultValue = pref.defaultValue,
@@ -528,7 +556,7 @@ internal fun formatMinuteOfDay(minute: Long): String {
 private fun basicSettingsNumberSecondsItem(
     pref: NumberWatchPref,
     item: WatchPreference<Long>,
-    libPebble: LibPebble,
+    prefs: WatchPrefWriter,
     valueFormatter: @Composable (Long) -> String,
     steps: Int? = null,
 ): SettingsItem = basicSettingsNumberItem(
@@ -542,7 +570,7 @@ private fun basicSettingsNumberSecondsItem(
     min = pref.min.milliseconds.inWholeSeconds.toInt(),
     max = pref.max.milliseconds.inWholeSeconds.toInt(),
     onValueChange = {
-        libPebble.setWatchPref(item.copy(value = it.seconds.inWholeMilliseconds))
+        prefs.set(item.copy(value = it.seconds.inWholeMilliseconds))
     },
     isDebugSetting = pref.isDebugSetting,
     defaultValue = pref.defaultValue.milliseconds.inWholeSeconds,
@@ -553,7 +581,7 @@ private fun basicSettingsNumberSecondsItem(
 
 private fun schedulePref(
     item: WatchPreference<QuietTimeSchedule>,
-    libPebble: LibPebble,
+    prefs: WatchPrefWriter,
 ): SettingsItem {
     val pref = item.pref as ScheduleWatchPref
     return SettingsItem(
@@ -575,7 +603,7 @@ private fun schedulePref(
                         SelectTimeRange(
                             schedule = item.valueOrDefault(),
                             onChangeSchedule = { schedule ->
-                                libPebble.setWatchPref(item.copy(value = schedule))
+                                prefs.set(item.copy(value = schedule))
                             },
                         )
                     }
@@ -646,7 +674,7 @@ internal fun SelectTimeRange(
     }
 }
 
-private fun colorPref(item: WatchPreference<TimelineColor>, libPebble: LibPebble): SettingsItem {
+private fun colorPref(item: WatchPreference<TimelineColor>, prefs: WatchPrefWriter): SettingsItem {
     val pref = item.pref as ColorWatchPref
     val default = item.valueOrDefault()
     return SettingsItem(
@@ -668,7 +696,7 @@ private fun colorPref(item: WatchPreference<TimelineColor>, libPebble: LibPebble
                         SelectColorOrNone(
                             currentColorName = default.identifier,
                             onChangeColor = { color ->
-                                libPebble.setWatchPref(item.copy(value = color))
+                                prefs.set(item.copy(value = color))
                             },
                             availableColors = pref.availableColors,
                             defaultToListTab = true,
@@ -682,7 +710,7 @@ private fun colorPref(item: WatchPreference<TimelineColor>, libPebble: LibPebble
     )
 }
 
-private fun booleanPref(item: WatchPreference<Boolean>, libPebble: LibPebble): SettingsItem {
+private fun booleanPref(item: WatchPreference<Boolean>, prefs: WatchPrefWriter): SettingsItem {
     return basicSettingsToggleItem(
         id = item.pref.id,
         title = item.pref.settingsTitle(),
@@ -692,13 +720,13 @@ private fun booleanPref(item: WatchPreference<Boolean>, libPebble: LibPebble): S
         group = item.pref.settingsGroup(),
         checked = item.valueOrDefault(),
         onCheckChanged = { enabled ->
-            libPebble.setWatchPref(item.copy(value = enabled))
+            prefs.set(item.copy(value = enabled))
         },
         isDebugSetting = item.pref.isDebugSetting,
     )
 }
 
-private fun enumPref(item: WatchPreference<WatchPrefEnum>, libPebble: LibPebble): SettingsItem {
+private fun enumPref(item: WatchPreference<WatchPrefEnum>, prefs: WatchPrefWriter): SettingsItem {
     val pref = item.pref as EnumWatchPref
     return basicSettingsDropdownItem(
         id = pref.id,
@@ -710,14 +738,14 @@ private fun enumPref(item: WatchPreference<WatchPrefEnum>, libPebble: LibPebble)
         selectedItem = item.valueOrDefault(),
         items = pref.options,
         onItemSelected = {
-            libPebble.setWatchPref(item.copy(value = it))
+            prefs.set(item.copy(value = it))
         },
         itemText = { it.label() },
         isDebugSetting = pref.isDebugSetting,
     )
 }
 
-private fun rgbColorPref(item: WatchPreference<UInt>, libPebble: LibPebble): SettingsItem {
+private fun rgbColorPref(item: WatchPreference<UInt>, prefs: WatchPrefWriter): SettingsItem {
     val pref = item.pref as RgbColorWatchPref
     return SettingsItem(
         id = pref.id,
@@ -738,7 +766,7 @@ private fun rgbColorPref(item: WatchPreference<UInt>, libPebble: LibPebble): Set
                             defaultRgb = pref.defaultValue,
                             presets = pref.presets,
                             onChangeColor = { rgb ->
-                                libPebble.setWatchPref(item.copy(value = rgb))
+                                prefs.set(item.copy(value = rgb))
                             },
                         )
                     }
@@ -766,7 +794,7 @@ private fun autoSunTimesItem(coreConfigHolder: CoreConfigHolder, weatherFetcher:
     )
 }
 
-private fun timeOfDayPref(item: WatchPreference<Long>, libPebble: LibPebble): SettingsItem {
+private fun timeOfDayPref(item: WatchPreference<Long>, prefs: WatchPrefWriter): SettingsItem {
     val pref = item.pref
     return SettingsItem(
         id = pref.id,
@@ -776,7 +804,7 @@ private fun timeOfDayPref(item: WatchPreference<Long>, libPebble: LibPebble): Se
         group = pref.settingsGroup(),
         item = {
             SelectTimeOfDay(pref.settingsTitle().text(), item.valueOrDefault()) {
-                libPebble.setWatchPref(item.copy(value = it))
+                prefs.set(item.copy(value = it))
             }
         },
         isDebugSetting = pref.isDebugSetting,
@@ -835,7 +863,7 @@ private fun quickLaunchOptions(libPebble: LibPebble): List<QuickLaunchOption> {
     }
 }
 
-private fun quicklaunchPref(item: WatchPreference<QuickLaunchSetting>, libPebble: LibPebble, options: List<QuickLaunchOption>): SettingsItem {
+private fun quicklaunchPref(item: WatchPreference<QuickLaunchSetting>, prefs: WatchPrefWriter, options: List<QuickLaunchOption>): SettingsItem {
     val default = item.valueOrDefault()
     val defaultQl = options.firstOrNull { it.uuid == default.uuid } ?: options[0]
     return basicSettingsDropdownItem(
@@ -848,7 +876,7 @@ private fun quicklaunchPref(item: WatchPreference<QuickLaunchSetting>, libPebble
         selectedItem = defaultQl,
         items = options,
         onItemSelected = {
-            libPebble.setWatchPref(
+            prefs.set(
                 WatchPreference(
                     item.pref, QuickLaunchSetting(
                         enabled = it.uuid != null,

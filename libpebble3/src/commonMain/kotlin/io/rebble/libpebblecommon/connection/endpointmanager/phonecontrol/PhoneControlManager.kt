@@ -5,7 +5,9 @@ import io.rebble.libpebblecommon.LibPebbleConfigFlow
 import io.rebble.libpebblecommon.calls.Call
 import io.rebble.libpebblecommon.calls.SystemCallFilter
 import io.rebble.libpebblecommon.connection.LibPebble
+import io.rebble.libpebblecommon.connection.PebbleIdentifier
 import io.rebble.libpebblecommon.connection.WatchPrefs
+import io.rebble.libpebblecommon.database.dao.withOverrides
 import io.rebble.libpebblecommon.database.entity.BoolWatchPref
 import io.rebble.libpebblecommon.database.entity.watchReceivesWatchPrefs
 import io.rebble.libpebblecommon.di.ConnectionCoroutineScope
@@ -25,6 +27,7 @@ internal class PhoneControlManager(
     private val watchPrefs: WatchPrefs,
     private val libPebbleConfigFlow: LibPebbleConfigFlow,
     private val systemCallFilter: SystemCallFilter,
+    private val identifier: PebbleIdentifier,
 ) {
     companion object {
         private val logger = Logger.withTag(PhoneControlManager::class.simpleName!!)
@@ -80,6 +83,7 @@ internal class PhoneControlManager(
         val config = libPebbleConfigFlow.value
         val respectDnd = if (watchReceivesWatchPrefs(capabilities, config)) {
             watchPrefs.watchPrefs.first()
+                .withOverrides(watchPrefs.watchPrefOverrides(identifier).first())
                 .first { it.pref == BoolWatchPref.RespectPhoneSilence }
                 .valueOrDefault() == true
         } else {

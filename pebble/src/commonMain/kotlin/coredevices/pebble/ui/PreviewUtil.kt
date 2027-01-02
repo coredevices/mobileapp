@@ -153,6 +153,7 @@ private fun fakePebbleModule(appContext: AppContext) = module {
     single { NotificationAppScreenViewModel() }
     single { NotificationAppsScreenViewModel() }
     single { DoneInitialOnboarding() }
+    single { WatchPrefsEditTarget() }
     single { SecondaryProfileWarning(get(), isSecondaryProfile = false) }
     val storeSourceDao = object : AppstoreSourceDao {
         override suspend fun insertSource(source: AppstoreSource): Long = 0

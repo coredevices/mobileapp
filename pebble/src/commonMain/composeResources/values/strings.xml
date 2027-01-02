@@ -1170,6 +1170,16 @@ Data charges may apply, Wi-Fi is recommended.</string>
     <string name="settings_prefs_reset">Reset</string>
     <string name="settings_prefs_reset_to_defaults">Reset To Defaults</string>
     <string name="settings_prefs_reset_to_defaults_desc">Reset all watch settings to defaults</string>
+    <string name="watch_prefs_target_title">Settings apply to</string>
+    <string name="watch_prefs_target_desc">Changes made here only affect the chosen watch</string>
+    <string name="watch_prefs_target_all">All watches</string>
+    <string name="watch_prefs_target_this_watch">This watch (%1$s)</string>
+    <string name="watch_prefs_custom">Custom for this watch</string>
+    <string name="watch_prefs_use_all_watches">Use all watches setting</string>
+    <string name="watch_prefs_reset_watch">Use All Watches Settings</string>
+    <string name="watch_prefs_reset_watch_desc">Remove all settings customised for this watch</string>
+    <string name="watch_prefs_reset_watch_confirm_title">Use All Watches Settings?</string>
+    <string name="watch_prefs_reset_watch_confirm_text">This watch will use the settings shared by all watches</string>
     <!-- Backlight preset -->
     <string name="settings_prefs_preset">Preset</string>
     <!-- Backlight brightness -->

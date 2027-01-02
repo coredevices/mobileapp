@@ -551,6 +551,24 @@ public class FakeLibPebble : LibPebble {
         }
     }
 
+    private val watchPrefOverrides = MutableStateFlow<Map<String, List<WatchPreference<*>>>>(emptyMap())
+
+    override fun watchPrefOverrides(watch: PebbleIdentifier): Flow<List<WatchPreference<*>>> =
+        watchPrefOverrides.map { it[watch.asString].orEmpty() }
+
+    override fun setWatchPrefOverride(watch: PebbleIdentifier, watchPref: WatchPreference<*>) {
+        watchPrefOverrides.update { all ->
+            val current = all[watch.asString].orEmpty().filterNot { it.pref == watchPref.pref }
+            all + (watch.asString to current + watchPref)
+        }
+    }
+
+    override fun clearWatchPrefOverride(watch: PebbleIdentifier, pref: WatchPref<*>) {
+        watchPrefOverrides.update { all ->
+            all + (watch.asString to all[watch.asString].orEmpty().filterNot { it.pref == pref })
+        }
+    }
+
     override fun updateWeatherData(weatherData: List<WeatherLocationData>) {
     }
 
