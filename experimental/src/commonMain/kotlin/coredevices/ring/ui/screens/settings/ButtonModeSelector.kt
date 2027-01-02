@@ -80,7 +80,9 @@ internal fun ButtonModeSelector(state: ButtonModeState, viewModel: RingButtonVie
             state.modes.forEach { mode ->
                 ModeChip(mode.label(), state.activeModeId == mode.id) { viewModel.selectMode(mode.id) }
             }
-            IconButton(onClick = { creating = true }) { Icon(Icons.Default.Add, createLabel) }
+            IconButton(onClick = { creating = true }) {
+                Icon(Icons.Default.Add, createLabel, tint = colors.onSurface)
+            }
             if (state.modes.isNotEmpty()) {
                 TextButton(onClick = { managing = !managing }) {
                     Text(stringResource(if (managing) UtilRes.string.done else Res.string.settings_button_mode_manage))
@@ -93,7 +95,7 @@ internal fun ButtonModeSelector(state: ButtonModeState, viewModel: RingButtonVie
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(label, Modifier.weight(1f), color = colors.onSurface)
                     IconButton(onClick = { editing = mode }) {
-                        Icon(Icons.Default.Edit, stringResource(Res.string.settings_button_mode_rename, label))
+                        Icon(Icons.Default.Edit, stringResource(Res.string.settings_button_mode_rename, label), tint = colors.onSurface)
                     }
                     IconButton(onClick = { deleting = mode }) {
                         Icon(Icons.Default.Delete, stringResource(Res.string.settings_button_mode_delete, label), tint = colors.error)
