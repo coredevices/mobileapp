@@ -6,7 +6,6 @@ import coreapp.ring.generated.resources.index_button_mode_activated
 import coreapp.ring.generated.resources.index_button_mode_active
 import coreapp.ring.generated.resources.index_button_mode_ambiguous
 import coreapp.ring.generated.resources.index_button_mode_command
-import coreapp.ring.generated.resources.index_button_mode_command_back
 import coreapp.ring.generated.resources.index_button_mode_command_named
 import coreapp.ring.generated.resources.index_button_mode_skipped
 import coreapp.ring.generated.resources.index_button_mode_unknown
@@ -79,13 +78,11 @@ class IntentAgentRouterTest {
     private val english = mapOf(
         Res.string.index_button_mode_command to "Switch to mode %1\$s",
         Res.string.index_button_mode_command_named to "Switch to %1\$s mode",
-        Res.string.index_button_mode_command_back to "Switch back to %1\$s mode",
         Res.string.settings_button_mode_default to "Default",
     )
     private val french = mapOf(
         Res.string.index_button_mode_command to "Passe en mode %1\$s",
         Res.string.index_button_mode_command_named to "Active le mode %1\$s",
-        Res.string.index_button_mode_command_back to "Repasse en mode %1\$s",
         Res.string.settings_button_mode_default to "Par défaut",
     )
 
@@ -116,7 +113,7 @@ class IntentAgentRouterTest {
         assertEquals(walk, GestureRoutingPreferences(settings, PreferencesImpl(settings)).modeState.value.activeModeId)
 
         val local = FakeAgent(isCloud = false)
-        for ((text, strings) in listOf("Repasse en mode par défaut." to french, "Switch to default mode" to english)) {
+        for ((text, strings) in listOf("Passe en mode par défaut." to french, "Switch to default mode" to english)) {
             val back = assertIs<ButtonModeAgent>(route(local, systemOne, text = text, strings = strings))
             val later = Clock.System.now() + 2.seconds
             back.switchMode(later, false, later)

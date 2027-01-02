@@ -5,7 +5,6 @@ import coreapp.ring.generated.resources.index_button_mode_activated
 import coreapp.ring.generated.resources.index_button_mode_active
 import coreapp.ring.generated.resources.index_button_mode_ambiguous
 import coreapp.ring.generated.resources.index_button_mode_command
-import coreapp.ring.generated.resources.index_button_mode_command_back
 import coreapp.ring.generated.resources.index_button_mode_command_named
 import coreapp.ring.generated.resources.index_button_mode_skipped
 import coreapp.ring.generated.resources.index_button_mode_unknown
@@ -40,7 +39,6 @@ internal class ButtonModeAgent private constructor(
         private val commands = listOf(
             Res.string.index_button_mode_command,
             Res.string.index_button_mode_command_named,
-            Res.string.index_button_mode_command_back,
         )
 
         suspend fun forCommand(
