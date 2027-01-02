@@ -595,6 +595,10 @@
 
     <!-- Ring button gestures -->
     <string name="settings_button_mode_default">Default</string>
+    <!-- Spoken or typed requests. Keep the mode name (%1$s) once, anywhere in the phrase. -->
+    <string name="index_button_mode_command">Switch to mode %1$s</string>
+    <string name="index_button_mode_command_named">Switch to %1$s mode</string>
+    <string name="index_button_mode_command_back">Switch back to %1$s mode</string>
     <string name="index_button_mode_activated">Switched to %1$s.</string>
     <string name="index_button_mode_active">%1$s is already active.</string>
     <string name="index_button_mode_unknown">No button mode named “%1$s”.</string>

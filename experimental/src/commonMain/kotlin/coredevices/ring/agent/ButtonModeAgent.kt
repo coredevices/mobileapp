@@ -4,6 +4,9 @@ import coreapp.ring.generated.resources.Res
 import coreapp.ring.generated.resources.index_button_mode_activated
 import coreapp.ring.generated.resources.index_button_mode_active
 import coreapp.ring.generated.resources.index_button_mode_ambiguous
+import coreapp.ring.generated.resources.index_button_mode_command
+import coreapp.ring.generated.resources.index_button_mode_command_back
+import coreapp.ring.generated.resources.index_button_mode_command_named
 import coreapp.ring.generated.resources.index_button_mode_skipped
 import coreapp.ring.generated.resources.index_button_mode_unknown
 import coreapp.ring.generated.resources.settings_button_mode_default
@@ -27,28 +30,45 @@ import kotlin.time.Instant
 
 internal class ButtonModeAgent private constructor(
     private val name: String,
+    private val defaultName: String,
     private val routing: GestureRoutingPreferences,
 ) : Agent by CaptureOnlyAgent() {
     override val label = "Button mode"
 
     companion object {
         private val whitespace = Regex("\\s+")
-        private val defaultNames = setOf("default", "par défaut", "par defaut")
-        private val command = Regex(
-            """(?:(?:re)?passe en mode|switch to mode) ([^.!?;]+)|switch to ([^.!?;]+) mode""",
-            RegexOption.IGNORE_CASE,
+        private val commands = listOf(
+            Res.string.index_button_mode_command,
+            Res.string.index_button_mode_command_named,
+            Res.string.index_button_mode_command_back,
         )
 
-        fun forCommand(text: String, routing: GestureRoutingPreferences): ButtonModeAgent? {
-            val phrase = text.trim().trimEnd('.', '!', '?').trimEnd().replace(whitespace, " ")
-            val match = command.matchEntire(phrase) ?: return null
-            val name = match.groupValues[1].ifEmpty { match.groupValues[2] }
-            // Leave general requests like "switch to dark mode" with the regular agent.
-            if ((match.groupValues[2].isNotEmpty() || ' ' in name) &&
-                name.lowercase() !in defaultNames && routing.modeState.value.modes.none { it.matches(name) }
-            ) return null
-            return ButtonModeAgent(name, routing)
+        suspend fun forCommand(
+            text: String,
+            routing: GestureRoutingPreferences,
+            commandString: suspend (StringResource) -> String,
+        ): ButtonModeAgent? {
+            val phrase = text.normalized()
+            for (command in commands) {
+                val parts = commandString(command).normalized().split("%1\$s")
+                if (parts.size != 2 || parts.all { it.isBlank() }) continue
+                val (prefix, suffix) = parts
+                if (phrase.length <= prefix.length + suffix.length ||
+                    !phrase.startsWith(prefix, ignoreCase = true) || !phrase.endsWith(suffix, ignoreCase = true)
+                ) continue
+                val name = phrase.substring(prefix.length, phrase.length - suffix.length).trim()
+                if (name.isEmpty()) continue
+                val defaultName = commandString(Res.string.settings_button_mode_default)
+                // Only an explicit single-name request can claim an unknown mode.
+                if (name.equals(defaultName, ignoreCase = true) || routing.modeState.value.modes.any { it.matches(name) } ||
+                    (command == Res.string.index_button_mode_command && ' ' !in name)
+                ) return ButtonModeAgent(name, defaultName, routing)
+            }
+            return null
         }
+
+        private fun String.normalized() =
+            trim().trimEnd('.', '!', '?', '。', '！', '？').trimEnd().replace(whitespace, " ")
 
         private fun ButtonMode.matches(requested: String) =
             (name?.replace(whitespace, " ") ?: number.toString()).equals(requested, ignoreCase = true)
@@ -62,9 +82,8 @@ internal class ButtonModeAgent private constructor(
         skipToolExecution: Boolean,
     ) {
         addMessage(ConversationMessageDocument(role = MessageRole.user, content = input))
-        val defaultName = getString(Res.string.settings_button_mode_default)
         val (response, target) = withContext(Dispatchers.Main.immediate) {
-            switchMode(defaultName, sessionContext.timeBase, skipToolExecution, Clock.System.now())
+            switchMode(sessionContext.timeBase, skipToolExecution, Clock.System.now())
         }
         addMessage(
             ConversationMessageDocument(
@@ -76,7 +95,6 @@ internal class ButtonModeAgent private constructor(
     }
 
     internal fun switchMode(
-        defaultName: String,
         capturedAt: Instant?,
         skipToolExecution: Boolean,
         now: Instant,
@@ -84,7 +102,7 @@ internal class ButtonModeAgent private constructor(
         val state = routing.modeState.value
         val id: String
         val target: String
-        if (name.lowercase() in defaultNames || name.equals(defaultName, ignoreCase = true)) {
+        if (name.equals(defaultName, ignoreCase = true)) {
             id = DEFAULT_BUTTON_MODE_ID
             target = defaultName
         } else {
