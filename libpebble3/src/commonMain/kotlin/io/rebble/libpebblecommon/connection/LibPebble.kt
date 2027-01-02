@@ -32,6 +32,7 @@ import io.rebble.libpebblecommon.database.dao.SpO2Reading
 import io.rebble.libpebblecommon.database.dao.TimelineNotificationRealDao
 import io.rebble.libpebblecommon.database.dao.VibePatternDao
 import io.rebble.libpebblecommon.database.dao.WatchPreference
+import io.rebble.libpebblecommon.database.entity.WatchPref
 import io.rebble.libpebblecommon.database.entity.CalendarEntity
 import io.rebble.libpebblecommon.database.entity.HealthDataEntity
 import io.rebble.libpebblecommon.database.entity.MuteState
@@ -361,6 +362,11 @@ public interface AnalyticsEvents {
 public interface WatchPrefs {
     public val watchPrefs: Flow<List<WatchPreference<*>>>
     public fun setWatchPref(watchPref: WatchPreference<*>)
+
+    /** Prefs set for [watch] only, used instead of [watchPrefs] on that watch. */
+    public fun watchPrefOverrides(watch: PebbleIdentifier): Flow<List<WatchPreference<*>>>
+    public fun setWatchPrefOverride(watch: PebbleIdentifier, watchPref: WatchPreference<*>)
+    public fun clearWatchPrefOverride(watch: PebbleIdentifier, pref: WatchPref<*>)
 }
 
 public interface Watches {

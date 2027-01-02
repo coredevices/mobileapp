@@ -82,6 +82,7 @@ import io.rebble.libpebblecommon.database.entity.TimelineReminderSyncEntity
 import io.rebble.libpebblecommon.database.entity.VibePatternEntity
 import io.rebble.libpebblecommon.database.entity.WatchPrefItemEntity
 import io.rebble.libpebblecommon.database.entity.WatchPrefItemSyncEntity
+import io.rebble.libpebblecommon.database.entity.WatchPrefOverrideEntity
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntryEntity
 import io.rebble.libpebblecommon.database.entity.WeatherAppEntrySyncEntity
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +118,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         HealthStatSyncEntity::class,
         WatchPrefItemEntity::class,
         WatchPrefItemSyncEntity::class,
+        WatchPrefOverrideEntity::class,
         WeatherAppEntryEntity::class,
         WeatherAppEntrySyncEntity::class,
         AppPrefsEntryEntity::class,
@@ -135,7 +137,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AppDataUsageEntity::class,
         PluginActionLogEntity::class,
     ],
-    version = 59,
+    version = 60,
     autoMigrations = [
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
@@ -186,6 +188,7 @@ internal const val DATABASE_FILENAME = "libpebble3.db"
         AutoMigration(from = 56, to = 57),
         AutoMigration(from = 57, to = 58),
         AutoMigration(from = 58, to = 59),
+        AutoMigration(from = 59, to = 60),
     ],
     exportSchema = true,
 )

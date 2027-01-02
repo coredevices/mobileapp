@@ -3133,6 +3133,9 @@ fun WatchSettingsScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
                 } else {
                     // When not searching, show category list
                     LazyColumn(state = listState) {
+                        if (viewModel.selectedTopLevelType == TopLevelType.Watch) {
+                            item { WatchPrefsTargetSelector() }
+                        }
                         items(
                             items = sectionsToShowInList,
                             key = { it.name },
@@ -3215,7 +3218,12 @@ fun WatchSettingsCategoryScreen(
             }
         }
 
+        val showWatchPrefsTarget = remember(filteredItems) { filteredItems.any { it.topLevelType == TopLevelType.Watch } }
+
         LazyColumn {
+            if (showWatchPrefsTarget) {
+                item { WatchPrefsTargetSelector() }
+            }
             settingsItems(filteredItems)
         }
     }
