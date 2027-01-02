@@ -843,8 +843,6 @@
     <string name="settings_gender">性別</string>
     <string name="settings_health_platform_sync_desc">歩数、心拍数、睡眠、ワークアウトをスマートフォンのヘルスケアプラットフォームに書き込みます</string>
     <string name="settings_health_sync_now">今すぐ同期</string>
-    <string name="settings_open_google_fit">Google Fitを開く</string>
-    <string name="settings_open_google_fit_desc">同期したヘルスデータをGoogle Fitで表示</string>
     <string name="settings_enable_weather">天気を有効にする</string>
     <string name="settings_enable_weather_desc">天気アプリ用に現在地の天気を取得します（位置情報の権限が必要）</string>
     <string name="settings_weather_provider">天気の提供元</string>

@@ -843,8 +843,6 @@
     <string name="settings_gender">性别</string>
     <string name="settings_health_platform_sync_desc">将步数、心率、睡眠和锻炼数据写入手机的健康平台</string>
     <string name="settings_health_sync_now">立即同步</string>
-    <string name="settings_open_google_fit">打开 Google Fit</string>
-    <string name="settings_open_google_fit_desc">在 Google Fit 中查看已同步的健康数据</string>
     <string name="settings_enable_weather">启用天气</string>
     <string name="settings_enable_weather_desc">为天气应用获取当前位置的天气（需要位置信息权限）</string>
     <string name="settings_weather_provider">天气提供方</string>

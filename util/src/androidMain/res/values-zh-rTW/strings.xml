@@ -1,3 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="misc_model_notif_downloading_title">正在下載模型</string>
+    <string name="misc_model_notif_downloading_text">正在下載模型: %1$s\n這可能需要幾分鐘…</string>
+    <string name="misc_model_notif_downloaded_title">模型已下載</string>
+    <string name="misc_model_notif_downloaded_text">已成功下載模型: %1$s</string>
+    <string name="misc_model_notif_failed_title">模型下載失敗</string>
+    <string name="misc_model_notif_timed_out_text">下載逾時: %1$s</string>
+    <string name="misc_model_notif_failed_text">無法下載模型: %1$s</string>
+    <string name="misc_model_notif_paused_title">模型下載已暫停</string>
+    <string name="misc_model_notif_error_title">模型下載錯誤</string>
+    <string name="misc_model_notif_cancelled_title">模型下載已取消</string>
+    <string name="misc_model_notif_paused_text">由於網路狀況，下載已暫停</string>
+    <string name="misc_model_notif_stop_timeout_text">嘗試下載模型時逾時: %1$s</string>
+    <string name="misc_model_notif_cancelled_text">已取消下載</string>
+    <string name="misc_model_notif_channel_name">模型下載</string>
+    <string name="misc_model_notif_channel_description">語音與語言模型的下載進度</string>
+    <string name="bug_report_channel_name">錯誤回報處理</string>
+    <string name="bug_report_channel_description">處理錯誤回報時顯示進度</string>
+    <string name="pebble_service_channel_name">Pebble 服務</string>
+    <string name="pebble_service_notification_text">正在維持 Pebble 連線</string>
+    <string name="bug_report_service_title">錯誤回報</string>
+    <string name="bug_report_service_creating">正在建立錯誤回報…</string>
+</resources>

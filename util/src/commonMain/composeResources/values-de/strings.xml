@@ -109,4 +109,8 @@
         <item quantity="one">vor %1$d Tag</item>
         <item quantity="other">vor %1$d Tagen</item>
     </plurals>
+    <string name="permission_name_send_sms">SMS senden</string>
+    <string name="permission_name_read_sms">SMS lesen</string>
+    <string name="permission_description_send_sms">Um Nachrichten von deiner Uhr an deine Chat Kontakte zu senden</string>
+    <string name="permission_description_read_sms">Um deine letzten Unterhaltungen in der Chat App auf deiner Uhr anzuzeigen</string>
 </resources>

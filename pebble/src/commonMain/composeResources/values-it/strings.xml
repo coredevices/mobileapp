@@ -849,8 +849,6 @@
     <string name="settings_gender">Sesso</string>
     <string name="settings_health_platform_sync_desc">Scrivi passi, frequenza cardiaca, sonno e allenamenti nella piattaforma salute del telefono</string>
     <string name="settings_health_sync_now">Sincronizza ora</string>
-    <string name="settings_open_google_fit">Apri Google Fit</string>
-    <string name="settings_open_google_fit_desc">Visualizza i dati sulla salute sincronizzati in Google Fit</string>
     <string name="settings_enable_weather">Attiva meteo</string>
     <string name="settings_enable_weather_desc">Recupera il meteo per la posizione attuale per l'app Meteo (richiede l'autorizzazione alla posizione)</string>
     <string name="settings_weather_provider">Fornitore meteo</string>

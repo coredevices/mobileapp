@@ -846,8 +846,6 @@
     <string name="settings_gender">Geschlecht</string>
     <string name="settings_health_platform_sync_desc">Schritte, Puls, Schlaf und Workouts in die Gesundheitsplattform deines Handys schreiben</string>
     <string name="settings_health_sync_now">Jetzt synchronisieren</string>
-    <string name="settings_open_google_fit">Google Fit öffnen</string>
-    <string name="settings_open_google_fit_desc">Synchronisierte Gesundheitsdaten in Google Fit ansehen</string>
     <string name="settings_enable_weather">Wetter aktivieren</string>
     <string name="settings_enable_weather_desc">Wetter für den aktuellen Standort für die Wetter-App abrufen (erfordert Standortberechtigung)</string>
     <string name="settings_weather_provider">Wetteranbieter</string>

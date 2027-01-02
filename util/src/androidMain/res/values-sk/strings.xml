@@ -1,3 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="misc_model_notif_downloading_title">Sťahovanie modelu</string>
+    <string name="misc_model_notif_downloading_text">Sťahuje sa model: %1$s.\nMôže to trvať niekoľko minút...</string>
+    <string name="misc_model_notif_downloaded_title">Model bol stiahnutý</string>
+    <string name="misc_model_notif_downloaded_text">Model bol úspešne stiahnutý: %1$s</string>
+    <string name="misc_model_notif_failed_title">Sťahovanie modelu zlyhalo</string>
+    <string name="misc_model_notif_timed_out_text">Čas na stiahnutie vypršal: %1$s</string>
+    <string name="misc_model_notif_failed_text">Nepodarilo sa stiahnuť model: %1$s</string>
+    <string name="misc_model_notif_paused_title">Sťahovanie modelu je pozastavené</string>
+    <string name="misc_model_notif_error_title">Chyba pri sťahovaní modelu</string>
+    <string name="misc_model_notif_cancelled_title">Sťahovanie modelu bolo zrušené</string>
+    <string name="misc_model_notif_paused_text">Sťahovanie je pozastavené kvôli stavu siete.</string>
+    <string name="misc_model_notif_stop_timeout_text">Čas na stiahnutie modelu vypršal: %1$s.</string>
+    <string name="misc_model_notif_cancelled_text">Sťahovanie bolo zrušené.</string>
+    <string name="misc_model_notif_channel_name">Sťahovanie modelov</string>
+    <string name="misc_model_notif_channel_description">Priebeh sťahovania modelov reči a jazyka</string>
+    <string name="bug_report_channel_name">Spracovanie hlásenia chyby</string>
+    <string name="bug_report_channel_description">Zobrazuje priebeh spracovania hlásení chýb</string>
+    <string name="pebble_service_channel_name">Služba Pebble</string>
+    <string name="pebble_service_notification_text">Udržiava pripojenie Pebble aktívne</string>
+    <string name="bug_report_service_title">Hlásenie chyby</string>
+    <string name="bug_report_service_creating">Vytvára sa hlásenie chyby...</string>
+</resources>

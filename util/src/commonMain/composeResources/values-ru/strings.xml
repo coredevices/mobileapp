@@ -126,4 +126,6 @@
         <item quantity="many">%1$dд назад</item>
         <item quantity="other">%1$dд назад</item>
     </plurals>
+    <string name="permission_name_read_sms">Чтение SMS</string>
+    <string name="permission_description_read_sms">Чтобы показывать недавние переписки в приложении «Чат» на ваших часах</string>
 </resources>

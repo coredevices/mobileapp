@@ -1049,8 +1049,6 @@
     <string name="settings_gender">Пол</string>
     <string name="settings_health_platform_sync_desc">Записывать шаги, сердцебиение, сон и тренировки в платформу здоровья на вашем телефоне</string>
     <string name="settings_health_sync_now">Синхронизировать</string>
-    <string name="settings_open_google_fit">Открыть Google Fit</string>
-    <string name="settings_open_google_fit_desc">Посмотреть данные о здоровье в Google Fit</string>
     <string name="settings_enable_weather">Включить погоду</string>
     <string name="settings_enable_weather_desc">Получать погоду для текущего местоположения, в приложении Погода (требуется доступ к местоположению)</string>
     <string name="settings_weather_provider">Провайдер погоды</string>
@@ -1218,7 +1216,7 @@
     <string name="watch_pref_timeline_quick_view_enabled">Предпросмотр хронологии</string>
     <string name="watch_pref_timeline_quick_view_enabled_desc">Показывать предстоящие события внизу циферблата</string>
     <string name="watch_pref_quiet_time_manually_enabled">Тихий режим - Вручную</string>
-    <string name="watch_pref_quiet_time_manually_enabled_desc">Уведомления заглушены (и будут оставаться на экране не исчезая), когда в тихом режиме</string>
+    <string name="watch_pref_quiet_time_manually_enabled_desc">Заглушить уведомления</string>
     <string name="watch_pref_calendar_aware_quiet_time">Тихий режим - Приоритет календаря</string>
     <string name="watch_pref_calendar_aware_quiet_time_desc">Включать Тихий режим во время событий календаря</string>
     <string name="watch_pref_quiet_time_weekday_schedule_enabled">Тихий режим - Будни по графику</string>
@@ -1243,7 +1241,7 @@
     <string name="watch_pref_quiet_time_notification_backlight">Тихий режим - Подсветка по уведомлению</string>
     <string name="watch_pref_quiet_time_notification_backlight_desc">Включать подсветку при уведомлениях в Тихом режиме</string>
     <string name="watch_pref_quiet_time_auto_dismiss">Тихий режим - Автоотклонение</string>
-    <string name="watch_pref_quiet_time_auto_dismiss_desc">Когда уведомления показываются в Тихом режиме, автоматически отклонять их, не оставляя на экране</string>
+    <string name="watch_pref_quiet_time_auto_dismiss_desc">Использовать таймаут уведомлений при Тихом режиме</string>
     <string name="watch_pref_music_show_volume_controls">Показать управление громкостью</string>
     <string name="watch_pref_music_show_progress_bar">Показать полосу прокрутки музыки</string>
     <string name="watch_pref_music_show_album_art">Показать обложку альбома</string>
@@ -1292,7 +1290,7 @@
     <string name="watch_pref_ambient_light_threshold">Порог сенсора освещения</string>
     <string name="watch_pref_timeline_quick_view_mins_before">Предпросмотр хронологии - напоминать про событие за</string>
     <string name="watch_pref_notification_timeout_ms">Таймаут уведомления</string>
-    <string name="watch_pref_notification_timeout_ms_desc">Уведомление исчезает после окончания этого периода (если Тихий режим не включен)</string>
+    <string name="watch_pref_notification_timeout_ms_desc">Как долго уведомления остаются на экране. Применимо только к Тихому режиму, если включено Автоотклонение</string>
     <string name="watch_pref_backlight_color_sunrise_minute">Время восхода</string>
     <string name="watch_pref_backlight_color_sunset_minute">Время заката</string>
     <string name="watch_pref_backlight_color">Цвет подсветки</string>
@@ -1488,4 +1486,27 @@
     <string name="notif_decision_app_paused">Приложение приостановлено</string>
     <string name="settings_ignore_paused_apps">Игнорировать приостановленные приложения</string>
     <string name="settings_ignore_paused_apps_desc">Не отправлять уведомления от приложений, приостановленных в «Цифровом благополучии»</string>
+    <string name="watches_allow_bluetooth_banner">Разрешите этому приложению доступ к Bluetooth в настройках телефона, чтобы подключить часы.</string>
+    <string name="watches_ring_remove_needs_reset">Чтобы снова сопрячь кольцо, сначала сбросьте его, нажав кнопку в последовательности «SOS».</string>
+    <string name="watch_action_open_chat">Открыть чат</string>
+    <string name="watch_chat_attachment">Вложение</string>
+    <string name="chat_sync_history">Синхронизировать историю</string>
+    <string name="chat_sync_history_desc">Показывать недавние переписки в приложении «Чат» на ваших часах</string>
+    <string name="health_spo2">Кислород в крови (SpO₂)</string>
+    <string name="settings_spo2_enabled">Измерять кислород в крови</string>
+    <string name="settings_spo2_desc">Часы оценивают уровень кислорода в крови, когда вы неподвижны. Если выключить эту функцию, прошлые измерения сохранятся.</string>
+    <string name="settings_spo2_sampling">Более частые измерения расходуют больше заряда. При движении измерение может задержаться.</string>
+    <string name="health_spo2_range">Диапазон</string>
+    <string name="health_spo2_latest">Последнее: %1$s · %2$s</string>
+    <string name="health_spo2_none">За этот период измерений нет</string>
+    <string name="health_spo2_off">Отслеживание кислорода в крови выключено</string>
+    <string name="health_spo2_hint">Во время отдыха носите часы плотно на руке, затем синхронизируйте их с телефоном.</string>
+    <string name="watch_home_sideload_langpack_title">Установить языковой пакет?</string>
+    <string name="watch_home_sideload_langpack_message">Установить %1$s на часы? Устанавливайте языковые пакеты только из надёжных источников.</string>
+    <string name="locker_sideload_message">Это приложение открыто из файла. Устанавливайте приложения только из надёжных источников.</string>
+    <string name="settings_health_connect_blocked_title">Нужен доступ к Health Connect</string>
+    <string name="settings_health_connect_blocked_text">Для синхронизации Pebble нужны все разрешения Health Connect. В Health Connect откройте «Разрешения приложений», выберите Pebble и разрешите всё, затем снова включите синхронизацию.</string>
+    <string name="settings_health_connect_blocked_open">Открыть Health Connect</string>
+    <string name="settings_open_google_health">Открыть Google Health</string>
+    <string name="settings_open_google_health_desc">Просмотреть синхронизированные данные о здоровье в Google Health</string>
 </resources>

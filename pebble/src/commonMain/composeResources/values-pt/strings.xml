@@ -846,8 +846,6 @@
     <string name="settings_gender">Gênero</string>
     <string name="settings_health_platform_sync_desc">Gravar passos, frequência cardíaca, sono e treinos na plataforma de saúde do celular</string>
     <string name="settings_health_sync_now">Sincronizar agora</string>
-    <string name="settings_open_google_fit">Abrir Google Fit</string>
-    <string name="settings_open_google_fit_desc">Veja seus dados de saúde sincronizados no Google Fit</string>
     <string name="settings_enable_weather">Ativar tempo</string>
     <string name="settings_enable_weather_desc">Obter a previsão do tempo para o local atual, para o app Tempo (requer permissão de localização)</string>
     <string name="settings_weather_provider">Provedor de previsão do tempo</string>
