@@ -2,13 +2,43 @@ package coredevices.ring.service.button
 
 import com.russhwolf.settings.Settings
 import coredevices.ring.database.Preferences
+import coredevices.util.flow.mapState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+internal const val DEFAULT_BUTTON_MODE_ID = "default"
+
+data class ButtonMode(
+    val id: String,
+    val name: String?,
+    val number: Int,
+    val overrides: Map<RingGesture, GestureDestination>,
+)
+
+data class ButtonModeState(
+    val modes: List<ButtonMode>,
+    val activeModeId: String,
+    val defaultRoutes: Map<RingGesture, GestureDestination>,
+    val routes: Map<RingGesture, GestureDestination>,
+) {
+    internal fun nextNumber(): Int {
+        val used = modes.map { it.number }.toSet()
+        return (1..(modes.size + 1)).first { it !in used }
+    }
+}
 
 /**
- * Per-gesture routing: every [RingGesture] has its own [GestureDestination].
- * Gestures with no stored route fall back to the equivalent of the legacy
- * MusicControlMode / SecondaryMode preferences.
+ * The legacy per-gesture routes are the editable Default. Custom modes override individual gestures.
  */
 class GestureRoutingPreferences(
     private val settings: Settings,
@@ -17,20 +47,18 @@ class GestureRoutingPreferences(
     companion object {
         private const val KEY_PREFIX = "ring_gesture_route_"
         private const val COMMAND_KEY_PREFIX = "ring_gesture_command_"
+        private const val MODES_KEY = "ring_button_modes"
+        private const val ACTIVE_MODE_KEY = "ring_button_active_mode"
+        private const val MODE_CHANGED_AT_KEY = "ring_button_mode_changed_at"
         private const val LEGACY_LLM_MODE_KEY = "llm_mode"
         private const val LEGACY_LLM_MODE_LOCAL_ONLY = 1
         private const val LEGACY_LOCAL_LLM_SWITCH_KEY = "use_cactus_agent"
+        private val modesJson = Json { ignoreUnknownKeys = true }
     }
 
-    private val _routes = MutableStateFlow(
-        load(
-            migratedRoutes(
-                musicControlMode = prefs.musicControlMode.value,
-                secondaryMode = prefs.secondaryMode.value,
-            )
-        )
-    )
-    val routes = _routes.asStateFlow()
+    private val _modeState = MutableStateFlow(loadState(prefs))
+    val modeState: StateFlow<ButtonModeState> = _modeState.asStateFlow()
+    val routes = modeState.mapState { it.routes }
 
     private val _commands = MutableStateFlow(
         RingGesture.entries.associateWith { settings.getString(COMMAND_KEY_PREFIX + it.name, "") }
@@ -46,7 +74,7 @@ class GestureRoutingPreferences(
     }
 
     fun destinationFor(gesture: RingGesture): GestureDestination =
-        _routes.value[gesture] ?: GestureDestination.Nothing
+        routes.value[gesture] ?: GestureDestination.Nothing
 
     /** Destination for a recording produced by [gesture]. Unknown sequences and gestures that
      *  don't record (null included) fall back to the Index agent, as they always have. */
@@ -59,26 +87,132 @@ class GestureRoutingPreferences(
         setRoutes(mapOf(gesture to destination))
 
     fun setRoutes(routes: Map<RingGesture, GestureDestination>) {
-        routes.forEach { (gesture, destination) ->
-            require(gesture.accepts(destination)) { "$destination is not valid for $gesture" }
-            settings.putString(KEY_PREFIX + gesture.name, destination.encode())
-        }
-        _routes.value = _routes.value + routes
+        routes.forEach { (gesture, destination) -> gesture.validate(destination) }
+        save(_modeState.value, defaultChanges = routes)
     }
 
-    /** Re-points every gesture routed to [from] at [to]; false when none was. */
+    fun createMode(name: String?) {
+        val state = _modeState.value
+        val mode = ButtonMode(Uuid.random().toString(), name.modeName(), state.nextNumber(), emptyMap())
+        save(state, modes = state.modes + mode, activeModeId = mode.id)
+    }
+
+    fun selectMode(id: String, selectedAt: Instant = Clock.System.now()) {
+        val state = _modeState.value
+        if (id == DEFAULT_BUTTON_MODE_ID || state.modes.any { it.id == id }) {
+            save(state, activeModeId = id, selectedAt = selectedAt)
+        }
+    }
+
+    internal fun modeChangedSince(capturedAt: Instant): Boolean =
+        settings.getLong(MODE_CHANGED_AT_KEY, Long.MIN_VALUE) >= capturedAt.toEpochMilliseconds()
+
+    fun renameMode(id: String, name: String?) {
+        editMode(id) { it.copy(name = name.modeName()) }
+    }
+
+    fun deleteMode(id: String) {
+        val state = _modeState.value
+        val modes = state.modes.filterNot { it.id == id }
+        if (modes.size == state.modes.size) return
+        save(
+            state,
+            modes = modes,
+            activeModeId = if (state.activeModeId == id) DEFAULT_BUTTON_MODE_ID else state.activeModeId,
+        )
+    }
+
+    fun setModeRoute(id: String, gesture: RingGesture, destination: GestureDestination?) {
+        if (id == DEFAULT_BUTTON_MODE_ID) {
+            if (destination != null) setRoute(gesture, destination)
+            return
+        }
+        editMode(id) { mode ->
+            val overrides = if (destination == null) {
+                mode.overrides - gesture
+            } else {
+                gesture.validate(destination)
+                mode.overrides + (gesture to destination)
+            }
+            mode.copy(overrides = overrides)
+        }
+    }
+
+    private fun editMode(id: String, edit: (ButtonMode) -> ButtonMode) {
+        val state = _modeState.value
+        save(state, modes = state.modes.map { if (it.id == id) edit(it) else it })
+    }
+
+    /** Re-points matching Default routes and explicit overrides, including in inactive modes. */
     fun rerouteAll(from: GestureDestination, to: GestureDestination): Boolean {
-        val affected = _routes.value.filterValues { it == from }.keys
-        if (affected.isEmpty()) return false
-        setRoutes(affected.associateWith { to })
+        val state = _modeState.value
+        val affectedDefaults = state.defaultRoutes.filterValues { it == from }
+        if (affectedDefaults.isEmpty() && state.modes.none { from in it.overrides.values }) return false
+
+        fun replacement(gesture: RingGesture): GestureDestination = to.also { gesture.validate(it) }
+        val defaultChanges = affectedDefaults.mapValues { (gesture, _) -> replacement(gesture) }
+        val modes = state.modes.map { mode ->
+            mode.copy(overrides = mode.overrides.mapValues { (gesture, destination) ->
+                if (destination == from) replacement(gesture) else destination
+            })
+        }
+        save(state, defaultChanges = defaultChanges, modes = modes)
         return true
+    }
+
+    private fun save(
+        state: ButtonModeState,
+        defaultChanges: Map<RingGesture, GestureDestination> = emptyMap(),
+        modes: List<ButtonMode> = state.modes,
+        activeModeId: String = state.activeModeId,
+        selectedAt: Instant? = null,
+    ) {
+        defaultChanges.forEach { (gesture, destination) ->
+            settings.putString(KEY_PREFIX + gesture.name, destination.encode())
+        }
+        if (modes != state.modes) {
+            settings.putString(MODES_KEY, modesJson.encodeToString(modes.map { mode ->
+                StoredButtonMode(
+                    mode.id, mode.name, mode.number,
+                    mode.overrides.mapKeys { it.key.name }.mapValues { JsonPrimitive(it.value.encode()) },
+                )
+            }))
+        }
+        if (selectedAt != null || activeModeId != state.activeModeId) {
+            settings.putLong(MODE_CHANGED_AT_KEY, (selectedAt ?: Clock.System.now()).toEpochMilliseconds())
+        }
+        if (activeModeId != state.activeModeId) settings.putString(ACTIVE_MODE_KEY, activeModeId)
+        _modeState.value = buttonModeState(state.defaultRoutes + defaultChanges, modes, activeModeId)
+    }
+
+    private fun loadState(prefs: Preferences): ButtonModeState {
+        val defaults = load(migratedRoutes(prefs.musicControlMode.value, prefs.secondaryMode.value))
+        val modes = readString(MODES_KEY)?.let { raw ->
+            decodeOrNull { modesJson.parseToJsonElement(raw) } as? JsonArray
+        }?.mapNotNull { item ->
+            val stored = decodeOrNull { modesJson.decodeFromJsonElement<StoredButtonMode>(item) }
+            if (stored == null || Uuid.parseOrNull(stored.id) == null || stored.number < 1) {
+                return@mapNotNull null
+            }
+            val overrides = RingGesture.entries.mapNotNull { gesture ->
+                val value = (stored.overrides[gesture.name] as? JsonPrimitive)?.takeIf { it.isString }
+                value?.content?.let(gesture::decodeRoute)?.let { gesture to it }
+            }.toMap()
+            ButtonMode(stored.id, stored.name.modeName(), stored.number, overrides)
+        }?.distinctBy { it.id }.orEmpty()
+        return buttonModeState(defaults, modes, readString(ACTIVE_MODE_KEY))
+    }
+
+    private fun readString(key: String): String? = try {
+        settings.getStringOrNull(key)
+    } catch (_: ClassCastException) {
+        null
     }
 
     private fun load(defaults: Map<RingGesture, GestureDestination>): Map<RingGesture, GestureDestination> {
         val routes = RingGesture.entries.associateWith { gesture ->
-            settings.getStringOrNull(KEY_PREFIX + gesture.name)
-                ?.let { decodeDestination(it) }
-                ?.takeIf { gesture.accepts(it) }
+            readString(KEY_PREFIX + gesture.name)
+                ?.let(gesture::decodeRoute)
                 ?: defaults.getValue(gesture)
         }
         return migrateLegacyLlmMode(routes)
@@ -100,6 +234,43 @@ class GestureRoutingPreferences(
             settings.putString(KEY_PREFIX + gesture.name, GestureDestination.LocalAgent.encode())
             GestureDestination.LocalAgent
         }
+    }
+}
+
+@Serializable
+private data class StoredButtonMode(
+    val id: String,
+    val name: String? = null,
+    val number: Int,
+    val overrides: Map<String, JsonElement> = emptyMap(),
+)
+
+private fun buttonModeState(
+    defaults: Map<RingGesture, GestureDestination>,
+    modes: List<ButtonMode>,
+    activeId: String?,
+): ButtonModeState {
+    val active = modes.firstOrNull { it.id == activeId }
+    return ButtonModeState(
+        modes, active?.id ?: DEFAULT_BUTTON_MODE_ID, defaults,
+        if (active == null) defaults else defaults + active.overrides,
+    )
+}
+
+private fun String?.modeName(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+private inline fun <T> decodeOrNull(decode: () -> T): T? = try {
+    decode()
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+private fun RingGesture.decodeRoute(raw: String): GestureDestination? =
+    decodeDestination(raw)?.takeIf { accepts(it) }
+
+private fun RingGesture.validate(destination: GestureDestination) {
+    require(accepts(destination) && (destination !is GestureDestination.AgentPlugin || destination.providerId.isNotBlank())) {
+        "$destination is not valid for $this"
     }
 }
 

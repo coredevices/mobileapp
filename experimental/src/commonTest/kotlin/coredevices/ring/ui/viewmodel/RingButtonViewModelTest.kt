@@ -64,6 +64,31 @@ class RingButtonViewModelTest {
     }
 
     @Test
+    fun resettingAModeWarmsUpTheInheritedAgentAndStaleEditsAreIgnored() = runTest {
+        val fixture = Fixture(this)
+        val vm = fixture.viewModel
+        vm.setGestureRoute(RingGesture.Hold, GestureDestination.WebSearch)
+        vm.createMode(null)
+        val id = vm.modeState.value.activeModeId
+        vm.setModeRoute(id, RingGesture.Hold, GestureDestination.Nothing)
+        assertEquals(GestureDestination.Nothing, vm.modeState.value.routes[RingGesture.Hold])
+        assertEquals(GestureDestination.WebSearch, vm.gestureRoutes.value[RingGesture.Hold])
+
+        vm.setGestureRoute(RingGesture.Hold, GestureDestination.LocalAgent)
+        assertEquals(GestureDestination.LocalAgent, vm.gestureRoutes.value[RingGesture.Hold])
+        assertEquals(GestureDestination.Nothing, vm.modeState.value.routes[RingGesture.Hold])
+        advanceUntilIdle()
+        assertEquals(1, fixture.cactus.lmModelPathCalls)
+
+        vm.setModeRoute(id, RingGesture.Hold, null)
+        advanceUntilIdle()
+        assertEquals(2, fixture.cactus.lmModelPathCalls)
+        vm.createMode("Work")
+        vm.setModeRoute(id, RingGesture.Hold, GestureDestination.WebSearch)
+        assertTrue(vm.modeState.value.modes.all { RingGesture.Hold !in it.overrides })
+    }
+
+    @Test
     fun agentDestinationsTriggerLmModelExtractionOnTheAppScope() = runTest {
         for (destination in listOf(GestureDestination.LocalAgent, GestureDestination.IndexAgent)) {
             val fixture = Fixture(this)

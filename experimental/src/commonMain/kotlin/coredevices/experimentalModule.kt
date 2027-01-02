@@ -354,6 +354,7 @@ val experimentalModule = module {
     single {
         IntentAgentRouter(
             classifier = get(),
+            gestureRouting = get(),
             sourcePlugins = { get<IndexActionsRepository>().grantedPlugins(PluginGrant.Sources).first() },
             searchAgent = { get<AgentFactory>().createForChatMode(ChatMode.Search) },
         )
