@@ -477,6 +477,7 @@ class RecordingProcessingQueue(
             val firestoreRecordingsDao: FirestoreRecordingsDao = get()
             val id = recordingRepository.createRecording(
                 firestoreId = firestoreRecordingsDao.newDocumentId(),
+                localTimestamp = task.created,
             )
             handle.updateStage(
                 RecordingProcessingStage.RecordingEntityCreated(id)
@@ -554,6 +555,7 @@ class RecordingProcessingQueue(
             val firestoreRecordingsDao: FirestoreRecordingsDao = get()
             val id = recordingRepository.createRecording(
                 firestoreId = firestoreRecordingsDao.newDocumentId(),
+                localTimestamp = task.created,
             )
             if (task.buttonSequence != null) {
                 queueTaskRepository.updateTaskRecordingId(taskId = handle.taskId, recordingId = id)

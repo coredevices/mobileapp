@@ -3,6 +3,7 @@ package coredevices.ring.agent
 import co.touchlab.kermit.Logger
 import coredevices.indexai.agent.Agent
 import coredevices.mcp.client.McpSession
+import coredevices.ring.service.button.GestureRoutingPreferences
 import io.rebble.libpebblecommon.plugin.PluginMetadata
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
@@ -14,16 +15,19 @@ import kotlin.time.Duration.Companion.seconds
  */
 class IntentAgentRouter(
     private val classifier: RecordingIntentClassifier,
+    private val gestureRouting: GestureRoutingPreferences,
     private val sourcePlugins: suspend () -> List<PluginMetadata>,
     private val searchAgent: () -> Agent,
 ) {
     /**
+     * Routes explicit button mode commands locally. Otherwise returns
      * [default], the search agent for a question only a web search can answer, or a
      * [CaptureOnlyAgent] for a plain note. Stays on [default] when it runs on-device or the
      * intent can't be had.
      * @param canCapture The caller saves [text] itself when the agent takes no action.
      */
     suspend fun route(default: Agent, text: String, mcpSession: McpSession, canCapture: Boolean): Agent {
+        ButtonModeAgent.forCommand(text, gestureRouting)?.let { return it }
         if (!default.isCloud) return default
         val intent = try {
             mcpSession.openSession()

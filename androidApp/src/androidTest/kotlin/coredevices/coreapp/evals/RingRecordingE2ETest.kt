@@ -43,6 +43,7 @@ import coredevices.ring.external.indexwebhook.IndexWebhookApi
 import coredevices.ring.external.indexwebhook.IndexWebhookDeliveryQueue
 import coredevices.ring.external.indexwebhook.IndexWebhookRunRepository
 import coredevices.ring.external.indexwebhook.IndexWebhookRunResult
+import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
 import coredevices.ring.external.indexwebhook.IndexWebhookPreferences
 import coredevices.ring.service.RecordingBackgroundScope
@@ -656,7 +657,7 @@ class RingRecordingE2ETest {
         single<SystemOneAgent> { NenyaSystemOneAgent(get()) }
         singleOf(::RecordingIntentClassifier)
         single {
-            IntentAgentRouter(get(), { emptyList() }) { get<AgentFactory>().createForChatMode(ChatMode.Search) }
+            IntentAgentRouter(get(), get(), { emptyList() }) { get<AgentFactory>().createForChatMode(ChatMode.Search) }
         }
         single { get<RingDatabase>().indexWebhookDeliveryDao() }
         singleOf(::IndexWebhookDeliveryRepository)
@@ -708,6 +709,7 @@ class RingRecordingE2ETest {
         single<com.russhwolf.settings.Settings> {
             SharedPreferencesSettings(context.getSharedPreferences("e2e_test_prefs", Context.MODE_PRIVATE))
         }
+        singleOf(::GestureRoutingPreferences)
         singleOf(::IndexWebhookPreferences)
 
         // Queue

@@ -595,6 +595,11 @@
 
     <!-- Ring button gestures -->
     <string name="settings_button_mode_default">Default</string>
+    <string name="index_button_mode_activated">Switched to %1$s.</string>
+    <string name="index_button_mode_active">%1$s is already active.</string>
+    <string name="index_button_mode_unknown">No button mode named “%1$s”.</string>
+    <string name="index_button_mode_ambiguous">More than one button mode matches “%1$s”. Rename one in Ring Button settings.</string>
+    <string name="index_button_mode_skipped">Mode unchanged. Send a new command to switch to %1$s.</string>
     <string name="settings_button_mode_number">Mode %1$d</string>
     <string name="settings_button_mode_create">Create and activate mode</string>
     <string name="settings_button_mode_manage">Manage</string>

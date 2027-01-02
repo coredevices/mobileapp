@@ -12,6 +12,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 internal const val DEFAULT_BUTTON_MODE_ID = "default"
@@ -47,6 +49,7 @@ class GestureRoutingPreferences(
         private const val COMMAND_KEY_PREFIX = "ring_gesture_command_"
         private const val MODES_KEY = "ring_button_modes"
         private const val ACTIVE_MODE_KEY = "ring_button_active_mode"
+        private const val MODE_CHANGED_AT_KEY = "ring_button_mode_changed_at"
         private const val LEGACY_LLM_MODE_KEY = "llm_mode"
         private const val LEGACY_LLM_MODE_LOCAL_ONLY = 1
         private const val LEGACY_LOCAL_LLM_SWITCH_KEY = "use_cactus_agent"
@@ -94,12 +97,15 @@ class GestureRoutingPreferences(
         save(state, modes = state.modes + mode, activeModeId = mode.id)
     }
 
-    fun selectMode(id: String) {
+    fun selectMode(id: String, selectedAt: Instant = Clock.System.now()) {
         val state = _modeState.value
         if (id == DEFAULT_BUTTON_MODE_ID || state.modes.any { it.id == id }) {
-            save(state, activeModeId = id)
+            save(state, activeModeId = id, selectedAt = selectedAt)
         }
     }
+
+    internal fun modeChangedSince(capturedAt: Instant): Boolean =
+        settings.getLong(MODE_CHANGED_AT_KEY, Long.MIN_VALUE) >= capturedAt.toEpochMilliseconds()
 
     fun renameMode(id: String, name: String?) {
         editMode(id) { it.copy(name = name.modeName()) }
@@ -159,6 +165,7 @@ class GestureRoutingPreferences(
         defaultChanges: Map<RingGesture, GestureDestination> = emptyMap(),
         modes: List<ButtonMode> = state.modes,
         activeModeId: String = state.activeModeId,
+        selectedAt: Instant? = null,
     ) {
         defaultChanges.forEach { (gesture, destination) ->
             settings.putString(KEY_PREFIX + gesture.name, destination.encode())
@@ -170,6 +177,9 @@ class GestureRoutingPreferences(
                     mode.overrides.mapKeys { it.key.name }.mapValues { JsonPrimitive(it.value.encode()) },
                 )
             }))
+        }
+        if (selectedAt != null || activeModeId != state.activeModeId) {
+            settings.putLong(MODE_CHANGED_AT_KEY, (selectedAt ?: Clock.System.now()).toEpochMilliseconds())
         }
         if (activeModeId != state.activeModeId) settings.putString(ACTIVE_MODE_KEY, activeModeId)
         _modeState.value = buttonModeState(state.defaultRoutes + defaultChanges, modes, activeModeId)

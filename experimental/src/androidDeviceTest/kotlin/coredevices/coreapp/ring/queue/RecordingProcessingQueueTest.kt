@@ -50,6 +50,7 @@ import coredevices.ring.external.indexwebhook.IndexWebhookApi
 import coredevices.ring.external.indexwebhook.IndexWebhookDeliveryQueue
 import coredevices.ring.external.indexwebhook.IndexWebhookRunRepository
 import coredevices.ring.external.indexwebhook.IndexWebhookRunResult
+import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
 import coredevices.ring.external.indexwebhook.IndexWebhookPreferences
 import coredevices.ring.service.RecordingBackgroundScope
@@ -117,6 +118,10 @@ class FakePreferences : Preferences {
     override val reminderProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
     override val listProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
     override val noteProviderId: StateFlow<String> = MutableStateFlow(BuiltInIntegrationProviders.Index.id)
+    override val defaultDestinationAsked = mutableSetOf<String>()
+    override fun markDefaultDestinationAsked(providerId: String) {
+        defaultDestinationAsked.add(providerId)
+    }
     override val noteShortcut: StateFlow<NoteShortcutType> = MutableStateFlow(NoteShortcutType.SendToMe)
     override val autoDismissActionNotifications: StateFlow<Boolean> = MutableStateFlow(true)
     override val actionValidationEnabled: StateFlow<Boolean> = MutableStateFlow(true)
@@ -292,7 +297,7 @@ class RecordingProcessingQueueTest {
         single<SystemOneAgent> { NenyaSystemOneAgent(get()) }
         singleOf(::RecordingIntentClassifier)
         single {
-            IntentAgentRouter(get(), { emptyList() }) { get<AgentFactory>().createForChatMode(ChatMode.Search) }
+            IntentAgentRouter(get(), get(), { emptyList() }) { get<AgentFactory>().createForChatMode(ChatMode.Search) }
         }
         singleOf(::McpSessionFactory)
 
@@ -322,6 +327,7 @@ class RecordingProcessingQueueTest {
                 )
             }
         } bind IndexWebhookApi::class
+        singleOf(::GestureRoutingPreferences)
         singleOf(::IndexWebhookPreferences)
 
         single { CoreConfigFlow(MutableStateFlow(CoreConfig())) }
