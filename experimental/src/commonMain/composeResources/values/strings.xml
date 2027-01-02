@@ -594,6 +594,17 @@
     <string name="settings_actions_add_more_later">You can add more from Settings later</string>
 
     <!-- Ring button gestures -->
+    <string name="settings_button_mode_default">Default</string>
+    <string name="settings_button_mode_number">Mode %1$d</string>
+    <string name="settings_button_mode_create">Create and activate mode</string>
+    <string name="settings_button_mode_manage">Manage</string>
+    <string name="settings_button_mode_name">Mode name (optional)</string>
+    <string name="settings_button_mode_duplicate">This mode name is already in use.</string>
+    <string name="settings_button_mode_rename">Rename “%1$s”</string>
+    <string name="settings_button_mode_delete">Delete “%1$s”?</string>
+    <string name="settings_button_mode_delete_active">The ring will switch to Default.</string>
+    <string name="settings_button_mode_shared">Modes share each gesture’s webhook settings and command text.</string>
+    <string name="settings_button_mode_use_default">Use default</string>
     <string name="settings_gesture_click">Click</string>
     <string name="settings_gesture_double_click">Double click</string>
     <string name="settings_gesture_triple_click">Triple click</string>
