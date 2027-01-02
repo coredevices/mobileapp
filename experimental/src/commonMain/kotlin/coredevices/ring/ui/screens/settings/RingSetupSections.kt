@@ -24,9 +24,13 @@ import kotlin.uuid.Uuid
  * also render [IndexWebhookSheetHost], or the webhook rows here open nothing.
  */
 @Composable
-fun RingButtonSection(coreNav: CoreNav, viewModel: RingButtonViewModel = koinViewModel()) {
+fun RingButtonSection(
+    coreNav: CoreNav,
+    viewModel: RingButtonViewModel = koinViewModel(),
+    showModes: Boolean = false,
+) {
     val webhookViewModel = koinViewModel<IndexWebhookSettingsViewModel>()
-    val gestureRoutes by viewModel.gestureRoutes.collectAsState()
+    val modes = viewModel.modeState.collectAsState().value
     val gestureCommands by viewModel.gestureCommands.collectAsState()
     val webhookConfigs by viewModel.webhookConfigs.collectAsState()
     val agentDestinations by viewModel.agentDestinations.collectAsState()
@@ -41,11 +45,17 @@ fun RingButtonSection(coreNav: CoreNav, viewModel: RingButtonViewModel = koinVie
 
     LaunchedEffect(Unit) { viewModel.refreshAgentDestinations() }
     installer.Dialogs()
+    if (showModes) ButtonModeSelector(modes, viewModel)
     ButtonSwitchboard(
-        routes = gestureRoutes,
+        routes = if (showModes) modes.routes else modes.defaultRoutes,
+        defaultRoutes = modes.defaultRoutes,
+        mode = modes.modes.find { showModes && it.id == modes.activeModeId },
         commands = gestureCommands,
         webhookConfigFor = { webhookConfigs[it] ?: IndexWebhookConfig() },
-        onSetRoute = viewModel::setGestureRoute,
+        onSetRoute = { gesture, destination ->
+            if (showModes) viewModel.setModeRoute(modes.activeModeId, gesture, destination)
+            else if (destination != null) viewModel.setGestureRoute(gesture, destination)
+        },
         onSetCommand = viewModel::setGestureCommand,
         onOpenWebhookSettings = { webhookViewModel.openDialog(it) },
         onDisableWebhook = viewModel::disableWebhook,

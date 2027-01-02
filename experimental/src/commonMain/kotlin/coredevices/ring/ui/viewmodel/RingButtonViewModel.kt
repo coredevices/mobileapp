@@ -9,6 +9,7 @@ import coredevices.ring.external.indexwebhook.IndexWebhookPreferences
 import coredevices.ring.service.button.GestureDestination
 import coredevices.ring.service.button.GestureRoutingPreferences
 import coredevices.ring.service.button.RingGesture
+import coredevices.util.flow.mapState
 import coredevices.util.transcription.CactusModelPathProvider
 import io.rebble.libpebblecommon.permissions.InstallReview
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +25,8 @@ class RingButtonViewModel(
     private val appScope: LibIndexCoroutineScope,
     private val destinations: DestinationCatalog,
 ) : ViewModel() {
-    val gestureRoutes = gestureRouting.routes
+    val modeState = gestureRouting.modeState
+    val gestureRoutes = modeState.mapState { it.defaultRoutes }
     val gestureCommands = gestureRouting.commands
     val webhookConfigs = webhookPreferences.configs
 
@@ -46,6 +48,21 @@ class RingButtonViewModel(
 
     fun setGestureRoute(gesture: RingGesture, destination: GestureDestination) {
         gestureRouting.setRoute(gesture, destination)
+        warmUpAgent(destination)
+    }
+
+    fun createMode(name: String?) = gestureRouting.createMode(name)
+    fun selectMode(id: String) = gestureRouting.selectMode(id)
+    fun renameMode(id: String, name: String?) = gestureRouting.renameMode(id, name)
+    fun deleteMode(id: String) = gestureRouting.deleteMode(id)
+
+    fun setModeRoute(id: String, gesture: RingGesture, destination: GestureDestination?) {
+        if (modeState.value.activeModeId != id) return
+        gestureRouting.setModeRoute(id, gesture, destination)
+        warmUpAgent(modeState.value.routes[gesture])
+    }
+
+    private fun warmUpAgent(destination: GestureDestination?) {
         if (destination == GestureDestination.LocalAgent || destination == GestureDestination.IndexAgent) {
             // Trigger LM model extraction, should be already integrated into assets so no DL
             appScope.launch { cactusModelProvider.getLMModelPath() }

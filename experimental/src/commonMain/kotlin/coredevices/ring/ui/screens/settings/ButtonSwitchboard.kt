@@ -65,12 +65,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coreapp.ring.generated.resources.Res
+import coreapp.ring.generated.resources.settings_button_mode_default
+import coreapp.ring.generated.resources.settings_button_mode_use_default
 import coreapp.ring.generated.resources.settings_gesture_also
 import coreapp.ring.generated.resources.settings_gesture_also_send_to_webhook
 import coreapp.ring.generated.resources.settings_gesture_click
@@ -116,6 +120,8 @@ import coreapp.util.generated.resources.loading
 import coredevices.ring.agent.integrations.providers.IntegrationProvider
 import coredevices.ring.agent.pebble_plugin.StorePlugin
 import coredevices.ring.external.indexwebhook.IndexWebhookConfig
+import coredevices.ring.external.indexwebhook.sendsFor
+import coredevices.ring.service.button.ButtonMode
 import coredevices.ring.service.button.GestureDestination
 import coredevices.ring.service.button.GestureKind
 import coredevices.ring.service.button.RingGesture
@@ -281,9 +287,11 @@ private val GestureDestination.icon: ImageVector
 @Composable
 internal fun ButtonSwitchboard(
     routes: Map<RingGesture, GestureDestination>,
+    defaultRoutes: Map<RingGesture, GestureDestination>,
+    mode: ButtonMode?,
     commands: Map<RingGesture, String>,
     webhookConfigFor: (RingGesture) -> IndexWebhookConfig,
-    onSetRoute: (RingGesture, GestureDestination) -> Unit,
+    onSetRoute: (RingGesture, GestureDestination?) -> Unit,
     onSetCommand: (RingGesture, String) -> Unit,
     onOpenWebhookSettings: (RingGesture) -> Unit,
     onDisableWebhook: (RingGesture) -> Unit,
@@ -293,8 +301,7 @@ internal fun ButtonSwitchboard(
     onInstallAgentPlugin: (StorePlugin) -> Unit = {},
     onConfigureAgentPlugin: (IntegrationProvider) -> Unit = {},
 ) {
-    var sheetGesture by remember { mutableStateOf<RingGesture?>(null) }
-    val webhookCopies = { gesture: RingGesture -> webhookConfigFor(gesture).isActive }
+    var sheetGesture by remember(mode?.id) { mutableStateOf<RingGesture?>(null) }
     val agentTitles = agentDestinations.agentTitles()
 
     Column(
@@ -303,10 +310,12 @@ internal fun ButtonSwitchboard(
     ) {
         RingGesture.entries.forEach { gesture ->
             val destination = routes[gesture] ?: GestureDestination.Nothing
+            val webhook = webhookConfigFor(gesture)
             Column {
                 GestureRow(
                     gesture = gesture,
                     destination = destination,
+                    inherited = mode != null && gesture !in mode.overrides,
                     agentTitles = agentTitles,
                     command = commands[gesture].orEmpty(),
                     onEdit = { sheetGesture = gesture },
@@ -314,10 +323,8 @@ internal fun ButtonSwitchboard(
                         { onConfigureAgentPlugin(plugin.provider) }
                     },
                 )
-                if (gesture.kind == GestureKind.Recording &&
-                    destination != GestureDestination.WebhookOnly &&
-                    destination != GestureDestination.Nothing &&
-                    webhookCopies(gesture)
+                if (destination is GestureDestination.Recording &&
+                    destination != GestureDestination.WebhookOnly && webhook.sendsFor(destination)
                 ) {
                     WebhookCopyRow(onClick = { onOpenWebhookSettings(gesture) })
                 }
@@ -326,17 +333,20 @@ internal fun ButtonSwitchboard(
     }
 
     sheetGesture?.let { gesture ->
+        val default = defaultRoutes[gesture] ?: GestureDestination.Nothing
         GestureDestinationSheet(
             gesture = gesture,
             current = routes[gesture] ?: GestureDestination.Nothing,
+            default = default.takeIf { mode != null },
+            inherited = mode != null && gesture !in mode.overrides,
             agentDestinations = agentDestinations,
             command = commands[gesture].orEmpty(),
             onSetCommand = { onSetCommand(gesture, it) },
             webhookUrl = webhookConfigFor(gesture).takeIf { it.isActive }?.url,
-            webhookCopyOn = webhookCopies(gesture),
+            webhookCopyOn = webhookConfigFor(gesture).isActive,
             onSelect = {
                 onSetRoute(gesture, it)
-                if (!gestureSheetStaysOpenFor(gesture, it)) sheetGesture = null
+                if (it == null || !gestureSheetStaysOpenFor(gesture, it)) sheetGesture = null
             },
             onConnectAgentPlugin = {
                 sheetGesture = null
@@ -371,6 +381,7 @@ internal fun ButtonSwitchboard(
 private fun GestureRow(
     gesture: RingGesture,
     destination: GestureDestination,
+    inherited: Boolean,
     agentTitles: Map<String, String>?,
     command: String,
     onEdit: () -> Unit,
@@ -435,17 +446,21 @@ private fun GestureRow(
                     tint = if (isIndexAgent) accent else colors.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(
-                    command.trim().takeIf { destination == GestureDestination.AgentCommand && it.isNotEmpty() }
-                        ?.let { "“$it”" }
-                        ?: destination.localizedTileLabel(agentTitles),
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (isIndexAgent) FontWeight.Medium else FontWeight.Normal,
-                    color = colors.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        command.trim().takeIf { destination == GestureDestination.AgentCommand && it.isNotEmpty() }
+                            ?.let { "“$it”" }
+                            ?: destination.localizedTileLabel(agentTitles),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (isIndexAgent) FontWeight.Medium else FontWeight.Normal,
+                        color = colors.onSurface,
+                    )
+                    if (inherited) {
+                        Text(stringResource(Res.string.settings_button_mode_default), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    }
+                }
                 if (onConfigure != null) {
                     Icon(
                         Icons.Default.Settings,
@@ -525,12 +540,14 @@ private fun WebhookCopyRow(onClick: () -> Unit) {
 private fun GestureDestinationSheet(
     gesture: RingGesture,
     current: GestureDestination,
+    default: GestureDestination?,
+    inherited: Boolean,
     agentDestinations: List<DestinationItem>?,
     command: String,
     onSetCommand: (String) -> Unit,
     webhookUrl: String?,
     webhookCopyOn: Boolean,
-    onSelect: (GestureDestination) -> Unit,
+    onSelect: (GestureDestination?) -> Unit,
     onConnectAgentPlugin: (IntegrationProvider) -> Unit,
     onInstallAgentPlugin: (StorePlugin) -> Unit,
     onConfigureAgentPlugin: (IntegrationProvider) -> Unit,
@@ -569,12 +586,24 @@ private fun GestureDestinationSheet(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             val agentTitles = agentDestinations.agentTitles()
             val missingAgent = missingAgentRoute(current, agentDestinations)
+            if (default != null) {
+                SheetChoiceRow(
+                    icon = default.icon,
+                    title = stringResource(Res.string.settings_button_mode_use_default),
+                    subtitle = default.localizedTileLabel(agentTitles),
+                    selected = inherited,
+                    onClick = {
+                        commitCommand()
+                        onSelect(null)
+                    },
+                )
+            }
             destinationsFor(gesture.kind).forEach { option ->
                 SheetChoiceRow(
                     icon = option.icon,
                     title = option.optionLabel(agentTitles),
                     subtitle = option.optionSub?.let { stringResource(it) },
-                    selected = option == current,
+                    selected = !inherited && option == current,
                     onClick = {
                         commitCommand()
                         onSelect(option)
@@ -585,7 +614,7 @@ private fun GestureDestinationSheet(
                     OtherAgentsGroup(
                         agents = agentDestinations,
                         missing = missingAgent,
-                        current = current,
+                        current = current.takeUnless { inherited },
                         agentTitles = agentTitles,
                         onSelect = {
                             commitCommand()
@@ -654,7 +683,7 @@ private fun GestureDestinationSheet(
 private fun OtherAgentsGroup(
     agents: List<DestinationItem>?,
     missing: GestureDestination.AgentPlugin?,
-    current: GestureDestination,
+    current: GestureDestination?,
     agentTitles: Map<String, String>?,
     onSelect: (GestureDestination) -> Unit,
     onConnect: (IntegrationProvider) -> Unit,
@@ -702,7 +731,7 @@ private fun OtherAgentsGroup(
                 OtherAgentChoiceRow(
                     title = item.title,
                     subtitle = item.rowSubtitle(configurable)?.let { stringResource(it) },
-                    selected = installed?.route == current,
+                    selected = installed != null && installed.route == current,
                     onClick = {
                         if (installed != null && installed.connected) onSelect(installed.route) else connect()
                     },
@@ -714,7 +743,7 @@ private fun OtherAgentsGroup(
                 OtherAgentChoiceRow(
                     title = it.localizedTileLabel(agentTitles),
                     subtitle = stringResource(Res.string.settings_gesture_no_longer_installed),
-                    selected = true,
+                    selected = it == current,
                     onClick = {},
                     onConnect = null,
                 )
@@ -764,6 +793,7 @@ private fun SheetChoiceRow(
             .padding(horizontal = 8.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) colors.redSurface else Color.Transparent)
+            .semantics { this.selected = selected }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 8.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
